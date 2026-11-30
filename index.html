@@ -120,6 +120,14 @@
       color: var(--studio-accent) !important;
     }
 
+    .settings-subtab-panel {
+      display: none !important;
+    }
+
+    .settings-subtab-panel.is-active {
+      display: block !important;
+    }
+
     /* Foglio consenso sempre stampabile/esportabile su sfondo bianco */
     .consent-sheet-white {
       background-color: #ffffff !important;
@@ -559,7 +567,7 @@
 
       <!-- TAB 2: IMPOSTAZIONI STUDIO (3 SOTTOPAGINE SEPARATE) -->
       <div id="admin-tab-settings" class="hidden space-y-4">
-        <div class="border rounded-2xl p-2 grid grid-cols-3 gap-1.5 studio-card">
+        <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-3 gap-1.5 studio-card">
           <button type="button" id="subtab-btn-graphics" onclick="switchSettingsSubtab('graphics')" class="py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn">
             1. Grafica
           </button>
@@ -572,7 +580,7 @@
         </div>
 
         <!-- SOTTOPAGINA A: GRAFICA & HOMEPAGE -->
-        <div id="settings-subtab-graphics" class="border rounded-2xl p-6 space-y-5 studio-card">
+        <div id="settings-subtab-graphics" class="settings-subtab-panel is-active border rounded-2xl p-6 space-y-5 studio-card">
           <div id="graphics-header-box" class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Grafica & Homepage</h3>
             <p class="text-xs studio-muted mt-0.5">Identità visiva, tema e colori dello studio</p>
@@ -633,7 +641,7 @@
         </div>
 
         <!-- SOTTOPAGINA B: TESTI CONSENSO, CURA TATUAGGIO & WHATSAPP -->
-        <div id="settings-subtab-texts" class="hidden border rounded-2xl p-6 space-y-5 studio-card">
+        <div id="settings-subtab-texts" class="settings-subtab-panel border rounded-2xl p-6 space-y-5 studio-card">
           <div class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Consenso, Cura Tatuaggio & WhatsApp</h3>
             <p class="text-xs studio-muted mt-0.5">Testi legali, istruzioni post-tatuaggio e modelli di invio WhatsApp</p>
@@ -670,7 +678,7 @@
         </div>
 
         <!-- SOTTOPAGINA C: PROFILO (ACCOUNT + COLLABORATORE + TATUATORI + ELENCO TATUATORI) -->
-        <div id="settings-subtab-profile" class="hidden border rounded-2xl p-6 space-y-5 studio-card">
+        <div id="settings-subtab-profile" class="settings-subtab-panel border rounded-2xl p-6 space-y-5 studio-card">
           <div class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Profilo, Collaboratori & Tatuatori</h3>
             <p class="text-xs studio-muted mt-0.5">Account principale, collaboratore principale, collaboratori tatuatori ed elenco tatuatori</p>
@@ -923,7 +931,6 @@
       measurementId: "G-FY4D63HYTF"
     };
 
-    // Sostituisci con l'e-mail Google principale dello studio se vuoi vincolare l'admin principale
     const MAIN_ADMIN_EMAIL = "";
 
     const app = initializeApp(firebaseConfig);
@@ -940,6 +947,7 @@
     let currentUserRole = "none"; // "admin" | "collab" | "tatuatore" | "none"
     let currentUserEmail = "";
     let pendingLogoDataUrl = null;
+    let activeSettingsSubtab = "graphics";
 
     const urlParams = new URLSearchParams(window.location.search);
     const ticketIdParam = urlParams.get('ticket');
@@ -1095,6 +1103,51 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return currentUserRole === "admin" || currentUserRole === "collab";
     }
 
+    function syncSubtabVisibility(targetSubtab) {
+      const canConfig = canAccessStudioConfig();
+      const isTattooCollab = currentUserRole === "tatuatore";
+      const subtab = canConfig ? targetSubtab : "graphics";
+
+      const panels = {
+        graphics: document.getElementById("settings-subtab-graphics"),
+        texts: document.getElementById("settings-subtab-texts"),
+        profile: document.getElementById("settings-subtab-profile")
+      };
+
+      Object.entries(panels).forEach(([key, el]) => {
+        if (!el) return;
+        const isActive = key === subtab;
+        el.classList.toggle("is-active", isActive);
+        el.classList.toggle("hidden", !isActive);
+      });
+
+      const btnGraphics = document.getElementById("subtab-btn-graphics");
+      const btnTexts = document.getElementById("subtab-btn-texts");
+      const btnProfile = document.getElementById("subtab-btn-profile");
+
+      if (btnGraphics) {
+        btnGraphics.className = subtab === "graphics"
+          ? "py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn"
+          : "py-2.5 px-2 rounded-xl text-xs font-medium studio-chip";
+      }
+      if (btnTexts) {
+        btnTexts.className = subtab === "texts"
+          ? "py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn"
+          : "py-2.5 px-2 rounded-xl text-xs font-medium studio-chip";
+      }
+      if (btnProfile) {
+        btnProfile.className = subtab === "profile"
+          ? "py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn"
+          : "py-2.5 px-2 rounded-xl text-xs font-medium studio-chip";
+      }
+
+      document.getElementById("graphics-header-box")?.classList.toggle("hidden", isTattooCollab);
+      document.getElementById("graphics-identity-box")?.classList.toggle("hidden", isTattooCollab);
+      document.getElementById("graphics-logo-box")?.classList.toggle("hidden", !canConfig);
+      document.getElementById("graphics-theme-box")?.classList.remove("hidden");
+      document.getElementById("graphics-accent-box")?.classList.remove("hidden");
+    }
+
     function applyRolePermissionsToUI() {
       const canConfig = canAccessStudioConfig();
       const isTattooCollab = currentUserRole === "tatuatore";
@@ -1119,22 +1172,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         }
       }
 
-      const subtabBar = document.querySelector("#admin-tab-settings > div.grid-cols-3");
+      const subtabBar = document.getElementById("settings-subtab-bar");
       if (subtabBar) {
         subtabBar.classList.toggle("hidden", isTattooCollab);
       }
 
-      document.getElementById("graphics-header-box")?.classList.toggle("hidden", isTattooCollab);
-      document.getElementById("graphics-identity-box")?.classList.toggle("hidden", isTattooCollab);
-      document.getElementById("graphics-logo-box")?.classList.toggle("hidden", !canConfig);
-      document.getElementById("settings-subtab-texts")?.classList.toggle("hidden", isTattooCollab);
-      document.getElementById("settings-subtab-profile")?.classList.toggle("hidden", isTattooCollab);
-
-      if (isTattooCollab) {
-        document.getElementById("settings-subtab-graphics")?.classList.remove("hidden");
-        document.getElementById("graphics-theme-box")?.classList.remove("hidden");
-        document.getElementById("graphics-accent-box")?.classList.remove("hidden");
-      }
+      syncSubtabVisibility(activeSettingsSubtab);
     }
 
     function showLoginError(message) {
@@ -1424,36 +1467,22 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
 
       if (!isBookings) {
-        applyRolePermissionsToUI();
-        if (canAccessStudioConfig()) {
-          switchSettingsSubtab("graphics");
-        }
+        switchSettingsSubtab(activeSettingsSubtab || "graphics");
       }
     };
 
     window.switchSettingsSubtab = (subtab) => {
-      if (!canAccessStudioConfig()) {
-        subtab = "graphics";
-      }
-      document.getElementById("settings-subtab-graphics").classList.toggle("hidden", subtab !== "graphics");
-      document.getElementById("settings-subtab-texts").classList.toggle("hidden", subtab !== "texts");
-      document.getElementById("settings-subtab-profile").classList.toggle("hidden", subtab !== "profile");
-
-      document.getElementById("subtab-btn-graphics").className =
-        subtab === "graphics" ? "py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn" : "py-2.5 px-2 rounded-xl text-xs font-medium studio-chip";
-      document.getElementById("subtab-btn-texts").className =
-        subtab === "texts" ? "py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn" : "py-2.5 px-2 rounded-xl text-xs font-medium studio-chip";
-      document.getElementById("subtab-btn-profile").className =
-        subtab === "profile" ? "py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn" : "py-2.5 px-2 rounded-xl text-xs font-medium studio-chip";
-
+      activeSettingsSubtab = canAccessStudioConfig() ? subtab : "graphics";
+      syncSubtabVisibility(activeSettingsSubtab);
       document.getElementById("settings-save-bar").classList.remove("hidden");
-      applyRolePermissionsToUI();
     };
 
     window.openAdminSection = (tab) => {
       showView("admin-view");
       switchAdminTab(tab);
-      if (tab === "settings") switchSettingsSubtab("graphics");
+      if (tab === "settings") {
+        switchSettingsSubtab("graphics");
+      }
     };
 
     window.saveStudioSettings = async () => {
