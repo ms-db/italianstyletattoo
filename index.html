@@ -553,11 +553,12 @@
             <div>
               <label class="block text-[11px] studio-muted mb-1">Periodo appuntamenti</label>
               <select id="filter-period" onchange="handlePeriodFilterChange()" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
-                <option value="month" selected>Questo mese</option>
+                <option value="recent50" selected>Ultimi 50 inseriti</option>
+                <option value="month">Questo mese</option>
+                <option value="all">Tutti i periodi</option>
                 <option value="today">Solo oggi</option>
                 <option value="week">Questa settimana</option>
                 <option value="custom">Intervallo date personalizzato</option>
-                <option value="recent50">Ultimi 50 inseriti</option>
               </select>
             </div>
             <div>
@@ -1635,6 +1636,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return dt.getTime() < Date.now();
     }
 
+    function formatBookingDateTime(dateOraStr) {
+      if (!dateOraStr) return "Data da definire";
+      const dt = new Date(dateOraStr);
+      if (Number.isNaN(dt.getTime())) return String(dateOraStr);
+      return dt.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
     function renderStatusDotHtml(dateOraStr) {
       const past = isPastBooking(dateOraStr);
       const colorClass = past ? "bg-red-500" : "bg-emerald-500";
@@ -1950,9 +1958,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const found = findBookingById(id);
       if (!found) return;
       reschedulingBookingId = id;
-      const currentStr = found.data_ora
-        ? new Date(found.data_ora).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-        : "--";
+      const currentStr = formatBookingDateTime(found.data_ora);
 
       document.getElementById('resched-client-name').textContent = `${found.nome} ${found.cognome} (${found.tatuatore})`;
       document.getElementById('resched-current-date').textContent = `Data attuale: ${currentStr}`;
@@ -2014,9 +2020,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!found) return;
       const msg = buildReminderMessage(found);
       const cleanPhone = (found.whatsapp || "").replace(/[^0-9]/g, '');
-      const dateStr = found.data_ora
-        ? new Date(found.data_ora).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-        : "--";
+      const dateStr = formatBookingDateTime(found.data_ora);
 
       document.getElementById('rem-client-name').textContent = `${found.nome} ${found.cognome}`;
       document.getElementById('rem-client-info').textContent = `Appuntamento: ${dateStr} • Tatuatore: ${found.tatuatore}`;
@@ -2366,9 +2370,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function renderTicket(id, data) {
-      const formattedDate = new Date(data.data_ora).toLocaleString('it-IT', {
-        weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-      });
+      const formattedDate = data.data_ora
+        ? new Date(data.data_ora).toLocaleString('it-IT', {
+            weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+          })
+        : "Data da definire";
 
       const completed = isBookingCompleted(data);
 
@@ -2446,7 +2452,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.resetAdminFilters = () => {
-      document.getElementById('filter-period').value = 'month';
+      document.getElementById('filter-period').value = 'recent50';
       document.getElementById('filter-timeline').value = 'ALL';
       document.getElementById('filter-artist').value = 'ALL';
       document.getElementById('admin-search').value = '';
@@ -2458,22 +2464,27 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const listEl = document.getElementById('admin-list');
       listEl.innerHTML = "<p class='text-xs studio-muted'>Caricamento...</p>";
 
-      const period = document.getElementById('filter-period')?.value || 'month';
+      const period = document.getElementById('filter-period')?.value || 'recent50';
       const constraints = [];
 
-      if (period === 'recent50') {
-        constraints.push(orderBy("data_ora", "desc"), limit(50));
-      } else {
-        const { start, end } = getPeriodBounds(period);
-        if (start) constraints.push(where("data_ora", ">=", start));
-        if (end) constraints.push(where("data_ora", "<=", end));
-        constraints.push(orderBy("data_ora", "desc"));
-      }
-
       try {
-        const q = query(collection(db, "appuntamenti"), ...constraints);
+        if (period === 'recent50') {
+          constraints.push(orderBy("data_ora", "desc"), limit(50));
+        } else if (period !== 'all') {
+          const { start, end } = getPeriodBounds(period);
+          if (start) constraints.push(where("data_ora", ">=", start));
+          if (end) constraints.push(where("data_ora", "<=", end));
+          constraints.push(orderBy("data_ora", "desc"));
+        }
+
+        const q = constraints.length
+          ? query(collection(db, "appuntamenti"), ...constraints)
+          : query(collection(db, "appuntamenti"), limit(100));
+
         const snapshot = await getDocs(q);
         loadedBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        loadedBookings.sort((a, b) => String(b.data_ora || "").localeCompare(String(a.data_ora || "")));
+
         if (todayBookings.length === 0) {
           renderBirthdayWidget(loadedBookings);
         }
@@ -2512,7 +2523,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         return;
       }
       listEl.innerHTML = items.map(item => {
-        const dateStr = new Date(item.data_ora).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const dateStr = formatBookingDateTime(item.data_ora);
         const completed = isBookingCompleted(item);
         const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500 ml-1">Minorenne</span>' : '';
         const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1">🎂 Compleanno</span>' : '';
@@ -2597,7 +2608,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           document.getElementById('m-firma-label').textContent = "Firma digitale del Cliente:";
         }
 
-        document.getElementById('m-data').textContent = new Date(found.data_ora).toLocaleString('it-IT');
+        document.getElementById('m-data').textContent = formatBookingDateTime(found.data_ora);
         document.getElementById('m-firma').src = found.signature;
         document.getElementById('m-care-wa-btn').href = buildCareWhatsAppUrl(found);
         document.getElementById('modal-consenso').classList.remove('hidden');
