@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta id="meta-viewport" name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Italian Style Tattoo - Prenotazioni & Consenso</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <title>Studio Desk - Prenotazioni & Consenso</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -128,7 +126,6 @@
       display: block !important;
     }
 
-    /* Foglio consenso sempre stampabile/esportabile su sfondo bianco */
     .consent-sheet-white {
       background-color: #ffffff !important;
       color: #111827 !important;
@@ -180,7 +177,7 @@
   <nav id="studio-nav" class="hidden border-b sticky top-0 z-20 studio-nav">
     <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
       <button type="button" onclick="showView('home-view')" class="flex items-center gap-2.5 text-left min-w-0 px-2 py-1 rounded-xl studio-chip border studio-divider">
-        <img id="nav-logo" src="logo.png" alt="Logo Studio" class="h-8 w-8 object-contain rounded shrink-0" onerror="this.style.display='none'">
+        <img id="nav-logo" src="" alt="Logo Studio" class="hidden h-8 w-8 object-contain rounded shrink-0">
         <span id="nav-studio-name" class="font-extrabold tracking-wider uppercase text-xs sm:text-sm studio-strong truncate">Studio Desk</span>
       </button>
 
@@ -226,7 +223,7 @@
     <!-- 1. LOGIN (SOLO GOOGLE) -->
     <section id="login-view" class="hidden border rounded-2xl p-6 shadow-xl mt-10 studio-card">
       <div class="text-center mb-6">
-        <img id="login-logo" src="logo.png" alt="Logo" class="h-16 mx-auto mb-3 object-contain" onerror="this.style.display='none'">
+        <img id="login-logo" src="" alt="Logo" class="hidden h-16 mx-auto mb-3 object-contain">
         <h1 id="login-studio-title" class="text-xl font-bold studio-strong">Accesso Riservato Studio</h1>
         <p class="text-xs studio-muted mt-1">Accedi con l'account Google autorizzato dello studio</p>
       </div>
@@ -247,21 +244,21 @@
     <!-- 1B. HOME DI FACCIATA -->
     <section id="home-view" class="hidden space-y-5">
       <div class="border rounded-3xl p-6 text-center shadow-xl studio-card space-y-3">
-        <img id="home-logo" src="logo.png" alt="Logo Studio" class="h-24 mx-auto object-contain" onerror="this.style.display='none'">
+        <img id="home-logo" src="" alt="Logo Studio" class="hidden h-24 mx-auto object-contain">
         <div>
           <span id="home-today-date" class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider studio-accent-badge">
             --
           </span>
-          <h1 id="home-studio-name" class="text-2xl font-extrabold mt-2 studio-strong">Italian Style Tattoo</h1>
+          <h1 id="home-studio-name" class="text-2xl font-extrabold mt-2 studio-strong">Studio Desk</h1>
           <p id="home-studio-subtitle" class="text-xs studio-muted mt-1">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
         </div>
       </div>
 
       <div class="space-y-3">
-        <button type="button" onclick="showView('form-view')" class="w-full p-5 rounded-2xl shadow-lg transition flex items-center justify-between text-left studio-accent-btn">
+        <button type="button" onclick="openNewBookingForm()" class="w-full p-5 rounded-2xl shadow-lg transition flex items-center justify-between text-left studio-accent-btn">
           <div>
             <span class="block text-base font-extrabold">+ Nuovo Appuntamento & Consenso</span>
-            <span class="block text-xs opacity-85 mt-0.5">Registra cliente, acquisisci firma e genera QR</span>
+            <span class="block text-xs opacity-85 mt-0.5">In studio o da remoto da completare il giorno della seduta</span>
           </div>
           <span class="text-2xl font-bold shrink-0 ml-2">→</span>
         </button>
@@ -320,13 +317,31 @@
       </div>
     </section>
 
-    <!-- 2. FORM NUOVO APPUNTAMENTO -->
+    <!-- 2. FORM NUOVO APPUNTAMENTO / COMPLETAMENTO APPUNTAMENTO REMOTO -->
     <section id="form-view" class="hidden border rounded-2xl p-6 shadow-xl studio-card">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold studio-accent-text">Nuovo Appuntamento & Consenso</h2>
-        <button type="button" onclick="showView('home-view')" class="text-xs studio-muted hover:underline">← Home</button>
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 id="form-view-title" class="text-lg font-bold studio-accent-text">Nuovo Appuntamento & Consenso</h2>
+          <p id="form-view-subtitle" class="text-[11px] studio-muted hidden">Completa dati, documento e firma il giorno dell'appuntamento</p>
+        </div>
+        <button type="button" onclick="cancelBookingForm()" class="text-xs studio-muted hover:underline shrink-0">← Indietro</button>
       </div>
+
+      <div id="remote-edit-banner" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-xl p-3 mb-4 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold studio-strong">Modalità completamento scheda da remoto</span>
+        <button type="button" onclick="openNewBookingForm()" class="text-[11px] font-bold studio-accent-text underline shrink-0">Nuovo appuntamento</button>
+      </div>
+
       <form id="booking-form" class="space-y-4">
+        <!-- OPZIONE APPUNTAMENTO DA REMOTO (VISIBILE IN NUOVO INSERIMENTO) -->
+        <div id="remote-mode-box" class="border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 studio-soft">
+          <div>
+            <span class="text-xs font-bold studio-strong block">Appuntamento da remoto (da completare in studio)</span>
+            <span class="text-[11px] studio-muted">Salva ora l'appuntamento e aggiungi dati, documento e firma il giorno della seduta</span>
+          </div>
+          <input type="checkbox" id="is-remoto" onchange="toggleRemoteMode()" class="w-5 h-5 accent-amber-500 rounded cursor-pointer shrink-0">
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs studio-muted mb-1">Nome *</label>
@@ -340,7 +355,7 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs studio-muted mb-1">Data di Nascita *</label>
+            <label id="label-data-nascita" class="block text-xs studio-muted mb-1">Data di Nascita *</label>
             <input type="date" id="data_nascita" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
           <div>
@@ -355,7 +370,7 @@
             <input type="number" id="acconto" required min="0" step="5" placeholder="50" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
           <div>
-            <label class="block text-xs studio-muted mb-1">Tipo Documento *</label>
+            <label id="label-doc-tipo" class="block text-xs studio-muted mb-1">Tipo Documento *</label>
             <select id="doc_tipo" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
               <option value="Carta d'Identità">Carta d'Identità</option>
               <option value="Patente">Patente</option>
@@ -365,7 +380,7 @@
         </div>
 
         <div>
-          <label class="block text-xs studio-muted mb-1">N. Documento *</label>
+          <label id="label-doc-numero" class="block text-xs studio-muted mb-1">N. Documento *</label>
           <input type="text" id="doc_numero" required placeholder="AB12345CD" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none uppercase studio-input">
         </div>
 
@@ -381,11 +396,11 @@
           <p class="text-xs font-bold studio-accent-text uppercase tracking-wider">Dati Genitore / Tutore Legale</p>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs studio-muted mb-1">Nome Genitore *</label>
+              <label id="label-gen-nome" class="block text-xs studio-muted mb-1">Nome Genitore *</label>
               <input type="text" id="gen_nome" placeholder="Nome" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
             </div>
             <div>
-              <label class="block text-xs studio-muted mb-1">Cognome Genitore *</label>
+              <label id="label-gen-cognome" class="block text-xs studio-muted mb-1">Cognome Genitore *</label>
               <input type="text" id="gen_cognome" placeholder="Cognome" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
             </div>
           </div>
@@ -399,7 +414,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs studio-muted mb-1">N. Doc. Genitore *</label>
+              <label id="label-gen-doc-num" class="block text-xs studio-muted mb-1">N. Doc. Genitore *</label>
               <input type="text" id="gen_doc_numero" placeholder="Numero" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none uppercase studio-input">
             </div>
           </div>
@@ -427,7 +442,7 @@
           <textarea id="note" rows="2" placeholder="Es. Avambraccio, stile..." class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input"></textarea>
         </div>
 
-        <div class="border rounded-xl p-4 space-y-3 studio-soft">
+        <div id="consent-signature-block" class="border rounded-xl p-4 space-y-3 studio-soft">
           <label class="block text-xs font-bold uppercase tracking-wider studio-accent-text">Consenso Informato & Trattamento Dati</label>
           <div id="consenso-text" class="h-28 overflow-y-auto text-[11px] studio-muted p-3 rounded-lg border leading-relaxed studio-elevated"></div>
 
@@ -452,8 +467,8 @@
     <section id="ticket-view" class="hidden">
       <div class="border rounded-3xl overflow-hidden shadow-2xl studio-card">
         <div class="p-6 text-center border-b border-dashed studio-elevated">
-          <img id="ticket-logo" src="logo.png" alt="Logo Studio" class="h-20 mx-auto mb-3 object-contain" onerror="this.style.display='none'">
-          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest studio-accent-badge">
+          <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-20 mx-auto mb-3 object-contain">
+          <span id="t-badge" class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest studio-accent-badge">
             Memorandum & Consenso Firmato
           </span>
           <h2 id="t-cliente" class="text-2xl font-extrabold mt-2 studio-strong">Nome Cognome</h2>
@@ -475,8 +490,16 @@
             </div>
             <div>
               <p class="text-[11px] uppercase tracking-wider studio-faint">Consenso</p>
-              <p class="font-bold text-xs text-emerald-500 mt-1">✓ Firmato digitalmente</p>
+              <p id="t-consenso-status" class="font-bold text-xs text-emerald-500 mt-1">✓ Firmato digitalmente</p>
             </div>
+          </div>
+
+          <div id="ticket-complete-box" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-2xl p-4 space-y-2 text-center">
+            <p class="text-xs font-bold studio-strong">Scheda da completare il giorno dell'appuntamento</p>
+            <p class="text-[11px] studio-muted">Aggiungi dati anagrafici, documento e firma digitale direttamente su questo biglietto.</p>
+            <button type="button" id="t-complete-btn" class="w-full py-3 px-4 rounded-xl text-xs font-bold studio-accent-btn transition">
+              Completa Dati, Documento & Firma
+            </button>
           </div>
 
           <div id="ticket-signature-box" class="border p-3 rounded-xl text-center hidden studio-elevated">
@@ -485,7 +508,7 @@
           </div>
 
           <div class="pt-2 flex flex-col items-center text-center">
-            <p class="text-xs studio-muted mb-3">Inquadra il QR Code per salvare il promemoria</p>
+            <p class="text-xs studio-muted mb-3">Inquadra il QR Code per aprire o completare il promemoria</p>
             <div id="qrcode" class="bg-white p-3.5 rounded-2xl shadow-inner border studio-divider"></div>
 
             <div class="w-full mt-4 flex items-center gap-2 border rounded-xl p-2 studio-elevated">
@@ -502,7 +525,7 @@
 
       <div id="staff-back-btn" class="hidden mt-4 flex justify-center gap-4">
         <button onclick="showView('home-view')" class="text-xs studio-muted hover:underline">← Torna alla Home</button>
-        <button onclick="showView('form-view')" class="text-xs studio-accent-text hover:underline">+ Nuovo cliente</button>
+        <button onclick="openNewBookingForm()" class="text-xs studio-accent-text hover:underline">+ Nuovo cliente</button>
       </div>
     </section>
 
@@ -526,7 +549,7 @@
       <!-- TAB 1: APPUNTAMENTI CON FILTRI -->
       <div id="admin-tab-bookings" class="space-y-3">
         <div class="border p-4 rounded-2xl space-y-3 studio-card">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label class="block text-[11px] studio-muted mb-1">Periodo appuntamenti</label>
               <select id="filter-period" onchange="handlePeriodFilterChange()" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
@@ -535,6 +558,14 @@
                 <option value="week">Questa settimana</option>
                 <option value="custom">Intervallo date personalizzato</option>
                 <option value="recent50">Ultimi 50 inseriti</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] studio-muted mb-1">Stato temporale</label>
+              <select id="filter-timeline" onchange="applyAdminFilters()" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
+                <option value="ALL" selected>Tutti (Passati & Futuri)</option>
+                <option value="FUTURE">🟢 Futuri (da fare)</option>
+                <option value="PAST">🔴 Passati (già svolti)</option>
               </select>
             </div>
             <div>
@@ -589,7 +620,7 @@
           <div id="graphics-identity-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold studio-muted mb-1">Nome Studio (Home & Barra)</label>
-              <input type="text" id="set-studio-name" placeholder="Italian Style Tattoo" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+              <input type="text" id="set-studio-name" placeholder="Nome Studio" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
             </div>
             <div>
               <label class="block text-xs font-bold studio-muted mb-1">Sottotitolo Home</label>
@@ -623,19 +654,16 @@
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-xs font-bold studio-strong">Logo Studio</p>
-                <p class="text-[11px] studio-muted mt-0.5">Carica o sostituisci il logo (visibile in Home, barra, accesso e moduli)</p>
+                <p class="text-[11px] studio-muted mt-0.5">Carica il logo dello studio (visibile in Home, barra, accesso e moduli)</p>
               </div>
-              <img id="preview-logo-settings" src="logo.png" alt="Anteprima Logo" class="h-12 w-12 object-contain rounded-xl border studio-divider p-1 bg-white/90 shrink-0" onerror="this.style.display='none'">
+              <img id="preview-logo-settings" src="" alt="Anteprima Logo" class="hidden h-12 w-12 object-contain rounded-xl border studio-divider p-1 bg-white/90 shrink-0">
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <label class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn cursor-pointer transition">
-                <span>Carica / Modifica Logo</span>
+                <span>Carica Logo Studio</span>
                 <input type="file" id="set-logo-file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden">
               </label>
-              <button type="button" onclick="resetLogoToDefault()" class="px-3 py-2 rounded-xl text-xs font-medium studio-chip border studio-divider transition">
-                Ripristina logo.png
-              </button>
             </div>
           </div>
         </div>
@@ -739,7 +767,7 @@
       <div class="border rounded-3xl p-6 shadow-xl studio-card space-y-5">
         <div class="flex items-center justify-between border-b pb-3 studio-divider">
           <div>
-            <h2 id="info-app-title" class="text-xl font-extrabold studio-strong">Studio Desk - Italian Style Tattoo</h2>
+            <h2 id="info-app-title" class="text-xl font-extrabold studio-strong">Studio Desk</h2>
             <p class="text-[10px] studio-faint mt-0.5">BETA TEST (ms-db.creator) Copyright 2026</p>
           </div>
           <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip">← Home</button>
@@ -866,10 +894,10 @@
         <div id="print-consent-sheet" class="consent-sheet-white border rounded-2xl p-4 space-y-3">
           <div class="border-b border-slate-300 pb-2 flex items-center justify-between gap-2">
             <div>
-              <p id="sheet-studio-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Italian Style Tattoo</p>
+              <p id="sheet-studio-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Studio Desk</p>
               <p class="text-[10px] text-slate-600">Consenso Informato & Trattamento Dati (GDPR)</p>
             </div>
-            <img id="sheet-logo" src="logo.png" alt="Logo" class="h-9 w-9 object-contain" onerror="this.style.display='none'">
+            <img id="sheet-logo" src="" alt="Logo" class="hidden h-9 w-9 object-contain">
           </div>
 
           <div class="space-y-1.5 text-xs text-slate-800">
@@ -943,8 +971,10 @@
     let birthdayCandidates = [];
     let currentModalBooking = null;
     let reschedulingBookingId = null;
+    let editingBookingId = null;
+    let editingBookingRecord = null;
     let isSigningOutUnauthorized = false;
-    let currentUserRole = "none"; // "admin" | "collab" | "tatuatore" | "none"
+    let currentUserRole = "none";
     let currentUserEmail = "";
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
@@ -973,11 +1003,11 @@ A domani!`;
 Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossimo tatuaggio. Scrivici qui per prenotare e riscattarlo!`;
 
     const DEFAULT_SETTINGS = {
-      nomeStudio: "Italian Style Tattoo",
+      nomeStudio: "Studio Desk",
       sottotitoloStudio: "Accoglienza clienti, consenso digitale e promemoria appuntamenti",
       temaMode: "system",
       coloreAccento: "#f59e0b",
-      logoUrl: "logo.png",
+      logoUrl: "",
       tatuatori: ["Lorenzo", "Manu", "Spada", "Steve", "assegnare"],
       testoConsenso: "Il sottoscritto (o in qualità di genitore/tutore del minore) dichiara di essere maggiorenne ed autorizzato, di non essere affetto da patologie incompatibili con l'esecuzione del tatuaggio e di sollevare lo studio da reazioni allergiche imprevedibili ai pigmenti. Autorizza inoltre il trattamento dei dati personali ai sensi del GDPR.",
       guidaCuraTatuaggio: DEFAULT_CARE_GUIDE,
@@ -1107,6 +1137,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return currentUserRole === "admin" || currentUserRole === "collab";
     }
 
+    function canDeleteBookings() {
+      return currentUserRole === "admin" || currentUserRole === "collab";
+    }
+
     function syncSubtabVisibility(targetSubtab) {
       const canConfig = canAccessStudioConfig();
       const isTattooCollab = currentUserRole === "tatuatore";
@@ -1229,7 +1263,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     window.selectNavAction = (action) => {
       closeNavMenu();
       if (action === "home") showView("home-view");
-      else if (action === "form") showView("form-view");
+      else if (action === "form") openNewBookingForm();
       else if (action === "bookings") openAdminSection("bookings");
       else if (action === "settings") openAdminSection("settings");
       else if (action === "info") showView("info-view");
@@ -1311,13 +1345,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function applyLogoSrc(url) {
-      const src = (url && String(url).trim()) ? String(url).trim() : "logo.png";
+      const src = (url && String(url).trim()) ? String(url).trim() : "";
       studioSettings.logoUrl = src;
       ["nav-logo", "login-logo", "home-logo", "ticket-logo", "sheet-logo", "preview-logo-settings"].forEach(id => {
         const img = document.getElementById(id);
-        if (img) {
-          img.style.display = "";
+        if (!img) return;
+        if (src) {
           img.src = src;
+          img.classList.remove("hidden");
+        } else {
+          img.removeAttribute("src");
+          img.classList.add("hidden");
         }
       });
     }
@@ -1339,24 +1377,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.resetLogoToDefault = () => {
-      if (!canAccessStudioConfig()) {
-        alert("Solo l'Admin o il Collaboratore principale possono modificare il logo.");
-        return;
-      }
-      pendingLogoDataUrl = "logo.png";
-      const input = document.getElementById("set-logo-file");
-      if (input) input.value = "";
-      applyLogoSrc("logo.png");
-    };
-
     function applyArtistsList(list) {
       const artists = Array.isArray(list) && list.length ? list : DEFAULT_SETTINGS.tatuatori;
       studioSettings.tatuatori = artists;
 
       const select = document.getElementById("tatuatore");
       if (select) {
+        const currentArtist = select.value;
         select.innerHTML = artists.map(name => `<option value="${name}">${name}</option>`).join("");
+        if (currentArtist && artists.includes(currentArtist)) select.value = currentArtist;
       }
 
       const filterSelect = document.getElementById("filter-artist");
@@ -1392,7 +1421,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function applyStudioSettingsToUI(settings) {
       const merged = { ...DEFAULT_SETTINGS, ...settings };
-      if (!merged.logoUrl) merged.logoUrl = "logo.png";
+      if (!merged.logoUrl) merged.logoUrl = "";
 
       if (currentUserRole === "tatuatore" && currentUserEmail) {
         const personal = loadPersonalThemeOverrides(currentUserEmail);
@@ -1512,7 +1541,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const tatuatoriCollabRaw = document.getElementById("set-tatuatori-collab")?.value || "";
       const tatuatoriCollaboratori = parseTattooCollaborators(tatuatoriCollabRaw);
       const emailTatuatoriCollaboratori = tatuatoriCollaboratori.map(c => c.email);
-      const finalLogoUrl = pendingLogoDataUrl || studioSettings.logoUrl || "logo.png";
+      const finalLogoUrl = pendingLogoDataUrl !== null ? pendingLogoDataUrl : (studioSettings.logoUrl || "");
 
       const payload = {
         nomeStudio: document.getElementById("set-studio-name")?.value.trim() || DEFAULT_SETTINGS.nomeStudio,
@@ -1559,7 +1588,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const snap = await getDocs(collection(db, "appuntamenti"));
         const records = snap.docs.map(d => {
           const raw = d.data();
-          const { signature, createdAt, ...cleanFields } = raw;
+          const { signature, createdAt, updatedAt, ...cleanFields } = raw;
           return {
             id: d.id,
             ...cleanFields,
@@ -1593,8 +1622,61 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
+    function isBookingCompleted(data) {
+      if (!data) return false;
+      if (data.consensoFirmato === true || Boolean(data.signature)) return true;
+      return data.stato !== "remoto";
+    }
+
+    function isPastBooking(dateOraStr) {
+      if (!dateOraStr) return false;
+      const dt = new Date(dateOraStr);
+      if (Number.isNaN(dt.getTime())) return false;
+      return dt.getTime() < Date.now();
+    }
+
+    function renderStatusDotHtml(dateOraStr) {
+      const past = isPastBooking(dateOraStr);
+      const colorClass = past ? "bg-red-500" : "bg-emerald-500";
+      const titleText = past ? "Appuntamento passato" : "Appuntamento futuro";
+      return `<span title="${titleText}" aria-label="${titleText}" class="inline-block w-2.5 h-2.5 rounded-full ${colorClass} mr-2 shrink-0 align-middle"></span>`;
+    }
+
+    window.toggleRemoteMode = () => {
+      const isRemote = !editingBookingId && Boolean(document.getElementById('is-remoto')?.checked);
+      const consentBlock = document.getElementById('consent-signature-block');
+      const submitBtn = document.getElementById('submit-btn');
+
+      const birthInput = document.getElementById('data_nascita');
+      const docTipoInput = document.getElementById('doc_tipo');
+      const docNumInput = document.getElementById('doc_numero');
+
+      document.getElementById('label-data-nascita').textContent = isRemote ? "Data di Nascita (opzionale ora)" : "Data di Nascita *";
+      document.getElementById('label-doc-tipo').textContent = isRemote ? "Tipo Documento (opzionale ora)" : "Tipo Documento *";
+      document.getElementById('label-doc-numero').textContent = isRemote ? "N. Documento (opzionale ora)" : "N. Documento *";
+
+      birthInput.required = !isRemote;
+      docTipoInput.required = !isRemote;
+      docNumInput.required = !isRemote;
+
+      if (consentBlock) {
+        consentBlock.classList.toggle('hidden', isRemote);
+      }
+
+      if (editingBookingId) {
+        submitBtn.textContent = "Aggiorna Scheda, Documento & Firma";
+      } else {
+        submitBtn.textContent = isRemote
+          ? "Salva Appuntamento Remoto & Genera Link"
+          : "Salva e Genera Biglietto con QR";
+      }
+
+      toggleMinoreFields();
+    };
+
     window.toggleMinoreFields = () => {
       const isMin = document.getElementById('is-minorenne').checked;
+      const isRemoteNew = !editingBookingId && Boolean(document.getElementById('is-remoto')?.checked);
       const genSection = document.getElementById('genitore-section');
       const firmaLabel = document.getElementById('firma-label');
       const genNome = document.getElementById('gen_nome');
@@ -1604,15 +1686,107 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (isMin) {
         genSection.classList.remove('hidden');
         firmaLabel.textContent = "Firma del Genitore / Tutore (usa il dito o pennino):";
-        genNome.required = true;
-        genCognome.required = true;
-        genDocNum.required = true;
+        genNome.required = !isRemoteNew;
+        genCognome.required = !isRemoteNew;
+        genDocNum.required = !isRemoteNew;
       } else {
         genSection.classList.add('hidden');
         firmaLabel.textContent = "Firma del cliente (usa il dito o pennino):";
         genNome.required = false;
         genCognome.required = false;
         genDocNum.required = false;
+      }
+    };
+
+    window.openNewBookingForm = () => {
+      editingBookingId = null;
+      editingBookingRecord = null;
+      document.getElementById('form-view-title').textContent = "Nuovo Appuntamento & Consenso";
+      document.getElementById('form-view-subtitle').classList.add('hidden');
+      document.getElementById('remote-edit-banner').classList.add('hidden');
+      document.getElementById('remote-mode-box').classList.remove('hidden');
+
+      document.getElementById('booking-form').reset();
+      document.getElementById('whatsapp').value = "+39 ";
+      document.getElementById('is-remoto').checked = false;
+      document.getElementById('is-minorenne').checked = false;
+      toggleRemoteMode();
+      clearSignature();
+      showView('form-view');
+    };
+
+    window.openCompleteRemoteBookingById = async (id) => {
+      let found = findBookingById(id);
+      if (!found) {
+        try {
+          const snap = await getDoc(doc(db, "appuntamenti", id));
+          if (snap.exists()) found = { id: snap.id, ...snap.data() };
+        } catch (_) {}
+      }
+      if (!found) return;
+
+      editingBookingId = found.id;
+      editingBookingRecord = found;
+
+      document.getElementById('form-view-title').textContent = "Completa & Aggiorna Appuntamento";
+      document.getElementById('form-view-subtitle').classList.remove('hidden');
+      document.getElementById('remote-edit-banner').classList.remove('hidden');
+      document.getElementById('remote-mode-box').classList.add('hidden');
+
+      document.getElementById('is-remoto').checked = false;
+      document.getElementById('nome').value = found.nome || "";
+      document.getElementById('cognome').value = found.cognome || "";
+      document.getElementById('data_nascita').value = found.data_nascita || "";
+      document.getElementById('whatsapp').value = found.whatsapp || "+39 ";
+      document.getElementById('acconto').value = found.acconto ?? 0;
+      document.getElementById('doc_tipo').value = found.doc_tipo || "Carta d'Identità";
+      document.getElementById('doc_numero').value = found.doc_numero || "";
+      document.getElementById('data_ora').value = found.data_ora || "";
+      document.getElementById('note').value = found.note || "";
+
+      const artistSelect = document.getElementById('tatuatore');
+      if (artistSelect) {
+        if (found.tatuatore && ![...artistSelect.options].some(o => o.value === found.tatuatore)) {
+          const opt = document.createElement('option');
+          opt.value = found.tatuatore;
+          opt.textContent = found.tatuatore;
+          artistSelect.appendChild(opt);
+        }
+        artistSelect.value = found.tatuatore || studioSettings.tatuatori?.[0] || "Lorenzo";
+      }
+
+      document.getElementById('is-minorenne').checked = Boolean(found.isMinorenne);
+      document.getElementById('gen_nome').value = found.genitore?.nome || "";
+      document.getElementById('gen_cognome').value = found.genitore?.cognome || "";
+      document.getElementById('gen_doc_tipo').value = found.genitore?.doc_tipo || "Carta d'Identità";
+      document.getElementById('gen_doc_numero').value = found.genitore?.doc_numero || "";
+
+      toggleRemoteMode();
+      showView('form-view');
+      clearSignature();
+
+      if (found.signature) {
+        const img = new Image();
+        img.onload = () => {
+          resizeCanvas();
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = found.signature;
+      }
+    };
+
+    window.cancelBookingForm = () => {
+      const wasEditingId = editingBookingId;
+      editingBookingId = null;
+      editingBookingRecord = null;
+      if (wasEditingId) {
+        openTicketById(wasEditingId);
+        return;
+      }
+      if (auth.currentUser) {
+        showView('home-view');
+      } else {
+        document.body.innerHTML = "<div class='p-10 text-center studio-muted'>Modifica annullata. Puoi chiudere questa pagina.</div>";
       }
     };
 
@@ -1665,6 +1839,18 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     window.clearSignature = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
+
+    function isSignatureCanvasBlank() {
+      try {
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 3; i < pixels.length; i += 4) {
+          if (pixels[i] > 0) return false;
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
 
     function getOptimizedSignatureDataUrl() {
       const targetWidth = 420;
@@ -1908,12 +2094,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         listEl.innerHTML = tomorrowBookings.map(item => {
           const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          const isRemotePending = !isBookingCompleted(item);
           return `
             <div class="border rounded-xl p-3 flex items-center justify-between gap-3 studio-elevated">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  ${renderStatusDotHtml(item.data_ora)}
                   <span class="font-bold text-sm studio-strong truncate">${item.nome} ${item.cognome}</span>
                   <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
+                  ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
                 </div>
                 <p class="text-[11px] studio-muted mt-0.5 truncate">${item.tatuatore} • Acconto: €${item.acconto}</p>
               </div>
@@ -1968,16 +2157,20 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         listEl.innerHTML = todayBookings.map(item => {
           const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          const isRemotePending = !isBookingCompleted(item);
           return `
             <div class="border rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 studio-elevated">
               <div class="min-w-0 flex-1">
-                <div class="flex items-baseline gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${renderStatusDotHtml(item.data_ora)}
                   <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
                   <span class="font-bold text-sm studio-strong">${item.nome} ${item.cognome}</span>
+                  ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Da completare</span>' : ''}
                 </div>
                 <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • Acconto: €${item.acconto}</p>
               </div>
               <div class="flex gap-1.5 shrink-0">
+                ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
                 ${item.signature ? `<button onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
                 <button onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
               </div>
@@ -2084,21 +2277,29 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     document.getElementById('booking-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
-      const signatureData = getOptimizedSignatureDataUrl();
-
-      btn.disabled = true;
-      btn.textContent = "Salvataggio in corso...";
-
+      const isRemoteNew = !editingBookingId && Boolean(document.getElementById('is-remoto')?.checked);
       const isMinorenne = document.getElementById('is-minorenne').checked;
 
-      const bookingData = {
+      if (!isRemoteNew && isSignatureCanvasBlank()) {
+        alert("Inserisci la firma sul consenso prima di salvare.");
+        return;
+      }
+
+      const signatureData = isRemoteNew ? "" : getOptimizedSignatureDataUrl();
+      const docTipoVal = document.getElementById('doc_tipo').value || "";
+      const docNumVal = document.getElementById('doc_numero').value.trim().toUpperCase();
+
+      btn.disabled = true;
+      btn.textContent = editingBookingId ? "Aggiornamento in corso..." : "Salvataggio in corso...";
+
+      const bookingPayload = {
         nome: document.getElementById('nome').value.trim(),
         cognome: document.getElementById('cognome').value.trim(),
-        data_nascita: document.getElementById('data_nascita').value,
+        data_nascita: document.getElementById('data_nascita').value || "",
         whatsapp: document.getElementById('whatsapp').value.trim(),
         acconto: Number(document.getElementById('acconto').value),
-        doc_tipo: document.getElementById('doc_tipo').value,
-        doc_numero: document.getElementById('doc_numero').value.trim().toUpperCase(),
+        doc_tipo: docTipoVal,
+        doc_numero: docNumVal,
         isMinorenne: isMinorenne,
         genitore: isMinorenne ? {
           nome: document.getElementById('gen_nome').value.trim(),
@@ -2109,23 +2310,44 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         data_ora: document.getElementById('data_ora').value,
         tatuatore: document.getElementById('tatuatore').value,
         note: document.getElementById('note').value.trim(),
-        signature: signatureData,
-        createdAt: serverTimestamp()
+        stato: isRemoteNew ? "remoto" : "completato",
+        consensoFirmato: !isRemoteNew,
+        signature: signatureData
       };
 
       try {
-        const docRef = await addDoc(collection(db, "appuntamenti"), bookingData);
-        document.getElementById('booking-form').reset();
-        document.getElementById('is-minorenne').checked = false;
-        toggleMinoreFields();
-        clearSignature();
-        renderTicket(docRef.id, bookingData);
-        showView('ticket-view');
+        if (editingBookingId) {
+          const targetId = editingBookingId;
+          await updateDoc(doc(db, "appuntamenti", targetId), {
+            ...bookingPayload,
+            updatedAt: serverTimestamp()
+          });
+          const updatedRecord = { ...(editingBookingRecord || {}), ...bookingPayload, id: targetId };
+          editingBookingId = null;
+          editingBookingRecord = null;
+          renderTicket(targetId, updatedRecord);
+          showView('ticket-view');
+        } else {
+          const docRef = await addDoc(collection(db, "appuntamenti"), {
+            ...bookingPayload,
+            createdAt: serverTimestamp()
+          });
+          document.getElementById('booking-form').reset();
+          document.getElementById('whatsapp').value = "+39 ";
+          document.getElementById('is-remoto').checked = false;
+          document.getElementById('is-minorenne').checked = false;
+          toggleRemoteMode();
+          clearSignature();
+          renderTicket(docRef.id, bookingPayload);
+          showView('ticket-view');
+        }
       } catch (err) {
         alert("Errore: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Salva e Genera Biglietto con QR";
+        btn.textContent = editingBookingId
+          ? "Aggiorna Scheda, Documento & Firma"
+          : "Salva e Genera Biglietto con QR";
       }
     });
 
@@ -2148,15 +2370,38 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
       });
 
+      const completed = isBookingCompleted(data);
+
       document.getElementById('t-cliente').textContent = `${data.nome} ${data.cognome}`;
       document.getElementById('t-data').textContent = formattedDate;
       document.getElementById('t-tatuatore').textContent = data.tatuatore;
-      document.getElementById('t-acconto').textContent = `€ ${data.acconto.toFixed(2)}`;
+      document.getElementById('t-acconto').textContent = `€ ${Number(data.acconto || 0).toFixed(2)}`;
+
+      const badgeEl = document.getElementById('t-badge');
+      const statusEl = document.getElementById('t-consenso-status');
+      const completeBox = document.getElementById('ticket-complete-box');
+      const completeBtn = document.getElementById('t-complete-btn');
+      const sigBox = document.getElementById('ticket-signature-box');
+
+      if (completed) {
+        badgeEl.textContent = "Memorandum & Consenso Firmato";
+        statusEl.textContent = "✓ Firmato digitalmente";
+        statusEl.className = "font-bold text-xs text-emerald-500 mt-1";
+        completeBox.classList.add('hidden');
+      } else {
+        badgeEl.textContent = "Appuntamento da Remoto • Da Completare";
+        statusEl.textContent = "⏳ Da firmare in studio";
+        statusEl.className = "font-bold text-xs text-amber-500 mt-1";
+        completeBox.classList.remove('hidden');
+        completeBtn.onclick = () => openCompleteRemoteBookingById(id);
+      }
 
       if (data.signature) {
-        document.getElementById('ticket-signature-box').classList.remove('hidden');
+        sigBox.classList.remove('hidden');
         document.getElementById('t-sig-title').textContent = data.isMinorenne ? "Firma Genitore (Minorenne)" : "Firma Cliente";
         document.getElementById('t-sig-img').src = data.signature;
+      } else {
+        sigBox.classList.add('hidden');
       }
 
       const ticketUrl = `${window.location.origin}${window.location.pathname}?ticket=${id}`;
@@ -2166,7 +2411,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       qrContainer.innerHTML = "";
       new QRCode(qrContainer, { text: ticketUrl, width: 190, height: 190 });
 
-      const cleanPhone = data.whatsapp.replace(/[^0-9]/g, '');
+      const cleanPhone = (data.whatsapp || "").replace(/[^0-9]/g, '');
       const template = studioSettings.messaggioWhatsApp || DEFAULT_SETTINGS.messaggioWhatsApp;
       const message = template
         .replaceAll("{nome}", data.nome)
@@ -2202,6 +2447,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.resetAdminFilters = () => {
       document.getElementById('filter-period').value = 'month';
+      document.getElementById('filter-timeline').value = 'ALL';
       document.getElementById('filter-artist').value = 'ALL';
       document.getElementById('admin-search').value = '';
       document.getElementById('custom-date-range').classList.add('hidden');
@@ -2240,11 +2486,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     window.applyAdminFilters = () => {
       const term = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
       const artistFilter = document.getElementById('filter-artist')?.value || 'ALL';
+      const timelineFilter = document.getElementById('filter-timeline')?.value || 'ALL';
 
       const filtered = loadedBookings.filter(b => {
         const matchesName = !term || `${b.nome} ${b.cognome}`.toLowerCase().includes(term);
         const matchesArtist = artistFilter === 'ALL' || b.tatuatore === artistFilter;
-        return matchesName && matchesArtist;
+        const past = isPastBooking(b.data_ora);
+        const matchesTimeline =
+          timelineFilter === 'ALL' ||
+          (timelineFilter === 'PAST' && past) ||
+          (timelineFilter === 'FUTURE' && !past);
+        return matchesName && matchesArtist && matchesTimeline;
       });
 
       renderAdminList(filtered);
@@ -2252,6 +2504,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function renderAdminList(items) {
       const totalDeposits = items.reduce((sum, b) => sum + (Number(b.acconto) || 0), 0);
+      const allowDelete = canDeleteBookings();
       document.getElementById('admin-count').textContent = `${items.length} appuntamenti • Acconti filtrati: € ${totalDeposits.toFixed(2)}`;
       const listEl = document.getElementById('admin-list');
       if (items.length === 0) {
@@ -2260,31 +2513,50 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       listEl.innerHTML = items.map(item => {
         const dateStr = new Date(item.data_ora).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const completed = isBookingCompleted(item);
         const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500 ml-1">Minorenne</span>' : '';
         const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1">🎂 Compleanno</span>' : '';
-        return `
-          <div class="border p-4 rounded-2xl flex flex-col gap-3 studio-card">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <span class="font-bold studio-strong">${item.nome} ${item.cognome}</span>
-                <span class="text-xs px-2 py-0.5 rounded ml-2 studio-accent-badge">${item.tatuatore}</span>
-                ${minorBadge}
-                ${bdayBadge}
-                <p class="text-xs studio-muted mt-1">📅 ${dateStr} • Acconto: €${item.acconto} • Doc: ${item.doc_tipo} (${item.doc_numero})</p>
-                ${item.data_nascita ? `<p class="text-[11px] studio-faint mt-0.5">Nascita: ${formatBirthDateItalian(item.data_nascita)}</p>` : ''}
-                ${item.signature ? '<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" onclick="viewConsensoById(\''+item.id+'\')">✓ Consenso firmato (Clicca per vedere)</p>' : '<p class="text-[11px] studio-faint mt-1">Nessuna firma</p>'}
-              </div>
-              <div class="flex flex-wrap gap-2 shrink-0">
-                <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
-                ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-                <button type="button" onclick="openTicketById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
-              </div>
-            </div>
+        const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1 font-semibold">Remoto / Da completare</span>' : '';
+        const docText = (item.doc_tipo || item.doc_numero)
+          ? ` • Doc: ${item.doc_tipo || '-'} (${item.doc_numero || '-'})`
+          : ' • Doc: da inserire';
+
+        const deleteFooterHtml = allowDelete
+          ? `
             <div class="flex justify-end pt-2 border-t studio-divider">
               <button type="button" onclick="deleteBooking('${item.id}')" title="Elimina scheda cliente" aria-label="Elimina scheda cliente" class="p-2 rounded-lg bg-red-600/10 text-red-500 hover:bg-red-600/20 text-xs leading-none transition">
                 🗑
               </button>
             </div>
+          `
+          : '';
+
+        return `
+          <div class="border p-4 rounded-2xl flex flex-col gap-3 studio-card">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center flex-wrap gap-y-1">
+                  ${renderStatusDotHtml(item.data_ora)}
+                  <span class="font-bold studio-strong">${item.nome} ${item.cognome}</span>
+                  <span class="text-xs px-2 py-0.5 rounded ml-2 studio-accent-badge">${item.tatuatore}</span>
+                  ${remoteBadge}
+                  ${minorBadge}
+                  ${bdayBadge}
+                </div>
+                <p class="text-xs studio-muted mt-1">📅 ${dateStr} • Acconto: €${item.acconto}${docText}</p>
+                ${item.data_nascita ? `<p class="text-[11px] studio-faint mt-0.5">Nascita: ${formatBirthDateItalian(item.data_nascita)}</p>` : ''}
+                ${item.signature
+                  ? `<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" onclick="viewConsensoById('${item.id}')">✓ Consenso firmato (Clicca per vedere)</p>`
+                  : `<p class="text-[11px] text-amber-500 mt-1 cursor-pointer hover:underline" onclick="openCompleteRemoteBookingById('${item.id}')">⏳ In attesa di documento e firma (Clicca per completare)</p>`}
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
+                <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
+                ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
+                <button type="button" onclick="openTicketById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
+              </div>
+            </div>
+            ${deleteFooterHtml}
           </div>
         `;
       }).join('');
@@ -2311,7 +2583,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         document.getElementById('sheet-studio-title').textContent = studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio;
         document.getElementById('m-cliente').textContent = `${found.nome} ${found.cognome}`;
         document.getElementById('m-nascita').textContent = formatBirthDateItalian(found.data_nascita);
-        document.getElementById('m-doc').textContent = `${found.doc_tipo} N. ${found.doc_numero}`;
+        document.getElementById('m-doc').textContent = `${found.doc_tipo || '--'} N. ${found.doc_numero || '--'}`;
         document.getElementById('m-consenso-testo').textContent = studioSettings.testoConsenso || DEFAULT_SETTINGS.testoConsenso;
 
         const genBox = document.getElementById('m-genitore-box');
@@ -2372,6 +2644,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.deleteBooking = async (id) => {
+      if (!canDeleteBookings()) {
+        alert("Solo l'Admin o il Collaboratore principale possono eliminare gli appuntamenti.");
+        return;
+      }
       if (confirm("Eliminare appuntamento e consenso?")) {
         await deleteDoc(doc(db, "appuntamenti", id));
         loadAdminBookings();
