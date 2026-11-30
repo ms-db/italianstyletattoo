@@ -986,7 +986,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       messaggioCompleanno: DEFAULT_BIRTHDAY_MESSAGE,
       nomeCollaboratore: "",
       emailCollaboratore: "",
-      tatuatoriCollaboratori: []
+      tatuatoriCollaboratori: [],
+      emailTatuatoriCollaboratori: []
     };
 
     let studioSettings = { ...DEFAULT_SETTINGS };
@@ -1081,7 +1082,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const mainEmail = (MAIN_ADMIN_EMAIL || "").trim().toLowerCase();
       const collabEmail = (studioSettings.emailCollaboratore || "").trim().toLowerCase();
       const tattooCollabs = parseTattooCollaborators(studioSettings.tatuatoriCollaboratori);
-      const isTattooCollab = tattooCollabs.some(c => c.email === currentEmail);
+      const extraEmails = Array.isArray(studioSettings.emailTatuatoriCollaboratori)
+        ? studioSettings.emailTatuatoriCollaboratori.map(e => String(e || "").trim().toLowerCase())
+        : [];
+      const isTattooCollab = tattooCollabs.some(c => c.email === currentEmail) || extraEmails.includes(currentEmail);
 
       if (!mainEmail) {
         if (collabEmail && currentEmail === collabEmail) return "collab";
@@ -1507,6 +1511,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const artistsArray = artistsRaw.split(",").map(s => s.trim()).filter(Boolean);
       const tatuatoriCollabRaw = document.getElementById("set-tatuatori-collab")?.value || "";
       const tatuatoriCollaboratori = parseTattooCollaborators(tatuatoriCollabRaw);
+      const emailTatuatoriCollaboratori = tatuatoriCollaboratori.map(c => c.email);
       const finalLogoUrl = pendingLogoDataUrl || studioSettings.logoUrl || "logo.png";
 
       const payload = {
@@ -1524,6 +1529,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         nomeCollaboratore: document.getElementById("set-collab-name")?.value.trim() || "",
         emailCollaboratore: document.getElementById("set-collab-email")?.value.trim().toLowerCase() || "",
         tatuatoriCollaboratori,
+        emailTatuatoriCollaboratori,
         updatedAt: serverTimestamp()
       };
 
