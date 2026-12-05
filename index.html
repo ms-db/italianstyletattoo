@@ -126,6 +126,16 @@
       display: block !important;
     }
 
+    .cal-day-busy {
+      border-color: var(--studio-accent) !important;
+      background-color: color-mix(in srgb, var(--studio-accent) 12%, var(--bg-elevated)) !important;
+    }
+
+    .cal-day-selected {
+      outline: 2px solid var(--studio-accent);
+      outline-offset: -2px;
+    }
+
     .consent-sheet-white {
       background-color: #ffffff !important;
       color: #111827 !important;
@@ -143,7 +153,7 @@
         background-color: #ffffff !important;
         color: #000000 !important;
       }
-      #studio-nav, footer, main > section, #modal-compleanno, #modal-promemoria, #modal-cambio-data, #modal-consenso > div > :not(#print-consent-sheet) {
+      #studio-nav, footer, main > section, #modal-compleanno, #modal-promemoria, #modal-cambio-data, #modal-cliente, #modal-consenso > div > :not(#print-consent-sheet) {
         display: none !important;
       }
       #modal-consenso {
@@ -195,6 +205,10 @@
           <button type="button" onclick="selectNavAction('form')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between mt-1 studio-accent-badge">
             <span>+ Nuovo Appuntamento</span>
             <span>→</span>
+          </button>
+          <button type="button" onclick="selectNavAction('calendar')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between mt-1 studio-chip">
+            <span>Calendario Mensile</span>
+            <span class="studio-faint">📅</span>
           </button>
           <button type="button" onclick="selectNavAction('bookings')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between mt-1 studio-chip">
             <span>Archivio & Filtri</span>
@@ -258,22 +272,28 @@
         <button type="button" onclick="openNewBookingForm()" class="w-full p-5 rounded-2xl shadow-lg transition flex items-center justify-between text-left studio-accent-btn">
           <div>
             <span class="block text-base font-extrabold">+ Nuovo Appuntamento & Consenso</span>
-            <span class="block text-xs opacity-85 mt-0.5">In studio o da remoto da completare il giorno della seduta</span>
+            <span class="block text-xs opacity-85 mt-0.5">Nuovo cliente o cliente di ritorno • In studio o da remoto</span>
           </div>
           <span class="text-2xl font-bold shrink-0 ml-2">→</span>
         </button>
 
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" onclick="openAdminSection('bookings')" class="border rounded-2xl p-4 text-left transition hover:brightness-105 studio-card">
-            <span class="text-xs font-bold uppercase tracking-wider studio-accent-text block">Archivio</span>
-            <span class="text-sm font-bold studio-strong block mt-1">Appuntamenti & Firme</span>
-            <span class="text-[11px] studio-muted block mt-0.5">Filtra per periodo e tatuatore</span>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="showView('calendar-view')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card">
+            <span class="text-[11px] font-bold uppercase tracking-wider studio-accent-text block">Calendario</span>
+            <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Giorni & Sedute</span>
+            <span class="text-[10px] studio-muted block mt-0.5">Liberi o occupati</span>
           </button>
 
-          <button type="button" id="home-config-btn" onclick="openAdminSection('settings')" class="border rounded-2xl p-4 text-left transition hover:brightness-105 studio-card">
-            <span class="text-xs font-bold uppercase tracking-wider studio-accent-text block">Configura</span>
-            <span class="text-sm font-bold studio-strong block mt-1">Impostazioni Studio</span>
-            <span class="text-[11px] studio-muted block mt-0.5">Grafica, testi e profilo</span>
+          <button type="button" onclick="openAdminSection('bookings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card">
+            <span class="text-[11px] font-bold uppercase tracking-wider studio-accent-text block">Archivio</span>
+            <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Appuntamenti</span>
+            <span class="text-[10px] studio-muted block mt-0.5">Firme e storico</span>
+          </button>
+
+          <button type="button" id="home-config-btn" onclick="openAdminSection('settings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card">
+            <span class="text-[11px] font-bold uppercase tracking-wider studio-accent-text block">Configura</span>
+            <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Impostazioni</span>
+            <span class="text-[10px] studio-muted block mt-0.5">Grafica & profilo</span>
           </button>
         </div>
       </div>
@@ -317,7 +337,68 @@
       </div>
     </section>
 
-    <!-- 2. FORM NUOVO APPUNTAMENTO / COMPLETAMENTO APPUNTAMENTO REMOTO -->
+    <!-- 1C. CALENDARIO MENSILE -->
+    <section id="calendar-view" class="hidden space-y-4">
+      <div class="border rounded-2xl p-5 shadow-xl studio-card space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b pb-3 studio-divider">
+          <div>
+            <h2 class="text-lg font-bold studio-accent-text">Calendario Appuntamenti</h2>
+            <p class="text-xs studio-muted">Seleziona un giorno per aggiungere o visualizzare le sedute</p>
+          </div>
+          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip">← Home</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="shiftCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl text-xs font-bold studio-chip border studio-divider">‹ Mese prec.</button>
+            <button type="button" onclick="goToCurrentCalendarMonth()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium studio-chip border studio-divider">Oggi</button>
+            <button type="button" onclick="shiftCalendarMonth(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold studio-chip border studio-divider">Mese succ. ›</button>
+          </div>
+          <span id="cal-month-label" class="text-sm font-extrabold studio-strong capitalize">--</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+          <div>
+            <label class="block text-[11px] studio-muted mb-1">Filtra per tatuatore</label>
+            <select id="cal-filter-artist" onchange="renderCalendarGrid()" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
+              <option value="ALL">Tutti i tatuatori</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] studio-muted pt-3 sm:pt-4">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full studio-accent-btn inline-block"></span> Giorno con sedute</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border studio-divider inline-block"></span> Giorno libero</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold studio-faint pt-1">
+          <div>Lun</div>
+          <div>Mar</div>
+          <div>Mer</div>
+          <div>Gio</div>
+          <div>Ven</div>
+          <div>Sab</div>
+          <div>Dom</div>
+        </div>
+
+        <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- DETTAGLIO GIORNO SELEZIONATO -->
+      <div id="cal-day-panel" class="border rounded-2xl p-5 shadow-xl studio-card space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 studio-divider">
+          <div>
+            <h3 id="cal-selected-title" class="text-sm font-bold studio-strong">Seleziona un giorno</h3>
+            <p id="cal-selected-subtitle" class="text-xs studio-muted mt-0.5">--</p>
+          </div>
+          <button type="button" id="cal-add-btn" onclick="openFormForSelectedCalendarDay()" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn whitespace-nowrap">
+            + Aggiungi appuntamento
+          </button>
+        </div>
+        <div id="cal-day-bookings" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 2. FORM NUOVO APPUNTAMENTO / CLIENTE DI RITORNO / COMPLETAMENTO REMOTO -->
     <section id="form-view" class="hidden border rounded-2xl p-6 shadow-xl studio-card">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div>
@@ -333,6 +414,18 @@
       </div>
 
       <form id="booking-form" class="space-y-4">
+        <!-- CLIENTE DI RITORNO / AGGIORNAMENTO PROFILO -->
+        <div id="returning-client-box" class="border rounded-xl p-3.5 space-y-2 studio-elevated">
+          <div class="flex items-center justify-between gap-2">
+            <label for="returning-client-select" class="text-xs font-bold studio-strong">Cliente già registrato (nuovo tatuaggio)</label>
+            <button type="button" onclick="clearReturningClientSelection()" class="text-[11px] studio-accent-text hover:underline">Nuovo cliente</button>
+          </div>
+          <select id="returning-client-select" onchange="applyReturningClientFromSelect(this.value)" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
+            <option value="">-- Seleziona per precompilare dati e documento --</option>
+          </select>
+          <p id="returning-client-hint" class="text-[11px] studio-muted">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, caparra, eventuale documento e nuova firma.</p>
+        </div>
+
         <!-- OPZIONE APPUNTAMENTO DA REMOTO (VISIBILE IN NUOVO INSERIMENTO) -->
         <div id="remote-mode-box" class="border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 studio-soft">
           <div>
@@ -748,7 +841,7 @@
           <div class="border rounded-xl p-4 space-y-2.5 studio-elevated">
             <div>
               <label for="set-tatuatori" class="block text-xs font-bold studio-strong">Area Elenco Tatuatori</label>
-              <p class="text-[11px] studio-muted mt-0.5">Inserisci i nomi separati da virgola: aggiornano form prenotazioni e filtri archivio</p>
+              <p class="text-[11px] studio-muted mt-0.5">Inserisci i nomi separati da virgola: aggiornano form prenotazioni, calendario e filtri archivio</p>
             </div>
             <input type="text" id="set-tatuatori" placeholder="Lorenzo, Manu, Spada, Steve, assegnare" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
@@ -806,6 +899,32 @@
         <p id="export-archive-status" class="text-xs text-emerald-500 hidden"></p>
       </div>
     </section>
+
+    <!-- MODALE SCHEDA CLIENTE & STORICO SEDUTE -->
+    <div id="modal-cliente" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="border rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card">
+        <div class="flex justify-between items-center border-b pb-3 studio-divider">
+          <div>
+            <h3 id="client-modal-name" class="font-bold studio-accent-text text-base">--</h3>
+            <p id="client-modal-meta" class="text-xs studio-muted">--</p>
+          </div>
+          <button type="button" onclick="closeClientProfileModal()" class="text-sm px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
+        </div>
+
+        <div id="client-modal-details" class="border rounded-2xl p-4 text-xs space-y-1.5 studio-elevated"></div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="client-new-session-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
+            + Nuova Seduta / Aggiorna Dati
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider studio-accent-text">Storico Sedute del Cliente</p>
+          <div id="client-modal-sessions" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
 
     <!-- MODALE MODIFICA DATA / ORA APPUNTAMENTO -->
     <div id="modal-cambio-data" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -969,7 +1088,9 @@
     let loadedBookings = [];
     let todayBookings = [];
     let tomorrowBookings = [];
+    let calendarMonthBookings = [];
     let birthdayCandidates = [];
+    let clientDirectory = [];
     let currentModalBooking = null;
     let reschedulingBookingId = null;
     let editingBookingId = null;
@@ -979,6 +1100,11 @@
     let currentUserEmail = "";
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
+
+    const nowInit = new Date();
+    let calYear = nowInit.getFullYear();
+    let calMonth = nowInit.getMonth(); // 0-11
+    let calSelectedDateStr = toLocalDateStr(nowInit);
 
     const urlParams = new URLSearchParams(window.location.search);
     const ticketIdParam = urlParams.get('ticket');
@@ -1265,6 +1391,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       closeNavMenu();
       if (action === "home") showView("home-view");
       else if (action === "form") openNewBookingForm();
+      else if (action === "calendar") showView("calendar-view");
       else if (action === "bookings") openAdminSection("bookings");
       else if (action === "settings") openAdminSection("settings");
       else if (action === "info") showView("info-view");
@@ -1396,6 +1523,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           artists.map(name => `<option value="${name}">${name}</option>`).join("");
         filterSelect.value = artists.includes(currentVal) ? currentVal : "ALL";
       }
+
+      const calFilterSelect = document.getElementById("cal-filter-artist");
+      if (calFilterSelect) {
+        const currentCalVal = calFilterSelect.value || "ALL";
+        calFilterSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` +
+          artists.map(name => `<option value="${name}">${name}</option>`).join("");
+        calFilterSelect.value = artists.includes(currentCalVal) ? currentCalVal : "ALL";
+      }
     }
 
     function applyStudioBranding(name, subtitle) {
@@ -1483,6 +1618,353 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         console.warn("Uso impostazioni predefinite:", err.message);
       }
     }
+
+    /* --- PROFILO CLIENTE & STORICO SEDUTE --- */
+    function buildClientKey(data) {
+      if (data?.clientKey) return String(data.clientKey).trim().toLowerCase();
+      const n = String(data?.nome || "").trim().toLowerCase();
+      const c = String(data?.cognome || "").trim().toLowerCase();
+      const birth = String(data?.data_nascita || "").trim();
+      const phone = String(data?.whatsapp || "").replace(/[^0-9]/g, '');
+      return `${n}|${c}|${birth || phone}`;
+    }
+
+    function rebuildClientDirectory(bookingsList) {
+      const map = new Map();
+      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...todayBookings, ...tomorrowBookings];
+      const uniqueById = new Map();
+      allKnown.forEach(item => {
+        if (!item) return;
+        uniqueById.set(item.id || `${item.nome}-${item.cognome}-${item.data_ora}`, item);
+      });
+
+      const sorted = Array.from(uniqueById.values()).sort((a, b) =>
+        String(b.data_ora || "").localeCompare(String(a.data_ora || ""))
+      );
+
+      sorted.forEach(item => {
+        const key = buildClientKey(item);
+        if (!key || key === "||") return;
+        if (!map.has(key)) {
+          map.set(key, {
+            clientKey: key,
+            latest: item,
+            sessions: []
+          });
+        }
+        map.get(key).sessions.push(item);
+      });
+
+      clientDirectory = Array.from(map.values()).sort((a, b) =>
+        `${a.latest.cognome || ""} ${a.latest.nome || ""}`.localeCompare(
+          `${b.latest.cognome || ""} ${b.latest.nome || ""}`,
+          "it"
+        )
+      );
+
+      populateReturningClientDropdown();
+    }
+
+    function populateReturningClientDropdown(selectedKey = "") {
+      const select = document.getElementById("returning-client-select");
+      if (!select) return;
+      const current = selectedKey || select.value || "";
+      select.innerHTML = `<option value="">-- Seleziona per precompilare dati e documento --</option>` +
+        clientDirectory.map(c => {
+          const birthTxt = c.latest.data_nascita ? ` (${formatBirthDateItalian(c.latest.data_nascita)})` : "";
+          const countTxt = ` • ${c.sessions.length} sedut${c.sessions.length === 1 ? 'a' : 'e'}`;
+          return `<option value="${c.clientKey}">${c.latest.cognome || ""} ${c.latest.nome || ""}${birthTxt}${countTxt}</option>`;
+        }).join("");
+      if (current && clientDirectory.some(c => c.clientKey === current)) {
+        select.value = current;
+      }
+    }
+
+    function prefillFormFromClientRecord(record, keepDateOra = "") {
+      if (!record) return;
+      document.getElementById('nome').value = record.nome || "";
+      document.getElementById('cognome').value = record.cognome || "";
+      document.getElementById('data_nascita').value = record.data_nascita || "";
+      document.getElementById('whatsapp').value = record.whatsapp || "+39 ";
+      document.getElementById('doc_tipo').value = record.doc_tipo || "Carta d'Identità";
+      document.getElementById('doc_numero').value = record.doc_numero || "";
+      document.getElementById('is-minorenne').checked = Boolean(record.isMinorenne);
+      document.getElementById('gen_nome').value = record.genitore?.nome || "";
+      document.getElementById('gen_cognome').value = record.genitore?.cognome || "";
+      document.getElementById('gen_doc_tipo').value = record.genitore?.doc_tipo || "Carta d'Identità";
+      document.getElementById('gen_doc_numero').value = record.genitore?.doc_numero || "";
+      if (keepDateOra) {
+        document.getElementById('data_ora').value = keepDateOra;
+      }
+      toggleMinoreFields();
+      clearSignature();
+    }
+
+    window.applyReturningClientFromSelect = (clientKey) => {
+      if (!clientKey) return;
+      const profile = clientDirectory.find(c => c.clientKey === clientKey);
+      if (!profile) return;
+      const currentDateOra = document.getElementById('data_ora').value;
+      prefillFormFromClientRecord(profile.latest, currentDateOra);
+      document.getElementById('acconto').value = "";
+      document.getElementById('note').value = "";
+    };
+
+    window.clearReturningClientSelection = () => {
+      const sel = document.getElementById('returning-client-select');
+      if (sel) sel.value = "";
+      document.getElementById('nome').value = "";
+      document.getElementById('cognome').value = "";
+      document.getElementById('data_nascita').value = "";
+      document.getElementById('whatsapp').value = "+39 ";
+      document.getElementById('doc_numero').value = "";
+      document.getElementById('is-minorenne').checked = false;
+      document.getElementById('gen_nome').value = "";
+      document.getElementById('gen_cognome').value = "";
+      document.getElementById('gen_doc_numero').value = "";
+      toggleMinoreFields();
+      clearSignature();
+    };
+
+    window.openClientProfileModal = async (clientKey) => {
+      if (!clientKey) return;
+      let profile = clientDirectory.find(c => c.clientKey === clientKey);
+
+      if (!profile) {
+        try {
+          const snap = await getDocs(query(collection(db, "appuntamenti"), limit(150)));
+          const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          rebuildClientDirectory(all);
+          profile = clientDirectory.find(c => c.clientKey === clientKey);
+        } catch (_) {}
+      }
+
+      if (!profile || !profile.sessions.length) return;
+
+      const latest = profile.latest;
+      document.getElementById('client-modal-name').textContent = `${latest.nome} ${latest.cognome}`;
+      document.getElementById('client-modal-meta').textContent = `${profile.sessions.length} sedut${profile.sessions.length === 1 ? 'a' : 'e'} registrat${profile.sessions.length === 1 ? 'a' : 'e'}`;
+
+      const docInfo = (latest.doc_tipo || latest.doc_numero)
+        ? `${latest.doc_tipo || '-'} • N. ${latest.doc_numero || '-'}`
+        : "Documento da inserire";
+
+      document.getElementById('client-modal-details').innerHTML = `
+        <p><strong>Data di nascita:</strong> ${formatBirthDateItalian(latest.data_nascita)}</p>
+        <p><strong>WhatsApp:</strong> ${latest.whatsapp || '--'}</p>
+        <p><strong>Ultimo documento:</strong> ${docInfo}</p>
+        ${latest.isMinorenne && latest.genitore
+          ? `<p><strong>Genitore/Tutore:</strong> ${latest.genitore.nome} ${latest.genitore.cognome} (${latest.genitore.doc_tipo} ${latest.genitore.doc_numero})</p>`
+          : ''}
+      `;
+
+      const newSessionBtn = document.getElementById('client-new-session-btn');
+      newSessionBtn.onclick = () => {
+        closeClientProfileModal();
+        openNewBookingForm({ prefillRecord: latest, clientKey: profile.clientKey });
+      };
+
+      document.getElementById('client-modal-sessions').innerHTML = profile.sessions.map(s => {
+        const completed = isBookingCompleted(s);
+        const sDoc = (s.doc_tipo || s.doc_numero) ? ` • Doc: ${s.doc_tipo || '-'} ${s.doc_numero || '-'}` : "";
+        return `
+          <div class="border rounded-xl p-3 space-y-2 studio-elevated">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                ${renderStatusDotHtml(s.data_ora)}
+                <span class="text-xs font-bold studio-strong">${formatBookingDateTime(s.data_ora)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${s.tatuatore}</span>
+              </div>
+              <span class="text-xs font-bold text-emerald-500">€ ${Number(s.acconto || 0).toFixed(2)}</span>
+            </div>
+            <p class="text-[11px] studio-muted">
+              ${completed ? '✓ Consenso firmato' : '⏳ Remoto da completare'}${sDoc}
+              ${s.note ? ` • Note: ${s.note}` : ''}
+            </p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
+              ${s.signature ? `<button type="button" onclick="viewConsensoById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
+              <button type="button" onclick="closeClientProfileModal(); openTicketById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">QR / Info</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('modal-cliente').classList.remove('hidden');
+    };
+
+    window.closeClientProfileModal = () => {
+      document.getElementById('modal-cliente').classList.add('hidden');
+    };
+
+    /* --- CALENDARIO MENSILE --- */
+    function getMonthBounds(year, monthIndex0) {
+      const first = new Date(year, monthIndex0, 1);
+      const last = new Date(year, monthIndex0 + 1, 0);
+      return {
+        start: `${toLocalDateStr(first)}T00:00`,
+        end: `${toLocalDateStr(last)}T23:59`
+      };
+    }
+
+    window.loadCalendarMonth = async () => {
+      const labelEl = document.getElementById("cal-month-label");
+      const monthDate = new Date(calYear, calMonth, 1);
+      if (labelEl) {
+        labelEl.textContent = monthDate.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+      }
+
+      try {
+        const { start, end } = getMonthBounds(calYear, calMonth);
+        const q = query(
+          collection(db, "appuntamenti"),
+          where("data_ora", ">=", start),
+          where("data_ora", "<=", end),
+          orderBy("data_ora", "asc")
+        );
+        const snap = await getDocs(q);
+        calendarMonthBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        rebuildClientDirectory(calendarMonthBookings);
+      } catch (err) {
+        console.warn("Errore caricamento mese calendario:", err.message);
+        calendarMonthBookings = [];
+      }
+
+      renderCalendarGrid();
+    };
+
+    window.shiftCalendarMonth = (delta) => {
+      const next = new Date(calYear, calMonth + delta, 1);
+      calYear = next.getFullYear();
+      calMonth = next.getMonth();
+      calSelectedDateStr = `${calYear}-${pad2(calMonth + 1)}-01`;
+      loadCalendarMonth();
+    };
+
+    window.goToCurrentCalendarMonth = () => {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      calSelectedDateStr = toLocalDateStr(now);
+      loadCalendarMonth();
+    };
+
+    window.renderCalendarGrid = () => {
+      const gridEl = document.getElementById("cal-grid");
+      if (!gridEl) return;
+
+      const artistFilter = document.getElementById("cal-filter-artist")?.value || "ALL";
+      const filteredMonth = calendarMonthBookings.filter(b =>
+        artistFilter === "ALL" || b.tatuatore === artistFilter
+      );
+
+      const byDay = new Map();
+      filteredMonth.forEach(item => {
+        if (!item.data_ora || typeof item.data_ora !== "string") return;
+        const dayKey = item.data_ora.slice(0, 10);
+        if (!byDay.has(dayKey)) byDay.set(dayKey, []);
+        byDay.get(dayKey).push(item);
+      });
+
+      const firstDayObj = new Date(calYear, calMonth, 1);
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      // Lun=0 ... Dom=6
+      const leadingBlanks = (firstDayObj.getDay() + 6) % 7;
+      const todayStr = toLocalDateStr(new Date());
+
+      let html = "";
+      for (let i = 0; i < leadingBlanks; i++) {
+        html += `<div class="h-14 rounded-xl opacity-25 border studio-divider"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${calYear}-${pad2(calMonth + 1)}-${pad2(day)}`;
+        const dayItems = byDay.get(dateStr) || [];
+        const hasBookings = dayItems.length > 0;
+        const isSelected = dateStr === calSelectedDateStr;
+        const isToday = dateStr === todayStr;
+
+        const stateClass = hasBookings
+          ? "cal-day-busy border"
+          : "studio-elevated border";
+        const selectedClass = isSelected ? "cal-day-selected" : "";
+        const todayRing = isToday ? "ring-1 ring-amber-400" : "";
+
+        html += `
+          <button type="button" onclick="selectCalendarDay('${dateStr}')" class="h-14 rounded-xl p-1.5 flex flex-col justify-between text-left transition hover:brightness-110 ${stateClass} ${selectedClass} ${todayRing}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs font-extrabold ${isToday ? 'studio-accent-text' : 'studio-strong'}">${day}</span>
+              ${hasBookings ? `<span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded studio-accent-btn">${dayItems.length}</span>` : ''}
+            </div>
+            <span class="text-[9px] truncate ${hasBookings ? 'studio-accent-text font-semibold' : 'studio-faint'}">
+              ${hasBookings ? `${dayItems.length} sedut${dayItems.length === 1 ? 'a' : 'e'}` : 'Libero'}
+            </span>
+          </button>
+        `;
+      }
+
+      gridEl.innerHTML = html;
+      renderCalendarDayPanel(calSelectedDateStr, byDay.get(calSelectedDateStr) || []);
+    };
+
+    window.selectCalendarDay = (dateStr) => {
+      calSelectedDateStr = dateStr;
+      renderCalendarGrid();
+    };
+
+    function renderCalendarDayPanel(dateStr, dayItems) {
+      const titleEl = document.getElementById("cal-selected-title");
+      const subEl = document.getElementById("cal-selected-subtitle");
+      const listEl = document.getElementById("cal-day-bookings");
+      if (!titleEl || !subEl || !listEl) return;
+
+      const dt = dateStr ? new Date(`${dateStr}T12:00:00`) : new Date();
+      const formattedDay = dt.toLocaleDateString("it-IT", {
+        weekday: "long", day: "2-digit", month: "long", year: "numeric"
+      });
+
+      titleEl.textContent = formattedDay;
+      subEl.textContent = dayItems.length === 0
+        ? "Giorno libero — nessun appuntamento registrato"
+        : `${dayItems.length} appuntament${dayItems.length === 1 ? 'o' : 'i'} in programma`;
+
+      if (dayItems.length === 0) {
+        listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3">Nessun appuntamento in questo giorno. Clicca "+ Aggiungi appuntamento" per prenotare.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = dayItems.map(item => {
+        const timeStr = item.data_ora && item.data_ora.includes("T") ? item.data_ora.slice(11, 16) : "--:--";
+        const completed = isBookingCompleted(item);
+        const cKey = buildClientKey(item);
+        return `
+          <div class="border rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 studio-elevated">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${renderStatusDotHtml(item.data_ora)}
+                <span class="text-xs font-extrabold studio-accent-text">${timeStr}</span>
+                <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold text-sm studio-strong hover:underline text-left">
+                  ${item.nome} ${item.cognome}
+                </button>
+                <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${item.tatuatore}</span>
+                ${!completed ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
+              </div>
+              <p class="text-[11px] studio-muted mt-0.5">Acconto: €${item.acconto}${item.note ? ` • ${item.note}` : ''}</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn">Completa</button>` : ''}
+              ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
+              <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip">QR</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.openFormForSelectedCalendarDay = () => {
+      const defaultDateTime = `${calSelectedDateStr || toLocalDateStr(new Date())}T10:00`;
+      openNewBookingForm({ defaultDateOra: defaultDateTime });
+    };
 
     window.switchAdminTab = (tab) => {
       const isBookings = tab === "bookings";
@@ -1706,21 +2188,31 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.openNewBookingForm = () => {
+    window.openNewBookingForm = (options = {}) => {
       editingBookingId = null;
       editingBookingRecord = null;
       document.getElementById('form-view-title').textContent = "Nuovo Appuntamento & Consenso";
       document.getElementById('form-view-subtitle').classList.add('hidden');
       document.getElementById('remote-edit-banner').classList.add('hidden');
       document.getElementById('remote-mode-box').classList.remove('hidden');
+      document.getElementById('returning-client-box').classList.remove('hidden');
 
       document.getElementById('booking-form').reset();
       document.getElementById('whatsapp').value = "+39 ";
       document.getElementById('is-remoto').checked = false;
       document.getElementById('is-minorenne').checked = false;
+      if (options.defaultDateOra) {
+        document.getElementById('data_ora').value = options.defaultDateOra;
+      }
+
+      populateReturningClientDropdown(options.clientKey || "");
       toggleRemoteMode();
       clearSignature();
       showView('form-view');
+
+      if (options.prefillRecord) {
+        prefillFormFromClientRecord(options.prefillRecord, options.defaultDateOra || "");
+      }
     };
 
     window.openCompleteRemoteBookingById = async (id) => {
@@ -1740,6 +2232,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('form-view-subtitle').classList.remove('hidden');
       document.getElementById('remote-edit-banner').classList.remove('hidden');
       document.getElementById('remote-mode-box').classList.add('hidden');
+      document.getElementById('returning-client-box').classList.add('hidden');
 
       document.getElementById('is-remoto').checked = false;
       document.getElementById('nome').value = found.nome || "";
@@ -1991,6 +2484,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           await loadHomeTodayBookings();
           await loadHomeTomorrowBookings();
         }
+        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
+          await loadCalendarMonth();
+        }
       } catch (err) {
         alert("Errore aggiornamento data: " + err.message);
       } finally {
@@ -2085,6 +2581,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         );
         const snapshot = await getDocs(q);
         tomorrowBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        rebuildClientDirectory(tomorrowBookings);
 
         const totalDeposits = tomorrowBookings.reduce((sum, b) => sum + (Number(b.acconto) || 0), 0);
         summaryEl.textContent = tomorrowBookings.length === 0
@@ -2147,6 +2644,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         );
         const snapshot = await getDocs(q);
         todayBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        rebuildClientDirectory(todayBookings);
         renderBirthdayWidget(todayBookings.length ? todayBookings : loadedBookings);
 
         const totalDeposits = todayBookings.reduce((sum, b) => sum + (Number(b.acconto) || 0), 0);
@@ -2244,13 +2742,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.showView = (viewId) => {
       closeNavMenu();
-      ['login-view', 'home-view', 'form-view', 'ticket-view', 'admin-view', 'info-view'].forEach(id => {
+      ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'info-view'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
       if (viewId === 'home-view') {
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
+      }
+      if (viewId === 'calendar-view') {
+        loadCalendarMonth();
       }
       if (viewId === 'admin-view') {
         loadAdminBookings();
@@ -2296,7 +2797,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       btn.disabled = true;
       btn.textContent = editingBookingId ? "Aggiornamento in corso..." : "Salvataggio in corso...";
 
-      const bookingPayload = {
+      const baseData = {
         nome: document.getElementById('nome').value.trim(),
         cognome: document.getElementById('cognome').value.trim(),
         data_nascita: document.getElementById('data_nascita').value || "",
@@ -2319,6 +2820,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         signature: signatureData
       };
 
+      const selectedClientKey = document.getElementById('returning-client-select')?.value || buildClientKey(baseData);
+      const bookingPayload = {
+        ...baseData,
+        clientKey: selectedClientKey
+      };
+
       try {
         if (editingBookingId) {
           const targetId = editingBookingId;
@@ -2329,6 +2836,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const updatedRecord = { ...(editingBookingRecord || {}), ...bookingPayload, id: targetId };
           editingBookingId = null;
           editingBookingRecord = null;
+          rebuildClientDirectory([updatedRecord]);
           renderTicket(targetId, updatedRecord);
           showView('ticket-view');
         } else {
@@ -2336,6 +2844,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             ...bookingPayload,
             createdAt: serverTimestamp()
           });
+          const createdRecord = { id: docRef.id, ...bookingPayload };
+          rebuildClientDirectory([createdRecord]);
           document.getElementById('booking-form').reset();
           document.getElementById('whatsapp').value = "+39 ";
           document.getElementById('is-remoto').checked = false;
@@ -2484,6 +2994,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const snapshot = await getDocs(q);
         loadedBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         loadedBookings.sort((a, b) => String(b.data_ora || "").localeCompare(String(a.data_ora || "")));
+        rebuildClientDirectory(loadedBookings);
 
         if (todayBookings.length === 0) {
           renderBirthdayWidget(loadedBookings);
@@ -2525,6 +3036,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       listEl.innerHTML = items.map(item => {
         const dateStr = formatBookingDateTime(item.data_ora);
         const completed = isBookingCompleted(item);
+        const cKey = buildClientKey(item);
+        const sessionCount = clientDirectory.find(c => c.clientKey === cKey)?.sessions.length || 1;
         const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500 ml-1">Minorenne</span>' : '';
         const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1">🎂 Compleanno</span>' : '';
         const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1 font-semibold">Remoto / Da completare</span>' : '';
@@ -2548,8 +3061,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               <div class="min-w-0 flex-1">
                 <div class="flex items-center flex-wrap gap-y-1">
                   ${renderStatusDotHtml(item.data_ora)}
-                  <span class="font-bold studio-strong">${item.nome} ${item.cognome}</span>
-                  <span class="text-xs px-2 py-0.5 rounded ml-2 studio-accent-badge">${item.tatuatore}</span>
+                  <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold studio-strong hover:underline text-left">
+                    ${item.nome} ${item.cognome}
+                  </button>
+                  <span class="text-[10px] px-2 py-0.5 rounded ml-1.5 studio-chip">${sessionCount} sedut${sessionCount === 1 ? 'a' : 'e'}</span>
+                  <span class="text-xs px-2 py-0.5 rounded ml-1.5 studio-accent-badge">${item.tatuatore}</span>
                   ${remoteBadge}
                   ${minorBadge}
                   ${bdayBadge}
@@ -2561,6 +3077,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                   : `<p class="text-[11px] text-amber-500 mt-1 cursor-pointer hover:underline" onclick="openCompleteRemoteBookingById('${item.id}')">⏳ In attesa di documento e firma (Clicca per completare)</p>`}
               </div>
               <div class="flex flex-wrap gap-2 shrink-0">
+                <button type="button" onclick="openClientProfileModal('${cKey}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Storico</button>
                 ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
                 <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
                 ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
@@ -2574,7 +3091,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function findBookingById(id) {
-      return loadedBookings.find(b => b.id === id) || todayBookings.find(b => b.id === id) || tomorrowBookings.find(b => b.id === id) || birthdayCandidates.find(b => b.id === id);
+      return loadedBookings.find(b => b.id === id)
+        || todayBookings.find(b => b.id === id)
+        || tomorrowBookings.find(b => b.id === id)
+        || calendarMonthBookings.find(b => b.id === id)
+        || birthdayCandidates.find(b => b.id === id);
     }
 
     function buildCareWhatsAppUrl(booking) {
@@ -2664,6 +3185,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         loadAdminBookings();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
+        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
+          loadCalendarMonth();
+        }
       }
     };
 
