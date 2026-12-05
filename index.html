@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+Ma html>
 <html lang="it" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -185,7 +185,7 @@
 
   <!-- NAVBAR A CONTRASTO CON MENU A TENDINA -->
   <nav id="studio-nav" class="hidden border-b sticky top-0 z-20 studio-nav">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
       <button type="button" onclick="showView('home-view')" class="flex items-center gap-2.5 text-left min-w-0 px-2 py-1 rounded-xl studio-chip border studio-divider">
         <img id="nav-logo" src="" alt="Logo Studio" class="hidden h-8 w-8 object-contain rounded shrink-0">
         <span id="nav-studio-name" class="font-extrabold tracking-wider uppercase text-xs sm:text-sm studio-strong truncate">Studio Desk</span>
@@ -232,10 +232,10 @@
     </div>
   </nav>
 
-  <main class="max-w-4xl w-full mx-auto p-4 pt-6 pb-8 flex-1 overflow-x-hidden">
+  <main class="max-w-xl w-full mx-auto p-4 pt-6 pb-8 flex-1 overflow-x-hidden">
 
     <!-- 1. LOGIN (SOLO GOOGLE) -->
-    <section id="login-view" class="hidden border rounded-2xl p-6 shadow-xl mt-10 max-w-xl mx-auto studio-card">
+    <section id="login-view" class="hidden border rounded-2xl p-6 shadow-xl mt-10 studio-card">
       <div class="text-center mb-6">
         <img id="login-logo" src="" alt="Logo" class="hidden h-16 mx-auto mb-3 object-contain">
         <h1 id="login-studio-title" class="text-xl font-bold studio-strong">Accesso Riservato Studio</h1>
@@ -255,57 +255,16 @@
       </div>
     </section>
 
-    <!-- 1B. HOME DI FACCIATA (IDENTITÀ A SINISTRA + ANTEPRIMA CALENDARIO A DESTRA) -->
+    <!-- 1B. HOME DI FACCIATA -->
     <section id="home-view" class="hidden space-y-5">
-      <div class="border rounded-3xl p-5 sm:p-6 shadow-xl studio-card">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <!-- SINISTRA: LOGO, DATA, TITOLO E SOTTOTITOLO -->
-          <div class="md:col-span-6 flex flex-col sm:flex-row md:flex-col items-center sm:items-start gap-4 text-center sm:text-left">
-            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border studio-elevated flex items-center justify-center p-2 shrink-0">
-              <img id="home-logo" src="" alt="Logo Studio" class="hidden max-h-full max-w-full object-contain">
-              <span id="home-logo-placeholder" class="text-2xl font-black studio-accent-text">SD</span>
-            </div>
-            <div class="space-y-1.5 min-w-0">
-              <span id="home-today-date" class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider studio-accent-badge">
-                --
-              </span>
-              <h1 id="home-studio-name" class="text-2xl sm:text-3xl font-extrabold studio-strong leading-tight">Studio Desk</h1>
-              <p id="home-studio-subtitle" class="text-xs sm:text-sm studio-muted leading-relaxed">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
-            </div>
-          </div>
-
-          <!-- DESTRA: ANTEPRIMA CALENDARIO MENSILE -->
-          <div class="md:col-span-6 border rounded-2xl p-3.5 sm:p-4 studio-elevated space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="shiftHomePreviewMonth(-1)" title="Mese precedente" class="w-7 h-7 rounded-lg text-xs font-bold studio-chip border studio-divider flex items-center justify-center">‹</button>
-                <span id="home-cal-month-label" class="text-xs font-extrabold studio-strong capitalize px-1">--</span>
-                <button type="button" onclick="shiftHomePreviewMonth(1)" title="Mese successivo" class="w-7 h-7 rounded-lg text-xs font-bold studio-chip border studio-divider flex items-center justify-center">›</button>
-              </div>
-              <button type="button" onclick="showView('calendar-view')" class="text-[11px] font-bold studio-accent-text hover:underline whitespace-nowrap">
-                Calendario completo →
-              </button>
-            </div>
-
-            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold studio-faint">
-              <div>L</div>
-              <div>M</div>
-              <div>M</div>
-              <div>G</div>
-              <div>V</div>
-              <div>S</div>
-              <div>D</div>
-            </div>
-
-            <div id="home-cal-mini-grid" class="grid grid-cols-7 gap-1"></div>
-
-            <div class="flex items-center justify-between gap-2 pt-1 border-t studio-divider text-[11px]">
-              <span id="home-cal-selected-info" class="studio-muted truncate">Seleziona un giorno</span>
-              <button type="button" onclick="openNewBookingForm({ defaultDateOra: `${homePreviewSelectedDate || toLocalDateStr(new Date())}T10:00` })" class="px-2.5 py-1 rounded-lg text-[10px] font-bold studio-accent-btn shrink-0">
-                + Prenota giorno
-              </button>
-            </div>
-          </div>
+      <div class="border rounded-3xl p-6 text-center shadow-xl studio-card space-y-3">
+        <img id="home-logo" src="" alt="Logo Studio" class="hidden h-24 mx-auto object-contain">
+        <div>
+          <span id="home-today-date" class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider studio-accent-badge">
+            --
+          </span>
+          <h1 id="home-studio-name" class="text-2xl font-extrabold mt-2 studio-strong">Studio Desk</h1>
+          <p id="home-studio-subtitle" class="text-xs studio-muted mt-1">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
         </div>
       </div>
 
@@ -458,7 +417,7 @@
     </section>
 
     <!-- 2. FORM NUOVO APPUNTAMENTO / CLIENTE DI RITORNO / COMPLETAMENTO REMOTO -->
-    <section id="form-view" class="hidden border rounded-2xl p-6 shadow-xl max-w-2xl mx-auto studio-card">
+    <section id="form-view" class="hidden border rounded-2xl p-6 shadow-xl studio-card">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div>
           <h2 id="form-view-title" class="text-lg font-bold studio-accent-text">Nuovo Appuntamento & Consenso</h2>
@@ -614,7 +573,7 @@
     </section>
 
     <!-- 3. BIGLIETTO & QR -->
-    <section id="ticket-view" class="hidden max-w-xl mx-auto">
+    <section id="ticket-view" class="hidden">
       <div class="border rounded-3xl overflow-hidden shadow-2xl studio-card">
         <div class="p-6 text-center border-b border-dashed studio-elevated">
           <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-20 mx-auto mb-3 object-contain">
@@ -913,7 +872,7 @@
     </section>
 
     <!-- 5. INFO APP & ESPORTA DATI -->
-    <section id="info-view" class="hidden space-y-4 max-w-2xl mx-auto">
+    <section id="info-view" class="hidden space-y-4">
       <div class="border rounded-3xl p-6 shadow-xl studio-card space-y-5">
         <div class="flex items-center justify-between border-b pb-3 studio-divider">
           <div>
@@ -1178,7 +1137,6 @@
     let todayBookings = [];
     let tomorrowBookings = [];
     let calendarMonthBookings = [];
-    let homePreviewBookings = [];
     let birthdayCandidates = [];
     let clientDirectory = [];
     let currentModalBooking = null;
@@ -1195,10 +1153,6 @@
     let calYear = nowInit.getFullYear();
     let calMonth = nowInit.getMonth();
     let calSelectedDateStr = toLocalDateStr(nowInit);
-
-    let homePreviewYear = nowInit.getFullYear();
-    let homePreviewMonth = nowInit.getMonth();
-    window.homePreviewSelectedDate = toLocalDateStr(nowInit);
 
     const urlParams = new URLSearchParams(window.location.search);
     const ticketIdParam = urlParams.get('ticket');
@@ -1913,10 +1867,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           img.classList.add("hidden");
         }
       });
-      const homePlaceholder = document.getElementById("home-logo-placeholder");
-      if (homePlaceholder) {
-        homePlaceholder.classList.toggle("hidden", Boolean(src));
-      }
     }
 
     window.handleLogoFileUpload = async (event) => {
@@ -2062,7 +2012,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function rebuildClientDirectory(bookingsList) {
       const map = new Map();
-      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...homePreviewBookings, ...todayBookings, ...tomorrowBookings];
+      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...todayBookings, ...tomorrowBookings];
       const uniqueById = new Map();
       allKnown.forEach(item => {
         if (!item) return;
@@ -2236,100 +2186,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         end: `${toLocalDateStr(last)}T23:59`
       };
     }
-
-    window.loadHomeCalendarPreview = async () => {
-      const labelEl = document.getElementById("home-cal-month-label");
-      const monthDate = new Date(homePreviewYear, homePreviewMonth, 1);
-      if (labelEl) {
-        labelEl.textContent = monthDate.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
-      }
-
-      try {
-        const { start, end } = getMonthBounds(homePreviewYear, homePreviewMonth);
-        const q = query(
-          collection(db, "appuntamenti"),
-          where("data_ora", ">=", start),
-          where("data_ora", "<=", end),
-          orderBy("data_ora", "asc")
-        );
-        const snap = await getDocs(q);
-        homePreviewBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        rebuildClientDirectory(homePreviewBookings);
-      } catch (err) {
-        console.warn("Errore anteprima calendario home:", err.message);
-        homePreviewBookings = [];
-      }
-
-      renderHomeCalendarMiniGrid();
-    };
-
-    window.shiftHomePreviewMonth = (delta) => {
-      const next = new Date(homePreviewYear, homePreviewMonth + delta, 1);
-      homePreviewYear = next.getFullYear();
-      homePreviewMonth = next.getMonth();
-      window.homePreviewSelectedDate = `${homePreviewYear}-${pad2(homePreviewMonth + 1)}-01`;
-      loadHomeCalendarPreview();
-    };
-
-    function renderHomeCalendarMiniGrid() {
-      const gridEl = document.getElementById("home-cal-mini-grid");
-      const infoEl = document.getElementById("home-cal-selected-info");
-      if (!gridEl) return;
-
-      const byDay = new Map();
-      homePreviewBookings.forEach(item => {
-        if (!item.data_ora || typeof item.data_ora !== "string") return;
-        const dayKey = item.data_ora.slice(0, 10);
-        if (!byDay.has(dayKey)) byDay.set(dayKey, []);
-        byDay.get(dayKey).push(item);
-      });
-
-      const firstDayObj = new Date(homePreviewYear, homePreviewMonth, 1);
-      const daysInMonth = new Date(homePreviewYear, homePreviewMonth + 1, 0).getDate();
-      const leadingBlanks = (firstDayObj.getDay() + 6) % 7;
-      const todayStr = toLocalDateStr(new Date());
-
-      let html = "";
-      for (let i = 0; i < leadingBlanks; i++) {
-        html += `<div class="h-8 rounded-lg opacity-20"></div>`;
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${homePreviewYear}-${pad2(homePreviewMonth + 1)}-${pad2(day)}`;
-        const count = (byDay.get(dateStr) || []).length;
-        const isSelected = dateStr === window.homePreviewSelectedDate;
-        const isToday = dateStr === todayStr;
-
-        const baseCls = count > 0
-          ? "cal-day-busy border font-bold"
-          : "studio-elevated border font-medium";
-        const selCls = isSelected ? "cal-day-selected" : "";
-        const todayCls = isToday ? "ring-1 ring-amber-400" : "";
-
-        html += `
-          <button type="button" onclick="selectHomePreviewDay('${dateStr}')" class="h-8 rounded-lg text-[11px] flex flex-col items-center justify-center leading-none transition hover:brightness-110 ${baseCls} ${selCls} ${todayCls}">
-            <span class="${isToday ? 'studio-accent-text font-extrabold' : 'studio-strong'}">${day}</span>
-            ${count > 0 ? `<span class="w-1 h-1 rounded-full mt-0.5 studio-accent-btn"></span>` : ''}
-          </button>
-        `;
-      }
-
-      gridEl.innerHTML = html;
-
-      if (infoEl) {
-        const sel = window.homePreviewSelectedDate || todayStr;
-        const selCount = (byDay.get(sel) || []).length;
-        const dt = new Date(`${sel}T12:00:00`);
-        const dayLabel = dt.toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
-        infoEl.textContent = `${dayLabel}: ${selCount === 0 ? "libero" : `${selCount} appuntament${selCount === 1 ? "o" : "i"}`}`;
-      }
-    }
-
-    window.selectHomePreviewDay = (dateStr) => {
-      window.homePreviewSelectedDate = dateStr;
-      calSelectedDateStr = dateStr;
-      renderHomeCalendarMiniGrid();
-    };
 
     window.loadCalendarMonth = async () => {
       const labelEl = document.getElementById("cal-month-label");
@@ -2958,7 +2814,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         closeRescheduleModal();
         await loadAdminBookings();
         if (!document.getElementById('home-view').classList.contains('hidden')) {
-          await loadHomeCalendarPreview();
           await loadHomeTodayBookings();
           await loadHomeTomorrowBookings();
         }
@@ -3227,7 +3082,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById(viewId).classList.remove('hidden');
       if (viewId === 'home-view') {
         updateBackupStatusUI();
-        loadHomeCalendarPreview();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
       }
@@ -3580,7 +3434,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         || todayBookings.find(b => b.id === id)
         || tomorrowBookings.find(b => b.id === id)
         || calendarMonthBookings.find(b => b.id === id)
-        || homePreviewBookings.find(b => b.id === id)
         || birthdayCandidates.find(b => b.id === id);
     }
 
@@ -3669,7 +3522,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (confirm("Eliminare appuntamento e consenso?")) {
         await deleteDoc(doc(db, "appuntamenti", id));
         loadAdminBookings();
-        loadHomeCalendarPreview();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
         if (!document.getElementById('calendar-view').classList.contains('hidden')) {
