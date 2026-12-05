@@ -44,6 +44,11 @@
       --text-faint: #52525b;
     }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     .studio-page {
       background-color: var(--bg-page) !important;
       color: var(--text-main) !important;
@@ -59,16 +64,22 @@
     .studio-card {
       background-color: var(--bg-surface) !important;
       border-color: var(--border-subtle) !important;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .studio-elevated {
       background-color: var(--bg-elevated) !important;
       border-color: var(--border-subtle) !important;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .studio-soft {
       background-color: var(--bg-soft) !important;
       border-color: var(--border-subtle) !important;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .studio-input {
@@ -96,14 +107,17 @@
 
     .studio-strong {
       color: var(--text-strong) !important;
+      overflow-wrap: anywhere;
     }
 
     .studio-muted {
       color: var(--text-muted) !important;
+      overflow-wrap: anywhere;
     }
 
     .studio-faint {
       color: var(--text-faint) !important;
+      overflow-wrap: anywhere;
     }
 
     .studio-accent-text { color: var(--studio-accent) !important; }
@@ -185,14 +199,14 @@
 
   <!-- NAVBAR A CONTRASTO CON MENU A TENDINA -->
   <nav id="studio-nav" class="hidden border-b sticky top-0 z-20 studio-nav">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
-      <button type="button" onclick="showView('home-view')" class="flex items-center gap-2.5 text-left min-w-0 px-2 py-1 rounded-xl studio-chip border studio-divider">
-        <img id="nav-logo" src="" alt="Logo Studio" class="hidden h-8 w-8 object-contain rounded shrink-0">
-        <span id="nav-studio-name" class="font-extrabold tracking-wider uppercase text-xs sm:text-sm studio-strong truncate">Studio Desk</span>
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex justify-between items-center gap-2">
+      <button type="button" onclick="showView('home-view')" class="flex items-center gap-2 text-left min-w-0 flex-1 px-2 py-1 rounded-xl studio-chip border studio-divider">
+        <img id="nav-logo" src="" alt="Logo Studio" class="hidden h-7 w-7 sm:h-8 sm:w-8 object-contain rounded shrink-0">
+        <span id="nav-studio-name" class="font-extrabold tracking-wide uppercase text-[11px] sm:text-sm studio-strong truncate">Studio Desk</span>
       </button>
 
       <div class="relative shrink-0" id="nav-dropdown-wrapper">
-        <button type="button" id="nav-menu-btn" onclick="toggleNavMenu(event)" aria-expanded="false" class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm studio-accent-btn transition whitespace-nowrap">
+        <button type="button" id="nav-menu-btn" onclick="toggleNavMenu(event)" aria-expanded="false" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm studio-accent-btn transition whitespace-nowrap">
           <span>Menu</span>
           <span id="nav-menu-arrow" class="text-[10px]">▾</span>
         </button>
@@ -232,10 +246,10 @@
     </div>
   </nav>
 
-  <main class="max-w-xl w-full mx-auto p-4 pt-6 pb-8 flex-1 overflow-x-hidden">
+  <main class="max-w-4xl w-full mx-auto px-3 sm:px-4 pt-4 sm:pt-6 pb-8 flex-1 overflow-x-hidden">
 
     <!-- 1. LOGIN (SOLO GOOGLE) -->
-    <section id="login-view" class="hidden border rounded-2xl p-6 shadow-xl mt-10 studio-card">
+    <section id="login-view" class="hidden border rounded-2xl p-5 sm:p-6 shadow-xl mt-8 max-w-xl mx-auto studio-card">
       <div class="text-center mb-6">
         <img id="login-logo" src="" alt="Logo" class="hidden h-16 mx-auto mb-3 object-contain">
         <h1 id="login-studio-title" class="text-xl font-bold studio-strong">Accesso Riservato Studio</h1>
@@ -255,69 +269,110 @@
       </div>
     </section>
 
-    <!-- 1B. HOME DI FACCIATA -->
-    <section id="home-view" class="hidden space-y-5">
-      <div class="border rounded-3xl p-6 text-center shadow-xl studio-card space-y-3">
-        <img id="home-logo" src="" alt="Logo Studio" class="hidden h-24 mx-auto object-contain">
-        <div>
-          <span id="home-today-date" class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider studio-accent-badge">
-            --
-          </span>
-          <h1 id="home-studio-name" class="text-2xl font-extrabold mt-2 studio-strong">Studio Desk</h1>
-          <p id="home-studio-subtitle" class="text-xs studio-muted mt-1">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
+    <!-- 1B. HOME DI FACCIATA (IDENTITÀ A SINISTRA + ANTEPRIMA CALENDARIO A DESTRA) -->
+    <section id="home-view" class="hidden space-y-4 sm:space-y-5">
+      <div class="border rounded-3xl p-4 sm:p-6 shadow-xl studio-card">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <!-- SINISTRA: LOGO, DATA, TITOLO E SOTTOTITOLO -->
+          <div class="md:col-span-6 flex flex-col sm:flex-row md:flex-col items-center sm:items-start gap-3.5 text-center sm:text-left min-w-0">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border studio-elevated flex items-center justify-center p-2 shrink-0">
+              <img id="home-logo" src="" alt="Logo Studio" class="hidden max-h-full max-w-full object-contain">
+              <span id="home-logo-placeholder" class="text-xl font-black studio-accent-text">SD</span>
+            </div>
+            <div class="space-y-1.5 min-w-0 w-full">
+              <span id="home-today-date" class="inline-block max-w-full px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider studio-accent-badge truncate">
+                --
+              </span>
+              <h1 id="home-studio-name" class="text-xl sm:text-3xl font-extrabold studio-strong leading-tight">Studio Desk</h1>
+              <p id="home-studio-subtitle" class="text-xs sm:text-sm studio-muted leading-relaxed">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
+            </div>
+          </div>
+
+          <!-- DESTRA: ANTEPRIMA CALENDARIO MENSILE -->
+          <div class="md:col-span-6 border rounded-2xl p-3 sm:p-4 studio-elevated space-y-2.5 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 min-w-0">
+                <button type="button" onclick="shiftHomePreviewMonth(-1)" title="Mese precedente" class="w-7 h-7 rounded-lg text-xs font-bold studio-chip border studio-divider flex items-center justify-center shrink-0">‹</button>
+                <span id="home-cal-month-label" class="text-xs font-extrabold studio-strong capitalize px-1 truncate">--</span>
+                <button type="button" onclick="shiftHomePreviewMonth(1)" title="Mese successivo" class="w-7 h-7 rounded-lg text-xs font-bold studio-chip border studio-divider flex items-center justify-center shrink-0">›</button>
+              </div>
+              <button type="button" onclick="showView('calendar-view')" class="text-[11px] font-bold studio-accent-text hover:underline whitespace-nowrap shrink-0">
+                Calendario →
+              </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold studio-faint">
+              <div>L</div>
+              <div>M</div>
+              <div>M</div>
+              <div>G</div>
+              <div>V</div>
+              <div>S</div>
+              <div>D</div>
+            </div>
+
+            <div id="home-cal-mini-grid" class="grid grid-cols-7 gap-1"></div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t studio-divider text-[11px]">
+              <span id="home-cal-selected-info" class="studio-muted truncate min-w-0">Seleziona un giorno</span>
+              <button type="button" onclick="openNewBookingForm({ defaultDateOra: `${homePreviewSelectedDate || toLocalDateStr(new Date())}T10:00` })" class="px-2.5 py-1 rounded-lg text-[10px] font-bold studio-accent-btn shrink-0 whitespace-nowrap">
+                + Prenota
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="space-y-3">
-        <button type="button" onclick="openNewBookingForm()" class="w-full p-5 rounded-2xl shadow-lg transition flex items-center justify-between text-left studio-accent-btn">
-          <div>
-            <span class="block text-base font-extrabold">+ Nuovo Appuntamento & Consenso</span>
-            <span class="block text-xs opacity-85 mt-0.5">Nuovo cliente o cliente di ritorno • In studio o da remoto</span>
+        <button type="button" onclick="openNewBookingForm()" class="w-full p-4 sm:p-5 rounded-2xl shadow-lg transition flex items-center justify-between gap-3 text-left studio-accent-btn">
+          <div class="min-w-0 flex-1">
+            <span class="block text-sm sm:text-base font-extrabold leading-snug">+ Nuovo Appuntamento & Consenso</span>
+            <span class="block text-[11px] sm:text-xs opacity-85 mt-0.5 leading-snug">Nuovo cliente o cliente di ritorno • In studio o da remoto</span>
           </div>
-          <span class="text-2xl font-bold shrink-0 ml-2">→</span>
+          <span class="text-xl sm:text-2xl font-bold shrink-0">→</span>
         </button>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <button type="button" onclick="showView('calendar-view')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card">
-            <span class="text-[11px] font-bold uppercase tracking-wider studio-accent-text block">Calendario</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" onclick="showView('calendar-view')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Calendario</span>
             <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Giorni & Sedute</span>
-            <span class="text-[10px] studio-muted block mt-0.5">Liberi o occupati</span>
+            <span class="text-[11px] studio-muted block mt-0.5">Liberi o occupati</span>
           </button>
 
-          <button type="button" onclick="openAdminSection('bookings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card">
-            <span class="text-[11px] font-bold uppercase tracking-wider studio-accent-text block">Archivio</span>
+          <button type="button" onclick="openAdminSection('bookings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Archivio</span>
             <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Appuntamenti</span>
-            <span class="text-[10px] studio-muted block mt-0.5">Firme e storico</span>
+            <span class="text-[11px] studio-muted block mt-0.5">Firme e storico</span>
           </button>
 
-          <button type="button" id="home-config-btn" onclick="openAdminSection('settings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card">
-            <span class="text-[11px] font-bold uppercase tracking-wider studio-accent-text block">Configura</span>
+          <button type="button" id="home-config-btn" onclick="openAdminSection('settings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Configura</span>
             <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Impostazioni</span>
-            <span class="text-[10px] studio-muted block mt-0.5">Grafica & profilo</span>
+            <span class="text-[11px] studio-muted block mt-0.5">Grafica & profilo</span>
           </button>
         </div>
       </div>
 
       <!-- OGGI È IL COMPLEANNO DI... -->
-      <div id="home-birthday-card" class="border border-amber-500/40 rounded-2xl p-5 space-y-3 studio-card">
-        <div class="flex items-center justify-between gap-2 border-b pb-2.5 studio-divider">
-          <div class="min-w-0">
-            <h2 class="text-sm font-bold studio-accent-text uppercase tracking-wider">Oggi è il compleanno di…</h2>
-            <p id="home-birthday-subtitle" class="text-xs studio-muted mt-0.5">Controllo automatico sui clienti registrati</p>
+      <div id="home-birthday-card" class="border border-amber-500/40 rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
+        <div class="flex items-start justify-between gap-2.5 border-b pb-2.5 studio-divider">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Oggi è il compleanno di…</h2>
+            <p id="home-birthday-subtitle" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Controllo automatico sui clienti registrati</p>
           </div>
           <span class="text-lg shrink-0">🎂</span>
         </div>
         <div id="home-birthday-list" class="space-y-2">
-          <p class="text-xs studio-faint">Nessun compleanno oggi tra gli appuntamenti caricati.</p>
+          <p class="text-xs studio-faint leading-relaxed">Nessun compleanno oggi tra gli appuntamenti caricati.</p>
         </div>
       </div>
 
       <!-- OGGI IN STUDIO -->
-      <div class="border rounded-2xl p-5 space-y-3 studio-card">
-        <div class="flex items-center justify-between gap-2 border-b pb-3 studio-divider">
-          <div class="min-w-0">
-            <h2 class="text-sm font-bold studio-strong uppercase tracking-wider">Oggi in Studio</h2>
-            <p id="home-today-summary" class="text-xs studio-muted mt-0.5">Caricamento agenda di oggi...</p>
+      <div class="border rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
+        <div class="flex items-start justify-between gap-2.5 border-b pb-3 studio-divider">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-xs sm:text-sm font-bold studio-strong uppercase tracking-wider leading-snug">Oggi in Studio</h2>
+            <p id="home-today-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di oggi...</p>
           </div>
           <button type="button" onclick="loadHomeTodayBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
         </div>
@@ -325,11 +380,11 @@
       </div>
 
       <!-- APPUNTAMENTI DI DOMANI & RICORDA -->
-      <div id="home-tomorrow-card" class="border rounded-2xl p-5 space-y-3 studio-card">
-        <div class="flex items-center justify-between gap-2 border-b pb-3 studio-divider">
-          <div class="min-w-0">
-            <h2 class="text-sm font-bold studio-accent-text uppercase tracking-wider">Appuntamenti di Domani</h2>
-            <p id="home-tomorrow-summary" class="text-xs studio-muted mt-0.5">Caricamento agenda di domani...</p>
+      <div id="home-tomorrow-card" class="border rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
+        <div class="flex items-start justify-between gap-2.5 border-b pb-3 studio-divider">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Appuntamenti di Domani</h2>
+            <p id="home-tomorrow-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di domani...</p>
           </div>
           <button type="button" onclick="loadHomeTomorrowBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
         </div>
@@ -337,19 +392,19 @@
       </div>
 
       <!-- AVVISO IN FONDO ALLA HOME SE > 3 MESI SENZA BACKUP -->
-      <div id="home-backup-alert" class="hidden border border-amber-500/60 bg-amber-500/10 rounded-2xl p-4 flex items-center justify-between gap-3 studio-card">
+      <div id="home-backup-alert" class="hidden border border-amber-500/60 bg-amber-500/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
         <div class="flex items-start gap-3 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-amber-500 text-black font-black text-base flex items-center justify-center shrink-0">
             ⚠️
           </div>
           <div class="min-w-0">
-            <p class="text-xs font-extrabold studio-strong">Promemoria Backup & Consensi (oltre 3 mesi)</p>
+            <p class="text-xs font-extrabold studio-strong leading-snug">Promemoria Backup & Consensi (oltre 3 mesi)</p>
             <p id="home-backup-alert-text" class="text-[11px] studio-muted mt-0.5 leading-relaxed">
               Sono trascorsi più di 3 mesi dall'ultimo salvataggio dell'archivio.
             </p>
           </div>
         </div>
-        <button type="button" onclick="showView('info-view')" class="px-3 py-2 rounded-xl text-[11px] font-bold studio-accent-btn shrink-0 whitespace-nowrap">
+        <button type="button" onclick="showView('info-view')" class="px-3 py-2 rounded-xl text-[11px] font-bold studio-accent-btn shrink-0 whitespace-nowrap self-end sm:self-center">
           Esporta ora
         </button>
       </div>
@@ -357,22 +412,22 @@
 
     <!-- 1C. CALENDARIO MENSILE -->
     <section id="calendar-view" class="hidden space-y-4">
-      <div class="border rounded-2xl p-5 shadow-xl studio-card space-y-4">
-        <div class="flex items-center justify-between gap-2 border-b pb-3 studio-divider">
-          <div>
-            <h2 class="text-lg font-bold studio-accent-text">Calendario Appuntamenti</h2>
-            <p class="text-xs studio-muted">Seleziona un giorno per aggiungere o visualizzare le sedute</p>
+      <div class="border rounded-2xl p-4 sm:p-5 shadow-xl studio-card space-y-4">
+        <div class="flex items-start justify-between gap-2 border-b pb-3 studio-divider">
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Calendario Appuntamenti</h2>
+            <p class="text-[11px] sm:text-xs studio-muted leading-snug">Seleziona un giorno per aggiungere o visualizzare le sedute</p>
           </div>
-          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip">← Home</button>
+          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="shiftCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl text-xs font-bold studio-chip border studio-divider">‹ Mese prec.</button>
-            <button type="button" onclick="goToCurrentCalendarMonth()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium studio-chip border studio-divider">Oggi</button>
-            <button type="button" onclick="shiftCalendarMonth(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold studio-chip border studio-divider">Mese succ. ›</button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="shiftCalendarMonth(-1)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold studio-chip border studio-divider whitespace-nowrap">‹ Prec.</button>
+            <button type="button" onclick="goToCurrentCalendarMonth()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Oggi</button>
+            <button type="button" onclick="shiftCalendarMonth(1)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold studio-chip border studio-divider whitespace-nowrap">Succ. ›</button>
           </div>
-          <span id="cal-month-label" class="text-sm font-extrabold studio-strong capitalize">--</span>
+          <span id="cal-month-label" class="text-xs sm:text-sm font-extrabold studio-strong capitalize">--</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
@@ -382,33 +437,33 @@
               <option value="ALL">Tutti i tatuatori</option>
             </select>
           </div>
-          <div class="flex items-center gap-3 text-[11px] studio-muted pt-3 sm:pt-4">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full studio-accent-btn inline-block"></span> Giorno con sedute</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border studio-divider inline-block"></span> Giorno libero</span>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] studio-muted pt-1 sm:pt-4">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full studio-accent-btn inline-block"></span> Con sedute</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border studio-divider inline-block"></span> Libero</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold studio-faint pt-1">
-          <div>Lun</div>
-          <div>Mar</div>
-          <div>Mer</div>
-          <div>Gio</div>
-          <div>Ven</div>
-          <div>Sab</div>
-          <div>Dom</div>
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-[11px] font-bold studio-faint pt-1">
+          <div>L</div>
+          <div>M</div>
+          <div>M</div>
+          <div>G</div>
+          <div>V</div>
+          <div>S</div>
+          <div>D</div>
         </div>
 
-        <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+        <div id="cal-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
       </div>
 
       <!-- DETTAGLIO GIORNO SELEZIONATO -->
-      <div id="cal-day-panel" class="border rounded-2xl p-5 shadow-xl studio-card space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 studio-divider">
-          <div>
-            <h3 id="cal-selected-title" class="text-sm font-bold studio-strong">Seleziona un giorno</h3>
-            <p id="cal-selected-subtitle" class="text-xs studio-muted mt-0.5">--</p>
+      <div id="cal-day-panel" class="border rounded-2xl p-4 sm:p-5 shadow-xl studio-card space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b pb-3 studio-divider">
+          <div class="min-w-0">
+            <h3 id="cal-selected-title" class="text-sm font-bold studio-strong leading-snug">Seleziona un giorno</h3>
+            <p id="cal-selected-subtitle" class="text-xs studio-muted mt-0.5 leading-snug">--</p>
           </div>
-          <button type="button" id="cal-add-btn" onclick="openFormForSelectedCalendarDay()" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn whitespace-nowrap">
+          <button type="button" id="cal-add-btn" onclick="openFormForSelectedCalendarDay()" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn whitespace-nowrap self-start sm:self-center">
             + Aggiungi appuntamento
           </button>
         </div>
@@ -417,13 +472,13 @@
     </section>
 
     <!-- 2. FORM NUOVO APPUNTAMENTO / CLIENTE DI RITORNO / COMPLETAMENTO REMOTO -->
-    <section id="form-view" class="hidden border rounded-2xl p-6 shadow-xl studio-card">
-      <div class="flex items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 id="form-view-title" class="text-lg font-bold studio-accent-text">Nuovo Appuntamento & Consenso</h2>
-          <p id="form-view-subtitle" class="text-[11px] studio-muted hidden">Completa dati, documento e firma il giorno dell'appuntamento</p>
+    <section id="form-view" class="hidden border rounded-2xl p-4 sm:p-6 shadow-xl max-w-2xl mx-auto studio-card">
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h2 id="form-view-title" class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Nuovo Appuntamento & Consenso</h2>
+          <p id="form-view-subtitle" class="text-[11px] studio-muted hidden leading-snug">Completa dati, documento e firma il giorno dell'appuntamento</p>
         </div>
-        <button type="button" onclick="cancelBookingForm()" class="text-xs studio-muted hover:underline shrink-0">← Indietro</button>
+        <button type="button" onclick="cancelBookingForm()" class="text-xs studio-muted hover:underline shrink-0 whitespace-nowrap">← Indietro</button>
       </div>
 
       <div id="remote-edit-banner" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-xl p-3 mb-4 flex items-center justify-between gap-2">
@@ -435,23 +490,23 @@
         <div id="returning-client-box" class="border rounded-xl p-3.5 space-y-2 studio-elevated">
           <div class="flex items-center justify-between gap-2">
             <label for="returning-client-select" class="text-xs font-bold studio-strong">Cliente già registrato (nuovo tatuaggio)</label>
-            <button type="button" onclick="clearReturningClientSelection()" class="text-[11px] studio-accent-text hover:underline">Nuovo cliente</button>
+            <button type="button" onclick="clearReturningClientSelection()" class="text-[11px] studio-accent-text hover:underline shrink-0">Nuovo cliente</button>
           </div>
           <select id="returning-client-select" onchange="applyReturningClientFromSelect(this.value)" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
             <option value="">-- Seleziona per precompilare dati e documento --</option>
           </select>
-          <p id="returning-client-hint" class="text-[11px] studio-muted">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, caparra, eventuale documento e nuova firma.</p>
+          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, caparra, eventuale documento e nuova firma.</p>
         </div>
 
         <div id="remote-mode-box" class="border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 studio-soft">
-          <div>
-            <span class="text-xs font-bold studio-strong block">Appuntamento da remoto (da completare in studio)</span>
-            <span class="text-[11px] studio-muted">Salva ora l'appuntamento e aggiungi dati, documento e firma il giorno della seduta</span>
+          <div class="min-w-0">
+            <span class="text-xs font-bold studio-strong block leading-snug">Appuntamento da remoto (da completare in studio)</span>
+            <span class="text-[11px] studio-muted block mt-0.5 leading-snug">Salva ora l'appuntamento e aggiungi dati, documento e firma il giorno della seduta</span>
           </div>
           <input type="checkbox" id="is-remoto" onchange="toggleRemoteMode()" class="w-5 h-5 accent-amber-500 rounded cursor-pointer shrink-0">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs studio-muted mb-1">Nome *</label>
             <input type="text" id="nome" required placeholder="Mario" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
@@ -462,7 +517,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label id="label-data-nascita" class="block text-xs studio-muted mb-1">Data di Nascita *</label>
             <input type="date" id="data_nascita" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
@@ -473,7 +528,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs studio-muted mb-1">Acconto (€) *</label>
             <input type="number" id="acconto" required min="0" step="5" placeholder="50" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
@@ -493,17 +548,17 @@
           <input type="text" id="doc_numero" required placeholder="AB12345CD" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none uppercase studio-input">
         </div>
 
-        <div class="border rounded-xl p-3 flex items-center justify-between studio-soft">
-          <div>
+        <div class="border rounded-xl p-3 flex items-center justify-between gap-3 studio-soft">
+          <div class="min-w-0">
             <span class="text-xs font-bold studio-strong block">Il cliente è minorenne?</span>
-            <span class="text-[11px] studio-muted">Richiede i dati e la firma del genitore</span>
+            <span class="text-[11px] studio-muted block mt-0.5">Richiede i dati e la firma del genitore</span>
           </div>
-          <input type="checkbox" id="is-minorenne" onchange="toggleMinoreFields()" class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
+          <input type="checkbox" id="is-minorenne" onchange="toggleMinoreFields()" class="w-5 h-5 accent-amber-500 rounded cursor-pointer shrink-0">
         </div>
 
         <div id="genitore-section" class="hidden border border-amber-500/30 bg-amber-500/5 rounded-xl p-4 space-y-3">
           <p class="text-xs font-bold studio-accent-text uppercase tracking-wider">Dati Genitore / Tutore Legale</p>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label id="label-gen-nome" class="block text-xs studio-muted mb-1">Nome Genitore *</label>
               <input type="text" id="gen_nome" placeholder="Nome" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
@@ -513,7 +568,7 @@
               <input type="text" id="gen_cognome" placeholder="Cognome" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs studio-muted mb-1">Doc. Genitore *</label>
               <select id="gen_doc_tipo" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
@@ -529,7 +584,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs studio-muted mb-1">Giorno e Ora *</label>
             <input type="datetime-local" id="data_ora" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
@@ -556,9 +611,9 @@
           <div id="consenso-text" class="h-28 overflow-y-auto text-[11px] studio-muted p-3 rounded-lg border leading-relaxed studio-elevated"></div>
 
           <div>
-            <div class="flex justify-between items-center mb-1">
+            <div class="flex justify-between items-center gap-2 mb-1">
               <span id="firma-label" class="text-xs font-medium">Firma del cliente (usa il dito o pennino):</span>
-              <button type="button" onclick="clearSignature()" class="text-[11px] studio-accent-text hover:underline">Cancella firma</button>
+              <button type="button" onclick="clearSignature()" class="text-[11px] studio-accent-text hover:underline shrink-0">Cancella firma</button>
             </div>
             <div class="border rounded-xl bg-white overflow-hidden touch-none studio-divider">
               <canvas id="signature-pad" class="w-full h-36 cursor-crosshair"></canvas>
@@ -573,32 +628,32 @@
     </section>
 
     <!-- 3. BIGLIETTO & QR -->
-    <section id="ticket-view" class="hidden">
+    <section id="ticket-view" class="hidden max-w-xl mx-auto">
       <div class="border rounded-3xl overflow-hidden shadow-2xl studio-card">
-        <div class="p-6 text-center border-b border-dashed studio-elevated">
+        <div class="p-5 sm:p-6 text-center border-b border-dashed studio-elevated">
           <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-20 mx-auto mb-3 object-contain">
-          <span id="t-badge" class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest studio-accent-badge">
+          <span id="t-badge" class="inline-block px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider studio-accent-badge">
             Memorandum & Consenso Firmato
           </span>
-          <h2 id="t-cliente" class="text-2xl font-extrabold mt-2 studio-strong">Nome Cognome</h2>
+          <h2 id="t-cliente" class="text-xl sm:text-2xl font-extrabold mt-2 studio-strong">Nome Cognome</h2>
         </div>
 
-        <div class="p-6 space-y-4">
-          <div class="grid grid-cols-2 gap-4 p-4 rounded-2xl border studio-soft">
+        <div class="p-5 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-4 rounded-2xl border studio-soft">
             <div>
-              <p class="text-[11px] uppercase tracking-wider studio-faint">Data e Ora</p>
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Data e Ora</p>
               <p id="t-data" class="font-bold text-sm mt-0.5">--</p>
             </div>
             <div>
-              <p class="text-[11px] uppercase tracking-wider studio-faint">Tatuatore</p>
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Tatuatore</p>
               <p id="t-tatuatore" class="font-bold text-sm studio-accent-text mt-0.5">--</p>
             </div>
             <div>
-              <p class="text-[11px] uppercase tracking-wider studio-faint">Caparra</p>
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Caparra</p>
               <p id="t-acconto" class="font-bold text-base text-emerald-500 mt-0.5">€ 0</p>
             </div>
             <div>
-              <p class="text-[11px] uppercase tracking-wider studio-faint">Consenso</p>
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Consenso</p>
               <p id="t-consenso-status" class="font-bold text-xs text-emerald-500 mt-1">✓ Firmato digitalmente</p>
             </div>
           </div>
@@ -621,11 +676,11 @@
             <div id="qrcode" class="bg-white p-3.5 rounded-2xl shadow-inner border studio-divider"></div>
 
             <div class="w-full mt-4 flex items-center gap-2 border rounded-xl p-2 studio-elevated">
-              <input type="text" id="t-link" readonly class="bg-transparent text-xs studio-muted w-full px-2 focus:outline-none">
+              <input type="text" id="t-link" readonly class="bg-transparent text-xs studio-muted w-full min-w-0 px-2 focus:outline-none">
               <button onclick="copyTicketLink()" class="px-3 py-1.5 text-xs font-medium rounded-lg shrink-0 studio-chip">Copia</button>
             </div>
 
-            <a id="wa-share-btn" href="#" target="_blank" class="mt-3 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl transition">
+            <a id="wa-share-btn" href="#" target="_blank" class="mt-3 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs sm:text-sm transition text-center">
               <span>Invia promemoria su WhatsApp</span>
             </a>
           </div>
@@ -641,9 +696,9 @@
     <!-- 4. ARCHIVIO ADMIN & IMPOSTAZIONI STUDIO -->
     <section id="admin-view" class="hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border p-4 rounded-2xl studio-card">
-        <div>
-          <h2 class="text-lg font-bold studio-accent-text">Pannello Studio Admin</h2>
-          <p class="text-xs studio-muted" id="admin-count">Caricamento...</p>
+        <div class="min-w-0">
+          <h2 class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Pannello Studio Admin</h2>
+          <p class="text-xs studio-muted mt-0.5 leading-snug" id="admin-count">Caricamento...</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="tab-btn-bookings" onclick="switchAdminTab('bookings')" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
@@ -686,7 +741,7 @@
             </div>
           </div>
 
-          <div id="custom-date-range" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+          <div id="custom-date-range" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <div>
               <label class="block text-[11px] studio-muted mb-1">Dal giorno</label>
               <input type="date" id="filter-date-from" onchange="loadAdminBookings()" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
@@ -698,7 +753,7 @@
           </div>
 
           <div class="flex gap-2">
-            <input type="text" id="admin-search" onkeyup="applyAdminFilters()" placeholder="Cerca per nome o cognome cliente..." class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
+            <input type="text" id="admin-search" onkeyup="applyAdminFilters()" placeholder="Cerca per nome o cognome cliente..." class="w-full min-w-0 border rounded-xl px-3.5 py-2 text-sm focus:outline-none studio-input">
             <button type="button" onclick="resetAdminFilters()" class="px-3 py-2 rounded-xl text-xs font-medium shrink-0 studio-chip">Reset</button>
           </div>
         </div>
@@ -708,7 +763,7 @@
 
       <!-- TAB 2: IMPOSTAZIONI STUDIO (3 SOTTOPAGINE SEPARATE) -->
       <div id="admin-tab-settings" class="hidden space-y-4">
-        <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-3 gap-1.5 studio-card">
+        <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5 studio-card">
           <button type="button" id="subtab-btn-graphics" onclick="switchSettingsSubtab('graphics')" class="py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn">
             1. Grafica
           </button>
@@ -721,7 +776,7 @@
         </div>
 
         <!-- SOTTOPAGINA A: GRAFICA & HOMEPAGE -->
-        <div id="settings-subtab-graphics" class="settings-subtab-panel is-active border rounded-2xl p-6 space-y-5 studio-card">
+        <div id="settings-subtab-graphics" class="settings-subtab-panel is-active border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
           <div id="graphics-header-box" class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Grafica & Homepage</h3>
             <p class="text-xs studio-muted mt-0.5">Identità visiva, tema e colori dello studio</p>
@@ -779,7 +834,7 @@
         </div>
 
         <!-- SOTTOPAGINA B: TESTI CONSENSO, CURA TATUAGGIO & WHATSAPP -->
-        <div id="settings-subtab-texts" class="settings-subtab-panel border rounded-2xl p-6 space-y-5 studio-card">
+        <div id="settings-subtab-texts" class="settings-subtab-panel border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
           <div class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Consenso, Cura Tatuaggio & WhatsApp</h3>
             <p class="text-xs studio-muted mt-0.5">Testi legali, istruzioni post-tatuaggio e modelli di invio WhatsApp</p>
@@ -816,7 +871,7 @@
         </div>
 
         <!-- SOTTOPAGINA C: PROFILO (ACCOUNT + COLLABORATORE + TATUATORI + ELENCO TATUATORI) -->
-        <div id="settings-subtab-profile" class="settings-subtab-panel border rounded-2xl p-6 space-y-5 studio-card">
+        <div id="settings-subtab-profile" class="settings-subtab-panel border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
           <div class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Profilo, Collaboratori & Tatuatori</h3>
             <p class="text-xs studio-muted mt-0.5">Account principale, collaboratore principale, collaboratori tatuatori ed elenco tatuatori</p>
@@ -862,9 +917,9 @@
           </div>
         </div>
 
-        <div id="settings-save-bar" class="border rounded-2xl p-4 flex items-center justify-between gap-3 studio-card">
+        <div id="settings-save-bar" class="border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
           <span id="settings-status" class="text-xs text-emerald-500 hidden">✓ Impostazioni salvate!</span>
-          <button type="button" onclick="saveStudioSettings()" class="ml-auto px-5 py-3 rounded-xl text-xs font-bold studio-accent-btn transition">
+          <button type="button" onclick="saveStudioSettings()" class="w-full sm:w-auto sm:ml-auto px-5 py-3 rounded-xl text-xs font-bold studio-accent-btn transition">
             Salva Impostazioni Studio
           </button>
         </div>
@@ -872,14 +927,14 @@
     </section>
 
     <!-- 5. INFO APP & ESPORTA DATI -->
-    <section id="info-view" class="hidden space-y-4">
-      <div class="border rounded-3xl p-6 shadow-xl studio-card space-y-5">
-        <div class="flex items-center justify-between border-b pb-3 studio-divider">
-          <div>
-            <h2 id="info-app-title" class="text-xl font-extrabold studio-strong">Studio Desk</h2>
+    <section id="info-view" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div class="border rounded-3xl p-4 sm:p-6 shadow-xl studio-card space-y-5">
+        <div class="flex items-start justify-between gap-2 border-b pb-3 studio-divider">
+          <div class="min-w-0">
+            <h2 id="info-app-title" class="text-lg sm:text-xl font-extrabold studio-strong leading-snug">Studio Desk</h2>
             <p class="text-[10px] studio-faint mt-0.5">BETA TEST (ms-db.creator) Copyright 2026</p>
           </div>
-          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip">← Home</button>
+          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
         </div>
 
         <div class="border rounded-2xl p-4 space-y-2 studio-elevated">
@@ -891,7 +946,7 @@
       </div>
 
       <!-- ESPORTA CONSENSI & BACKUP PER PERIODO -->
-      <div class="border rounded-3xl p-6 shadow-xl studio-card space-y-4">
+      <div class="border rounded-3xl p-4 sm:p-6 shadow-xl studio-card space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
             <h3 class="text-base font-bold studio-accent-text">Esporta Consensi & Backup Periodico</h3>
@@ -949,20 +1004,20 @@
     </section>
 
     <!-- MODALE SCHEDA CLIENTE & STORICO SEDUTE -->
-    <div id="modal-cliente" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="border rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card">
-        <div class="flex justify-between items-center border-b pb-3 studio-divider">
-          <div>
-            <h3 id="client-modal-name" class="font-bold studio-accent-text text-base">--</h3>
+    <div id="modal-cliente" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="border rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card">
+        <div class="flex justify-between items-start gap-2 border-b pb-3 studio-divider">
+          <div class="min-w-0">
+            <h3 id="client-modal-name" class="font-bold studio-accent-text text-sm sm:text-base">--</h3>
             <p id="client-modal-meta" class="text-xs studio-muted">--</p>
           </div>
-          <button type="button" onclick="closeClientProfileModal()" class="text-sm px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
+          <button type="button" onclick="closeClientProfileModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
         </div>
 
         <div id="client-modal-details" class="border rounded-2xl p-4 text-xs space-y-1.5 studio-elevated"></div>
 
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="client-new-session-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
+          <button type="button" id="client-new-session-btn" class="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
             + Nuova Seduta / Aggiorna Dati
           </button>
         </div>
@@ -975,11 +1030,11 @@
     </div>
 
     <!-- MODALE MODIFICA DATA / ORA APPUNTAMENTO -->
-    <div id="modal-cambio-data" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl studio-card">
-        <div class="flex justify-between items-center border-b pb-3 studio-divider">
-          <h3 class="font-bold studio-accent-text text-sm">📅 Modifica Data Appuntamento</h3>
-          <button type="button" onclick="closeRescheduleModal()" class="text-sm px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
+    <div id="modal-cambio-data" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
+        <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
+          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">📅 Modifica Data Appuntamento</h3>
+          <button type="button" onclick="closeRescheduleModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
         </div>
 
         <div class="border rounded-2xl p-3.5 space-y-1 studio-elevated">
@@ -1001,11 +1056,11 @@
     </div>
 
     <!-- MODALE RICORDA APPUNTAMENTO -->
-    <div id="modal-promemoria" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl studio-card">
-        <div class="flex justify-between items-center border-b pb-3 studio-divider">
-          <h3 class="font-bold studio-accent-text text-sm">⏰ Ricorda Appuntamento</h3>
-          <button type="button" onclick="closeReminderModal()" class="text-sm px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
+    <div id="modal-promemoria" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
+        <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
+          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">⏰ Ricorda Appuntamento</h3>
+          <button type="button" onclick="closeReminderModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
         </div>
 
         <div class="border rounded-2xl p-4 space-y-1.5 studio-elevated">
@@ -1019,18 +1074,18 @@
           <p id="rem-message-preview" class="text-xs studio-muted whitespace-pre-line leading-relaxed">--</p>
         </div>
 
-        <a id="rem-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl text-xs transition">
+        <a id="rem-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
           <span>Ricorda appuntamento su WhatsApp</span>
         </a>
       </div>
     </div>
 
     <!-- MODALE COMPLEANNO & BUONO SCONTO -->
-    <div id="modal-compleanno" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl studio-card">
-        <div class="flex justify-between items-center border-b pb-3 studio-divider">
-          <h3 class="font-bold studio-accent-text text-sm">🎂 Compleanno Cliente</h3>
-          <button type="button" onclick="closeBirthdayModal()" class="text-sm px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
+    <div id="modal-compleanno" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
+        <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
+          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">🎂 Compleanno Cliente</h3>
+          <button type="button" onclick="closeBirthdayModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
         </div>
 
         <div class="border rounded-2xl p-4 space-y-1.5 studio-elevated">
@@ -1044,27 +1099,27 @@
           <p id="bday-message-preview" class="text-xs studio-muted whitespace-pre-line leading-relaxed">--</p>
         </div>
 
-        <a id="bday-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl text-xs transition">
+        <a id="bday-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
           <span>Invia auguri e buono sconto</span>
         </a>
       </div>
     </div>
 
     <!-- MODALE VISUALIZZAZIONE CONSENSO (SEMPRE SU SFONDO BIANCO IN STAMPA/DOWNLOAD) -->
-    <div id="modal-consenso" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="border rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
-        <div class="flex justify-between items-center border-b pb-3 studio-divider">
-          <h3 class="font-bold studio-accent-text text-sm">Modulo Consenso Firmato</h3>
-          <button type="button" onclick="closeConsensoModal()" class="text-sm px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
+    <div id="modal-consenso" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
+        <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
+          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">Modulo Consenso Firmato</h3>
+          <button type="button" onclick="closeConsensoModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
         </div>
 
         <div id="print-consent-sheet" class="consent-sheet-white border rounded-2xl p-4 space-y-3">
           <div class="border-b border-slate-300 pb-2 flex items-center justify-between gap-2">
-            <div>
+            <div class="min-w-0">
               <p id="sheet-studio-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Studio Desk</p>
               <p class="text-[10px] text-slate-600">Consenso Informato & Trattamento Dati (GDPR)</p>
             </div>
-            <img id="sheet-logo" src="" alt="Logo" class="hidden h-9 w-9 object-contain">
+            <img id="sheet-logo" src="" alt="Logo" class="hidden h-9 w-9 object-contain shrink-0">
           </div>
 
           <div class="space-y-1.5 text-xs text-slate-800">
@@ -1088,7 +1143,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
           <button type="button" id="m-download-btn" onclick="downloadFullConsentSheet()" class="text-center font-semibold py-2.5 px-3 rounded-xl text-xs transition studio-chip border studio-divider">
             Scarica Consenso
           </button>
@@ -1097,7 +1152,7 @@
           </button>
         </div>
 
-        <a id="m-care-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs transition">
+        <a id="m-care-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-xs transition text-center">
           <span>Invia Cura del Tatuaggio su WhatsApp</span>
         </a>
       </div>
@@ -1137,6 +1192,7 @@
     let todayBookings = [];
     let tomorrowBookings = [];
     let calendarMonthBookings = [];
+    let homePreviewBookings = [];
     let birthdayCandidates = [];
     let clientDirectory = [];
     let currentModalBooking = null;
@@ -1153,6 +1209,10 @@
     let calYear = nowInit.getFullYear();
     let calMonth = nowInit.getMonth();
     let calSelectedDateStr = toLocalDateStr(nowInit);
+
+    let homePreviewYear = nowInit.getFullYear();
+    let homePreviewMonth = nowInit.getMonth();
+    window.homePreviewSelectedDate = toLocalDateStr(nowInit);
 
     const urlParams = new URLSearchParams(window.location.search);
     const ticketIdParam = urlParams.get('ticket');
@@ -1867,6 +1927,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           img.classList.add("hidden");
         }
       });
+      const homePlaceholder = document.getElementById("home-logo-placeholder");
+      if (homePlaceholder) {
+        homePlaceholder.classList.toggle("hidden", Boolean(src));
+      }
     }
 
     window.handleLogoFileUpload = async (event) => {
@@ -2012,7 +2076,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function rebuildClientDirectory(bookingsList) {
       const map = new Map();
-      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...todayBookings, ...tomorrowBookings];
+      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...homePreviewBookings, ...todayBookings, ...tomorrowBookings];
       const uniqueById = new Map();
       allKnown.forEach(item => {
         if (!item) return;
@@ -2151,7 +2215,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         return `
           <div class="border rounded-xl p-3 space-y-2 studio-elevated">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
                 ${renderStatusDotHtml(s.data_ora)}
                 <span class="text-xs font-bold studio-strong">${formatBookingDateTime(s.data_ora)}</span>
                 <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${s.tatuatore}</span>
@@ -2186,6 +2250,100 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         end: `${toLocalDateStr(last)}T23:59`
       };
     }
+
+    window.loadHomeCalendarPreview = async () => {
+      const labelEl = document.getElementById("home-cal-month-label");
+      const monthDate = new Date(homePreviewYear, homePreviewMonth, 1);
+      if (labelEl) {
+        labelEl.textContent = monthDate.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+      }
+
+      try {
+        const { start, end } = getMonthBounds(homePreviewYear, homePreviewMonth);
+        const q = query(
+          collection(db, "appuntamenti"),
+          where("data_ora", ">=", start),
+          where("data_ora", "<=", end),
+          orderBy("data_ora", "asc")
+        );
+        const snap = await getDocs(q);
+        homePreviewBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        rebuildClientDirectory(homePreviewBookings);
+      } catch (err) {
+        console.warn("Errore anteprima calendario home:", err.message);
+        homePreviewBookings = [];
+      }
+
+      renderHomeCalendarMiniGrid();
+    };
+
+    window.shiftHomePreviewMonth = (delta) => {
+      const next = new Date(homePreviewYear, homePreviewMonth + delta, 1);
+      homePreviewYear = next.getFullYear();
+      homePreviewMonth = next.getMonth();
+      window.homePreviewSelectedDate = `${homePreviewYear}-${pad2(homePreviewMonth + 1)}-01`;
+      loadHomeCalendarPreview();
+    };
+
+    function renderHomeCalendarMiniGrid() {
+      const gridEl = document.getElementById("home-cal-mini-grid");
+      const infoEl = document.getElementById("home-cal-selected-info");
+      if (!gridEl) return;
+
+      const byDay = new Map();
+      homePreviewBookings.forEach(item => {
+        if (!item.data_ora || typeof item.data_ora !== "string") return;
+        const dayKey = item.data_ora.slice(0, 10);
+        if (!byDay.has(dayKey)) byDay.set(dayKey, []);
+        byDay.get(dayKey).push(item);
+      });
+
+      const firstDayObj = new Date(homePreviewYear, homePreviewMonth, 1);
+      const daysInMonth = new Date(homePreviewYear, homePreviewMonth + 1, 0).getDate();
+      const leadingBlanks = (firstDayObj.getDay() + 6) % 7;
+      const todayStr = toLocalDateStr(new Date());
+
+      let html = "";
+      for (let i = 0; i < leadingBlanks; i++) {
+        html += `<div class="h-8 rounded-lg opacity-20"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${homePreviewYear}-${pad2(homePreviewMonth + 1)}-${pad2(day)}`;
+        const count = (byDay.get(dateStr) || []).length;
+        const isSelected = dateStr === window.homePreviewSelectedDate;
+        const isToday = dateStr === todayStr;
+
+        const baseCls = count > 0
+          ? "cal-day-busy border font-bold"
+          : "studio-elevated border font-medium";
+        const selCls = isSelected ? "cal-day-selected" : "";
+        const todayCls = isToday ? "ring-1 ring-amber-400" : "";
+
+        html += `
+          <button type="button" onclick="selectHomePreviewDay('${dateStr}')" class="h-8 rounded-lg text-[11px] flex flex-col items-center justify-center leading-none transition hover:brightness-110 ${baseCls} ${selCls} ${todayCls}">
+            <span class="${isToday ? 'studio-accent-text font-extrabold' : 'studio-strong'}">${day}</span>
+            ${count > 0 ? `<span class="w-1 h-1 rounded-full mt-0.5 studio-accent-btn"></span>` : ''}
+          </button>
+        `;
+      }
+
+      gridEl.innerHTML = html;
+
+      if (infoEl) {
+        const sel = window.homePreviewSelectedDate || todayStr;
+        const selCount = (byDay.get(sel) || []).length;
+        const dt = new Date(`${sel}T12:00:00`);
+        const dayLabel = dt.toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+        infoEl.textContent = `${dayLabel}: ${selCount === 0 ? "libero" : `${selCount} appuntament${selCount === 1 ? "o" : "i"}`}`;
+      }
+    }
+
+    window.selectHomePreviewDay = (dateStr) => {
+      window.homePreviewSelectedDate = dateStr;
+      calSelectedDateStr = dateStr;
+      renderHomeCalendarMiniGrid();
+    };
 
     window.loadCalendarMonth = async () => {
       const labelEl = document.getElementById("cal-month-label");
@@ -2253,7 +2411,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       let html = "";
       for (let i = 0; i < leadingBlanks; i++) {
-        html += `<div class="h-14 rounded-xl opacity-25 border studio-divider"></div>`;
+        html += `<div class="h-12 sm:h-14 rounded-xl opacity-25 border studio-divider"></div>`;
       }
 
       for (let day = 1; day <= daysInMonth; day++) {
@@ -2270,12 +2428,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const todayRing = isToday ? "ring-1 ring-amber-400" : "";
 
         html += `
-          <button type="button" onclick="selectCalendarDay('${dateStr}')" class="h-14 rounded-xl p-1.5 flex flex-col justify-between text-left transition hover:brightness-110 ${stateClass} ${selectedClass} ${todayRing}">
-            <div class="flex items-center justify-between w-full">
-              <span class="text-xs font-extrabold ${isToday ? 'studio-accent-text' : 'studio-strong'}">${day}</span>
-              ${hasBookings ? `<span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded studio-accent-btn">${dayItems.length}</span>` : ''}
+          <button type="button" onclick="selectCalendarDay('${dateStr}')" class="h-12 sm:h-14 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition hover:brightness-110 ${stateClass} ${selectedClass} ${todayRing} min-w-0">
+            <div class="flex items-center justify-between w-full gap-0.5">
+              <span class="text-[11px] sm:text-xs font-extrabold ${isToday ? 'studio-accent-text' : 'studio-strong'}">${day}</span>
+              ${hasBookings ? `<span class="text-[9px] font-extrabold px-1 py-0.2 rounded studio-accent-btn">${dayItems.length}</span>` : ''}
             </div>
-            <span class="text-[9px] truncate ${hasBookings ? 'studio-accent-text font-semibold' : 'studio-faint'}">
+            <span class="hidden sm:block text-[9px] truncate ${hasBookings ? 'studio-accent-text font-semibold' : 'studio-faint'}">
               ${hasBookings ? `${dayItems.length} sedut${dayItems.length === 1 ? 'a' : 'e'}` : 'Libero'}
             </span>
           </button>
@@ -2317,7 +2475,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const completed = isBookingCompleted(item);
         const cKey = buildClientKey(item);
         return `
-          <div class="border rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 studio-elevated">
+          <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${renderStatusDotHtml(item.data_ora)}
@@ -2330,7 +2488,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               </div>
               <p class="text-[11px] studio-muted mt-0.5">Acconto: €${item.acconto}${item.note ? ` • ${item.note}` : ''}</p>
             </div>
-            <div class="flex gap-1.5 shrink-0">
+            <div class="flex flex-wrap gap-1.5 shrink-0">
               ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn">Completa</button>` : ''}
               ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
               <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip">QR</button>
@@ -2462,7 +2620,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const past = isPastBooking(dateOraStr);
       const colorClass = past ? "bg-red-500" : "bg-emerald-500";
       const titleText = past ? "Appuntamento passato" : "Appuntamento futuro";
-      return `<span title="${titleText}" aria-label="${titleText}" class="inline-block w-2.5 h-2.5 rounded-full ${colorClass} mr-2 shrink-0 align-middle"></span>`;
+      return `<span title="${titleText}" aria-label="${titleText}" class="inline-block w-2.5 h-2.5 rounded-full ${colorClass} mr-1.5 shrink-0 align-middle"></span>`;
     }
 
     window.toggleRemoteMode = () => {
@@ -2738,18 +2896,18 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       if (birthdayCandidates.length === 0) {
         subEl.textContent = "Nessun compleanno oggi tra i clienti caricati";
-        listEl.innerHTML = `<p class="text-xs studio-faint">Nessun cliente compie gli anni oggi.</p>`;
+        listEl.innerHTML = `<p class="text-xs studio-faint leading-relaxed">Nessun cliente compie gli anni oggi.</p>`;
         return;
       }
 
       subEl.textContent = `${birthdayCandidates.length} client${birthdayCandidates.length === 1 ? 'e compie' : 'i compiono'} gli anni oggi — clicca per inviare gli auguri`;
       listEl.innerHTML = birthdayCandidates.map(item => `
-        <button type="button" onclick="openBirthdayModalById('${item.id}')" class="w-full text-left border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-3 studio-elevated hover:brightness-105 transition">
+        <button type="button" onclick="openBirthdayModalById('${item.id}')" class="w-full text-left border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 studio-elevated hover:brightness-105 transition min-w-0">
           <div class="min-w-0 flex-1">
-            <span class="font-bold text-sm studio-strong block truncate">🎉 ${item.nome} ${item.cognome}</span>
+            <span class="font-bold text-xs sm:text-sm studio-strong block truncate">🎉 ${item.nome} ${item.cognome}</span>
             <p class="text-[11px] studio-muted mt-0.5 truncate">Nato/a il ${formatBirthDateItalian(item.data_nascita)} • ${item.whatsapp || ''}</p>
           </div>
-          <span class="px-3 py-1.5 rounded-lg text-[11px] font-bold studio-accent-badge shrink-0 whitespace-nowrap">Auguri</span>
+          <span class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-badge shrink-0 whitespace-nowrap">Auguri</span>
         </button>
       `).join('');
     }
@@ -2814,6 +2972,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         closeRescheduleModal();
         await loadAdminBookings();
         if (!document.getElementById('home-view').classList.contains('hidden')) {
+          await loadHomeCalendarPreview();
           await loadHomeTodayBookings();
           await loadHomeTomorrowBookings();
         }
@@ -2922,7 +3081,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           : `${tomorrowBookings.length} appuntament${tomorrowBookings.length === 1 ? 'o' : 'i'} domani • Caparre: € ${totalDeposits.toFixed(2)}`;
 
         if (tomorrowBookings.length === 0) {
-          listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3">Nessun cliente in programma domani.</p>`;
+          listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3 leading-relaxed">Nessun cliente in programma domani.</p>`;
           return;
         }
 
@@ -2930,17 +3089,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
           const isRemotePending = !isBookingCompleted(item);
           return `
-            <div class="border rounded-xl p-3 flex items-center justify-between gap-3 studio-elevated">
+            <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                   ${renderStatusDotHtml(item.data_ora)}
-                  <span class="font-bold text-sm studio-strong truncate">${item.nome} ${item.cognome}</span>
+                  <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
                   <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
                   ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
                 </div>
-                <p class="text-[11px] studio-muted mt-0.5 truncate">${item.tatuatore} • Acconto: €${item.acconto}</p>
+                <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • Acconto: €${item.acconto}</p>
               </div>
-              <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap">
+              <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
                 Ricorda
               </button>
             </div>
@@ -2986,7 +3145,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           : `${todayBookings.length} appuntament${todayBookings.length === 1 ? 'o' : 'i'} • Caparre oggi: € ${totalDeposits.toFixed(2)}`;
 
         if (todayBookings.length === 0) {
-          listEl.innerHTML = `<p class="text-xs studio-faint text-center py-4">Nessun cliente in programma oggi. Usa "+ Nuovo Appuntamento & Consenso" per inserirne uno.</p>`;
+          listEl.innerHTML = `<p class="text-xs studio-faint text-center py-4 leading-relaxed">Nessun cliente in programma oggi. Usa "+ Nuovo Appuntamento & Consenso" per inserirne uno.</p>`;
           return;
         }
 
@@ -2994,17 +3153,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
           const isRemotePending = !isBookingCompleted(item);
           return `
-            <div class="border rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 studio-elevated">
+            <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   ${renderStatusDotHtml(item.data_ora)}
                   <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
-                  <span class="font-bold text-sm studio-strong">${item.nome} ${item.cognome}</span>
+                  <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
                   ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Da completare</span>' : ''}
                 </div>
                 <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • Acconto: €${item.acconto}</p>
               </div>
-              <div class="flex gap-1.5 shrink-0">
+              <div class="flex flex-wrap gap-1.5 shrink-0">
                 ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
                 ${item.signature ? `<button onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
                 <button onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
@@ -3082,6 +3241,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById(viewId).classList.remove('hidden');
       if (viewId === 'home-view') {
         updateBackupStatusUI();
+        loadHomeCalendarPreview();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
       }
@@ -3377,9 +3537,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const completed = isBookingCompleted(item);
         const cKey = buildClientKey(item);
         const sessionCount = clientDirectory.find(c => c.clientKey === cKey)?.sessions.length || 1;
-        const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500 ml-1">Minorenne</span>' : '';
-        const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1">🎂 Compleanno</span>' : '';
-        const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 ml-1 font-semibold">Remoto / Da completare</span>' : '';
+        const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500">Minorenne</span>' : '';
+        const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500">🎂 Compleanno</span>' : '';
+        const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto / Da completare</span>' : '';
         const docText = (item.doc_tipo || item.doc_numero)
           ? ` • Doc: ${item.doc_tipo || '-'} (${item.doc_numero || '-'})`
           : ' • Doc: da inserire';
@@ -3398,13 +3558,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           <div class="border p-4 rounded-2xl flex flex-col gap-3 studio-card">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center flex-wrap gap-y-1">
+                <div class="flex items-center flex-wrap gap-1.5">
                   ${renderStatusDotHtml(item.data_ora)}
-                  <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold studio-strong hover:underline text-left">
+                  <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold text-sm studio-strong hover:underline text-left">
                     ${item.nome} ${item.cognome}
                   </button>
-                  <span class="text-[10px] px-2 py-0.5 rounded ml-1.5 studio-chip">${sessionCount} sedut${sessionCount === 1 ? 'a' : 'e'}</span>
-                  <span class="text-xs px-2 py-0.5 rounded ml-1.5 studio-accent-badge">${item.tatuatore}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded studio-chip">${sessionCount} sedut${sessionCount === 1 ? 'a' : 'e'}</span>
+                  <span class="text-xs px-2 py-0.5 rounded studio-accent-badge">${item.tatuatore}</span>
                   ${remoteBadge}
                   ${minorBadge}
                   ${bdayBadge}
@@ -3415,12 +3575,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                   ? `<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" onclick="viewConsensoById('${item.id}')">✓ Consenso firmato (Clicca per vedere)</p>`
                   : `<p class="text-[11px] text-amber-500 mt-1 cursor-pointer hover:underline" onclick="openCompleteRemoteBookingById('${item.id}')">⏳ In attesa di documento e firma (Clicca per completare)</p>`}
               </div>
-              <div class="flex flex-wrap gap-2 shrink-0">
-                <button type="button" onclick="openClientProfileModal('${cKey}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Storico</button>
-                ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
-                <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
-                ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-                <button type="button" onclick="openTicketById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
+              <div class="flex flex-wrap gap-1.5 shrink-0">
+                <button type="button" onclick="openClientProfileModal('${cKey}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Storico</button>
+                ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
+                <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
+                ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
+                <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
               </div>
             </div>
             ${deleteFooterHtml}
@@ -3434,6 +3594,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         || todayBookings.find(b => b.id === id)
         || tomorrowBookings.find(b => b.id === id)
         || calendarMonthBookings.find(b => b.id === id)
+        || homePreviewBookings.find(b => b.id === id)
         || birthdayCandidates.find(b => b.id === id);
     }
 
@@ -3522,6 +3683,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (confirm("Eliminare appuntamento e consenso?")) {
         await deleteDoc(doc(db, "appuntamenti", id));
         loadAdminBookings();
+        loadHomeCalendarPreview();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
         if (!document.getElementById('calendar-view').classList.contains('hidden')) {
