@@ -340,7 +340,7 @@
               <h2 class="text-xs sm:text-sm font-bold studio-strong uppercase tracking-wider leading-snug">Oggi in Studio</h2>
               <p id="home-today-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di oggi...</p>
             </div>
-            <button type="button" onclick="loadHomeTodayBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
+            <button type="button" onclick="loadHomeDayWindowBookings(true)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
           </div>
           <div id="home-today-list" class="space-y-2.5"></div>
         </div>
@@ -352,7 +352,7 @@
               <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Appuntamenti di Domani</h2>
               <p id="home-tomorrow-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di domani...</p>
             </div>
-            <button type="button" onclick="loadHomeTomorrowBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
+            <button type="button" onclick="loadHomeDayWindowBookings(true)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
           </div>
           <div id="home-tomorrow-list" class="space-y-2.5"></div>
         </div>
@@ -746,11 +746,11 @@
           <div id="custom-date-range" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <div>
               <label class="block text-[11px] studio-muted mb-1">Dal giorno</label>
-              <input type="date" id="filter-date-from" onchange="loadAdminBookings()" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
+              <input type="date" id="filter-date-from" onchange="loadAdminBookings(true)" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
             </div>
             <div>
               <label class="block text-[11px] studio-muted mb-1">Al giorno</label>
-              <input type="date" id="filter-date-to" onchange="loadAdminBookings()" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
+              <input type="date" id="filter-date-to" onchange="loadAdminBookings(true)" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
             </div>
           </div>
 
@@ -1281,9 +1281,11 @@
 
     const MAIN_ADMIN_EMAIL = "";
     const BACKUP_REMINDER_DAYS = 90;
+    const SETTINGS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const DEFAULT_VERSION_COPYRIGHT = "Studio Desk - ms.creator ver. beta copyright 2026";
     const DEFAULT_HOME_SLOT_ORDER = ["compleanni", "oggi", "domani", "backup"];
     const SETTINGS_CACHE_KEY = "studiodesk_settings_cache_v1";
+    const CLIENTS_CACHE_KEY = "studiodesk_clients_cache_v1";
     const HOME_SLOT_META = {
       compleanni: { title: "Oggi è il compleanno di…", desc: "Compleanni dei clienti registrati" },
       oggi: { title: "Oggi in Studio", desc: "Agenda appuntamenti della giornata" },
@@ -1299,6 +1301,7 @@
     let todayBookings = [];
     let tomorrowBookings = [];
     let calendarMonthBookings = [];
+    const calendarMonthCache = new Map();
     let birthdayCandidates = [];
     let clientDirectory = [];
     let currentModalBooking = null;
@@ -1314,6 +1317,8 @@
     let currentVisibleViewId = "login-view";
     let previousViewId = "home-view";
     let loadedCalendarMonthKey = "";
+    let loadedAdminPeriodKey = "";
+    let loadedDayWindowKey = "";
     let hasLoadedAdminOnce = false;
     let hasFetchedSettingsThisSession = false;
 
@@ -1373,7 +1378,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
         if (!raw) return null;
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && "data" in parsed) {
+          return parsed;
+        }
+        return { data: parsed, cachedAt: 0 };
       } catch (_) {
         return null;
       }
@@ -1383,8 +1392,79 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         const copy = { ...data };
         delete copy.updatedAt;
-        localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(copy));
+        localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({
+          cachedAt: Date.now(),
+          data: copy
+        }));
       } catch (_) {}
+    }
+
+    function toLightweightClientEntry(item) {
+      if (!item) return null;
+      return {
+        id: item.id || "",
+        clientKey: buildClientKey(item),
+        nome: item.nome || "",
+        cognome: item.cognome || "",
+        data_nascita: item.data_nascita || "",
+        whatsapp: item.whatsapp || "",
+        doc_tipo: item.doc_tipo || "",
+        doc_numero: item.doc_numero || "",
+        isMinorenne: Boolean(item.isMinorenne),
+        genitore: item.genitore || null,
+        data_ora: item.data_ora || "",
+        tatuatore: item.tatuatore || "",
+        acconto: item.acconto ?? null,
+        prezzo_finale: item.prezzo_finale ?? null,
+        stato: item.stato || "",
+        consensoFirmato: Boolean(item.consensoFirmato || item.signature),
+        note: item.note || ""
+      };
+    }
+
+    function readCachedClients() {
+      try {
+        const raw = localStorage.getItem(CLIENTS_CACHE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function persistClientsCache(items) {
+      try {
+        const existing = readCachedClients();
+        const byKey = new Map();
+        existing.forEach(c => {
+          const k = c.clientKey || buildClientKey(c);
+          if (k && k !== "||") byKey.set(k, { ...c, clientKey: k });
+        });
+        (items || []).forEach(item => {
+          const entry = toLightweightClientEntry(item);
+          if (!entry || !entry.clientKey || entry.clientKey === "||") return;
+          const prev = byKey.get(entry.clientKey);
+          if (!prev || String(entry.data_ora || "") >= String(prev.data_ora || "")) {
+            byKey.set(entry.clientKey, entry);
+          }
+        });
+        const trimmed = Array.from(byKey.values())
+          .sort((a, b) => String(b.data_ora || "").localeCompare(String(a.data_ora || "")))
+          .slice(0, 200);
+        localStorage.setItem(CLIENTS_CACHE_KEY, JSON.stringify(trimmed));
+      } catch (_) {}
+    }
+
+    function removeBookingFromCaches(bookingId) {
+      if (!bookingId) return;
+      loadedBookings = loadedBookings.filter(b => b.id !== bookingId);
+      todayBookings = todayBookings.filter(b => b.id !== bookingId);
+      tomorrowBookings = tomorrowBookings.filter(b => b.id !== bookingId);
+      calendarMonthBookings = calendarMonthBookings.filter(b => b.id !== bookingId);
+      calendarMonthCache.forEach((arr, key) => {
+        calendarMonthCache.set(key, arr.filter(b => b.id !== bookingId));
+      });
     }
 
     function upsertBookingInMemory(record) {
@@ -1394,6 +1474,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const idx = arr.findIndex(b => b.id === record.id);
         if (idx !== -1) arr[idx] = { ...arr[idx], ...record };
       });
+      if (record.data_ora && record.data_ora.length >= 7) {
+        const mKey = record.data_ora.slice(0, 7);
+        const cachedMonth = calendarMonthCache.get(mKey);
+        if (cachedMonth) {
+          const mIdx = cachedMonth.findIndex(b => b.id === record.id);
+          if (mIdx !== -1) cachedMonth[mIdx] = { ...cachedMonth[mIdx], ...record };
+          else cachedMonth.push(record);
+          cachedMonth.sort((a, b) => String(a.data_ora || "").localeCompare(String(b.data_ora || "")));
+        }
+      }
+      persistClientsCache([record]);
       rebuildClientDirectory([record]);
     }
 
@@ -2390,13 +2481,25 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     async function loadStudioSettings(forceRemote = false) {
+      const cachedEntry = readCachedSettings();
+      const hasFreshCache = Boolean(
+        cachedEntry &&
+        cachedEntry.data &&
+        cachedEntry.cachedAt &&
+        (Date.now() - cachedEntry.cachedAt) < SETTINGS_CACHE_TTL_MS
+      );
+
       if (!hasFetchedSettingsThisSession) {
-        const cached = readCachedSettings();
-        applyStudioSettingsToUI(cached ? { ...DEFAULT_SETTINGS, ...cached } : DEFAULT_SETTINGS);
+        applyStudioSettingsToUI(
+          cachedEntry?.data ? { ...DEFAULT_SETTINGS, ...cachedEntry.data } : DEFAULT_SETTINGS
+        );
       }
-      if (hasFetchedSettingsThisSession && !forceRemote) {
+
+      if (!forceRemote && (hasFetchedSettingsThisSession || hasFreshCache)) {
+        hasFetchedSettingsThisSession = true;
         return;
       }
+
       try {
         const snap = await getDoc(doc(db, "impostazioni", "studio_config"));
         hasFetchedSettingsThisSession = true;
@@ -2421,11 +2524,23 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function rebuildClientDirectory(bookingsList) {
       const map = new Map();
-      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...todayBookings, ...tomorrowBookings];
+      const cachedClients = readCachedClients();
+      const allKnown = [
+        ...cachedClients,
+        ...(bookingsList || []),
+        ...loadedBookings,
+        ...calendarMonthBookings,
+        ...todayBookings,
+        ...tomorrowBookings
+      ];
       const uniqueById = new Map();
       allKnown.forEach(item => {
         if (!item) return;
-        uniqueById.set(item.id || `${item.nome}-${item.cognome}-${item.data_ora}`, item);
+        const uniqueId = item.id || `${item.clientKey || buildClientKey(item)}-${item.data_ora || "cached"}`;
+        const prev = uniqueById.get(uniqueId);
+        if (!prev || (Boolean(item.signature) && !prev.signature)) {
+          uniqueById.set(uniqueId, item);
+        }
       });
 
       const sorted = Array.from(uniqueById.values()).sort((a, b) =>
@@ -2479,16 +2594,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     }
 
-    window.filterReturningClientResults = async (rawTerm) => {
+    window.filterReturningClientResults = (rawTerm) => {
       const resultsBox = document.getElementById("returning-client-results");
       if (!resultsBox) return;
 
       if (clientDirectory.length === 0) {
-        try {
-          const snap = await getDocs(query(collection(db, "appuntamenti"), orderBy("data_ora", "desc"), limit(50)));
-          const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          rebuildClientDirectory(all);
-        } catch (_) {}
+        rebuildClientDirectory([]);
       }
 
       const term = String(rawTerm || "").trim().toLowerCase();
@@ -2601,18 +2712,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       updateRemainingBalancePreview();
     };
 
-    window.openClientProfileModal = async (clientKey) => {
+    window.openClientProfileModal = (clientKey) => {
       if (!clientKey) return;
-      let profile = clientDirectory.find(c => c.clientKey === clientKey);
-
-      if (!profile) {
-        try {
-          const snap = await getDocs(query(collection(db, "appuntamenti"), orderBy("data_ora", "desc"), limit(50)));
-          const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          rebuildClientDirectory(all);
-          profile = clientDirectory.find(c => c.clientKey === clientKey);
-        } catch (_) {}
-      }
+      if (clientDirectory.length === 0) rebuildClientDirectory([]);
+      const profile = clientDirectory.find(c => c.clientKey === clientKey);
 
       if (!profile || !profile.sessions.length) return;
 
@@ -2642,6 +2745,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('client-modal-sessions').innerHTML = profile.sessions.map(s => {
         const completed = isBookingCompleted(s);
         const sDoc = (s.doc_tipo || s.doc_numero) ? ` • Doc: ${s.doc_tipo || '-'} ${s.doc_numero || '-'}` : "";
+        const hasId = Boolean(s.id);
         return `
           <div class="border rounded-xl p-3 space-y-2 studio-elevated">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -2656,11 +2760,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               ${completed ? '✓ Consenso firmato' : '⏳ Remoto da completare'}${sDoc}
               ${s.note ? ` • Note: ${s.note}` : ''}
             </p>
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
-              ${s.signature ? `<button type="button" onclick="viewConsensoById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
-              <button type="button" onclick="closeClientProfileModal(); openTicketById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">QR / Info</button>
-            </div>
+            ${hasId ? `
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
+                ${s.signature ? `<button type="button" onclick="viewConsensoById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
+                <button type="button" onclick="closeClientProfileModal(); openTicketById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">QR / Info</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -2689,7 +2795,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         labelEl.textContent = monthDate.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
       }
 
-      if (!forceRefresh && loadedCalendarMonthKey === monthKey) {
+      if (!forceRefresh && calendarMonthCache.has(monthKey)) {
+        loadedCalendarMonthKey = monthKey;
+        calendarMonthBookings = calendarMonthCache.get(monthKey);
         renderCalendarGrid();
         return;
       }
@@ -2703,9 +2811,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           orderBy("data_ora", "asc")
         );
         const snap = await getDocs(q);
-        calendarMonthBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        calendarMonthCache.set(monthKey, list);
         loadedCalendarMonthKey = monthKey;
-        rebuildClientDirectory(calendarMonthBookings);
+        calendarMonthBookings = list;
+        persistClientsCache(list);
+        rebuildClientDirectory(list);
       } catch (err) {
         console.warn("Errore caricamento mese calendario:", err.message);
         calendarMonthBookings = [];
@@ -2892,7 +3003,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       switchAdminTab(tab);
     };
 
-    window.openSettingsView = () => {
+    window.openSettingsView = async () => {
+      if (canAccessStudioConfig()) {
+        await loadStudioSettings(true);
+      }
       draftSlotOrder = normalizeSlotOrder(studioSettings.ordineSlotHome);
       renderSlotOrderEditor();
       showView("settings-view");
@@ -3068,6 +3182,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         document.getElementById('data_ora').value = options.defaultDateOra;
       }
 
+      if (clientDirectory.length === 0) rebuildClientDirectory([]);
       populateReturningClientDropdown(options.clientKey || "");
       toggleRemoteMode();
       clearSignature();
@@ -3264,24 +3379,29 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const listEl = document.getElementById('home-birthday-list');
       if (!subEl || !listEl) return;
 
+      const combined = [
+        ...(sourceList || []),
+        ...readCachedClients()
+      ];
+
       const seen = new Set();
-      birthdayCandidates = (sourceList || []).filter(item => {
-        if (!isBirthdayToday(item.data_nascita)) return false;
-        const key = item.id || `${item.nome}-${item.cognome}-${item.data_nascita}`;
+      birthdayCandidates = combined.filter(item => {
+        if (!item || !isBirthdayToday(item.data_nascita)) return false;
+        const key = `${(item.nome || "").trim().toLowerCase()}|${(item.cognome || "").trim().toLowerCase()}|${item.data_nascita}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
 
       if (birthdayCandidates.length === 0) {
-        subEl.textContent = "Nessun compleanno oggi tra i clienti caricati";
+        subEl.textContent = "Nessun compleanno oggi tra i clienti registrati";
         listEl.innerHTML = `<p class="text-xs studio-faint leading-relaxed">Nessun cliente compie gli anni oggi.</p>`;
         return;
       }
 
       subEl.textContent = `${birthdayCandidates.length} client${birthdayCandidates.length === 1 ? 'e compie' : 'i compiono'} gli anni oggi — clicca per inviare gli auguri`;
       listEl.innerHTML = birthdayCandidates.map(item => `
-        <button type="button" onclick="openBirthdayModalById('${item.id}')" class="w-full text-left border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 studio-elevated hover:brightness-105 transition min-w-0">
+        <button type="button" onclick="openBirthdayModalById('${item.id || ""}')" class="w-full text-left border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 studio-elevated hover:brightness-105 transition min-w-0">
           <div class="min-w-0 flex-1">
             <span class="font-bold text-xs sm:text-sm studio-strong block truncate">🎉 ${item.nome} ${item.cognome}</span>
             <p class="text-[11px] studio-muted mt-0.5 truncate">Nato/a il ${formatBirthDateItalian(item.data_nascita)} • ${item.whatsapp || ''}</p>
@@ -3300,7 +3420,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.openBirthdayModalById = (id) => {
-      const found = birthdayCandidates.find(b => b.id === id) || findBookingById(id);
+      const found = birthdayCandidates.find(b => b.id && b.id === id) || findBookingById(id) || birthdayCandidates[0];
       if (!found) return;
       const msg = buildBirthdayMessage(found);
       const cleanPhone = (found.whatsapp || "").replace(/[^0-9]/g, '');
@@ -3349,14 +3469,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         await updateDoc(doc(db, "appuntamenti", targetId), {
           data_ora: newDateVal
         });
+        loadedDayWindowKey = "";
         upsertBookingInMemory({ id: targetId, data_ora: newDateVal });
         closeRescheduleModal();
-        if (hasLoadedAdminOnce) {
-          await loadAdminBookings();
+        if (!document.getElementById('admin-view').classList.contains('hidden')) {
+          applyAdminFilters();
         }
         if (!document.getElementById('home-view').classList.contains('hidden')) {
-          await loadHomeTodayBookings();
-          await loadHomeTomorrowBookings();
+          await loadHomeDayWindowBookings(true);
         }
         if (!document.getElementById('calendar-view').classList.contains('hidden')) {
           await loadCalendarMonth(true);
@@ -3541,129 +3661,141 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.loadHomeTomorrowBookings = async () => {
+    function renderTodayListUI() {
+      const summaryEl = document.getElementById('home-today-summary');
+      const listEl = document.getElementById('home-today-list');
+      if (!summaryEl || !listEl) return;
+
+      const totalDeposits = todayBookings.reduce((sum, b) => sum + (parseOptionalAmount(b.acconto) || 0), 0);
+      summaryEl.textContent = todayBookings.length === 0
+        ? "Nessun appuntamento registrato per oggi"
+        : `${todayBookings.length} appuntament${todayBookings.length === 1 ? 'o' : 'i'} • Acconti oggi: € ${totalDeposits.toFixed(2)}`;
+
+      if (todayBookings.length === 0) {
+        listEl.innerHTML = `<p class="text-xs studio-faint text-center py-4 leading-relaxed">Nessun cliente in programma oggi. Usa "+ Nuovo Appuntamento & Consenso" per inserirne uno.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = todayBookings.map(item => {
+        const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        const isRemotePending = !isBookingCompleted(item);
+        return `
+          <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${renderStatusDotHtml(item.data_ora)}
+                <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
+                <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
+                ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Da completare</span>' : ''}
+              </div>
+              <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • ${formatBookingAmountsSummary(item)}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
+              ${item.signature ? `<button onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
+              <button onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTomorrowListUI() {
       const summaryEl = document.getElementById('home-tomorrow-summary');
       const listEl = document.getElementById('home-tomorrow-list');
       if (!summaryEl || !listEl) return;
 
-      summaryEl.textContent = "Aggiornamento agenda di domani...";
+      const totalDeposits = tomorrowBookings.reduce((sum, b) => sum + (parseOptionalAmount(b.acconto) || 0), 0);
+      summaryEl.textContent = tomorrowBookings.length === 0
+        ? "Nessun appuntamento registrato per domani"
+        : `${tomorrowBookings.length} appuntament${tomorrowBookings.length === 1 ? 'o' : 'i'} domani • Acconti: € ${totalDeposits.toFixed(2)}`;
 
-      try {
-        const { start, end } = getPeriodBounds('tomorrow');
-        const q = query(
-          collection(db, "appuntamenti"),
-          where("data_ora", ">=", start),
-          where("data_ora", "<=", end),
-          orderBy("data_ora", "asc")
-        );
-        const snapshot = await getDocs(q);
-        tomorrowBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        rebuildClientDirectory(tomorrowBookings);
-
-        const totalDeposits = tomorrowBookings.reduce((sum, b) => sum + (parseOptionalAmount(b.acconto) || 0), 0);
-        summaryEl.textContent = tomorrowBookings.length === 0
-          ? "Nessun appuntamento registrato per domani"
-          : `${tomorrowBookings.length} appuntament${tomorrowBookings.length === 1 ? 'o' : 'i'} domani • Acconti: € ${totalDeposits.toFixed(2)}`;
-
-        if (tomorrowBookings.length === 0) {
-          listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3 leading-relaxed">Nessun cliente in programma domani.</p>`;
-          return;
-        }
-
-        listEl.innerHTML = tomorrowBookings.map(item => {
-          const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-          const isRemotePending = !isBookingCompleted(item);
-          return `
-            <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                  ${renderStatusDotHtml(item.data_ora)}
-                  <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
-                  <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
-                  ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
-                </div>
-                <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • ${formatBookingAmountsSummary(item)}</p>
-              </div>
-              <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
-                Ricorda
-              </button>
-            </div>
-          `;
-        }).join('');
-      } catch (err) {
-        summaryEl.textContent = "Impossibile caricare l'agenda di domani";
-        listEl.innerHTML = `<p class="text-xs text-red-500">${err.message}</p>`;
+      if (tomorrowBookings.length === 0) {
+        listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3 leading-relaxed">Nessun cliente in programma domani.</p>`;
+        return;
       }
-    };
 
-    window.loadHomeTodayBookings = async () => {
-      const summaryEl = document.getElementById('home-today-summary');
-      const listEl = document.getElementById('home-today-list');
-      const dateBadge = document.getElementById('home-today-date');
+      listEl.innerHTML = tomorrowBookings.map(item => {
+        const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        const isRemotePending = !isBookingCompleted(item);
+        return `
+          <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                ${renderStatusDotHtml(item.data_ora)}
+                <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
+                <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
+                ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
+              </div>
+              <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • ${formatBookingAmountsSummary(item)}</p>
+            </div>
+            <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
+              Ricorda
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
 
+    window.loadHomeDayWindowBookings = async (forceRefresh = false) => {
       const now = new Date();
+      const todayStr = toLocalDateStr(now);
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const tomorrowStr = toLocalDateStr(tomorrow);
+      const windowKey = `${todayStr}_${tomorrowStr}`;
+
+      const dateBadge = document.getElementById('home-today-date');
       if (dateBadge) {
         dateBadge.textContent = now.toLocaleDateString('it-IT', {
           weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
         });
       }
 
-      if (!summaryEl || !listEl) return;
-      summaryEl.textContent = "Aggiornamento agenda di oggi...";
+      if (!forceRefresh && loadedDayWindowKey === windowKey) {
+        renderTodayListUI();
+        renderTomorrowListUI();
+        renderBirthdayWidget(todayBookings);
+        return;
+      }
+
+      const todaySummaryEl = document.getElementById('home-today-summary');
+      const tomorrowSummaryEl = document.getElementById('home-tomorrow-summary');
+      if (todaySummaryEl) todaySummaryEl.textContent = "Aggiornamento agenda di oggi...";
+      if (tomorrowSummaryEl) tomorrowSummaryEl.textContent = "Aggiornamento agenda di domani...";
 
       try {
-        const { start, end } = getPeriodBounds('today');
         const q = query(
           collection(db, "appuntamenti"),
-          where("data_ora", ">=", start),
-          where("data_ora", "<=", end),
+          where("data_ora", ">=", `${todayStr}T00:00`),
+          where("data_ora", "<=", `${tomorrowStr}T23:59`),
           orderBy("data_ora", "asc")
         );
         const snapshot = await getDocs(q);
-        todayBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        rebuildClientDirectory(todayBookings);
-        renderBirthdayWidget(todayBookings.length ? todayBookings : loadedBookings);
+        const rows = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
 
-        const totalDeposits = todayBookings.reduce((sum, b) => sum + (parseOptionalAmount(b.acconto) || 0), 0);
-        summaryEl.textContent = todayBookings.length === 0
-          ? "Nessun appuntamento registrato per oggi"
-          : `${todayBookings.length} appuntament${todayBookings.length === 1 ? 'o' : 'i'} • Acconti oggi: € ${totalDeposits.toFixed(2)}`;
+        todayBookings = rows.filter(b => typeof b.data_ora === "string" && b.data_ora.startsWith(todayStr));
+        tomorrowBookings = rows.filter(b => typeof b.data_ora === "string" && b.data_ora.startsWith(tomorrowStr));
+        loadedDayWindowKey = windowKey;
 
-        if (todayBookings.length === 0) {
-          listEl.innerHTML = `<p class="text-xs studio-faint text-center py-4 leading-relaxed">Nessun cliente in programma oggi. Usa "+ Nuovo Appuntamento & Consenso" per inserirne uno.</p>`;
-          return;
-        }
-
-        listEl.innerHTML = todayBookings.map(item => {
-          const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-          const isRemotePending = !isBookingCompleted(item);
-          return `
-            <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  ${renderStatusDotHtml(item.data_ora)}
-                  <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
-                  <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
-                  ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Da completare</span>' : ''}
-                </div>
-                <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • ${formatBookingAmountsSummary(item)}</p>
-              </div>
-              <div class="flex flex-wrap gap-1.5 shrink-0">
-                ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
-                ${item.signature ? `<button onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-                <button onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
-              </div>
-            </div>
-          `;
-        }).join('');
+        persistClientsCache(rows);
+        rebuildClientDirectory(rows);
+        renderTodayListUI();
+        renderTomorrowListUI();
+        renderBirthdayWidget(todayBookings);
       } catch (err) {
-        summaryEl.textContent = "Impossibile caricare l'agenda di oggi";
-        listEl.innerHTML = `<p class="text-xs text-red-500">${err.message}</p>`;
+        if (todaySummaryEl) todaySummaryEl.textContent = "Impossibile caricare l'agenda di oggi";
+        if (tomorrowSummaryEl) tomorrowSummaryEl.textContent = "Impossibile caricare l'agenda di domani";
+        const todayListEl = document.getElementById('home-today-list');
+        if (todayListEl) todayListEl.innerHTML = `<p class="text-xs text-red-500">${err.message}</p>`;
       }
     };
 
+    window.loadHomeTodayBookings = () => loadHomeDayWindowBookings(false);
+    window.loadHomeTomorrowBookings = () => loadHomeDayWindowBookings(false);
+
     (async () => {
       await loadStudioSettings();
+      rebuildClientDirectory([]);
       updateBackupStatusUI();
 
       if (ticketIdParam) {
@@ -3746,15 +3878,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (viewId === 'home-view') {
         applyHomeSlotOrderToDOM(studioSettings.ordineSlotHome);
         updateBackupStatusUI();
-        loadHomeTodayBookings();
-        loadHomeTomorrowBookings();
+        renderBirthdayWidget(todayBookings);
+        loadHomeDayWindowBookings(false);
       }
       if (viewId === 'calendar-view') {
-        loadCalendarMonth();
+        loadCalendarMonth(false);
       }
       if (viewId === 'admin-view') {
         if (!hasLoadedAdminOnce || loadedBookings.length === 0) {
-          loadAdminBookings();
+          loadAdminBookings(true);
         } else {
           applyAdminFilters();
         }
@@ -3862,7 +3994,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const updatedRecord = { ...(editingBookingRecord || {}), ...bookingPayload, id: targetId };
           editingBookingId = null;
           editingBookingRecord = null;
-          loadedCalendarMonthKey = "";
+          loadedDayWindowKey = "";
           upsertBookingInMemory(updatedRecord);
           renderTicket(targetId, updatedRecord);
           showView('ticket-view');
@@ -3872,8 +4004,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             createdAt: serverTimestamp()
           });
           const createdRecord = { id: docRef.id, ...bookingPayload };
-          loadedCalendarMonthKey = "";
+          loadedDayWindowKey = "";
           loadedBookings = [createdRecord, ...loadedBookings];
+          if (createdRecord.data_ora && createdRecord.data_ora.length >= 7) {
+            const mKey = createdRecord.data_ora.slice(0, 7);
+            const cMonth = calendarMonthCache.get(mKey);
+            if (cMonth) {
+              cMonth.push(createdRecord);
+              cMonth.sort((a, b) => String(a.data_ora || "").localeCompare(String(b.data_ora || "")));
+            }
+          }
+          persistClientsCache([createdRecord]);
           rebuildClientDirectory([createdRecord]);
           document.getElementById('booking-form').reset();
           document.getElementById('whatsapp').value = "+39 ";
@@ -4006,7 +4147,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       } else {
         customBox.classList.add('hidden');
       }
-      loadAdminBookings();
+      loadAdminBookings(true);
     };
 
     window.resetAdminFilters = () => {
@@ -4015,14 +4156,23 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('filter-artist').value = 'ALL';
       document.getElementById('admin-search').value = '';
       document.getElementById('custom-date-range').classList.add('hidden');
-      loadAdminBookings();
+      loadAdminBookings(false);
     };
 
-    window.loadAdminBookings = async () => {
+    window.loadAdminBookings = async (forceQuery = true) => {
+      const period = document.getElementById('filter-period')?.value || 'recent50';
+      const periodKey = period === 'custom'
+        ? `custom_${document.getElementById('filter-date-from')?.value || ''}_${document.getElementById('filter-date-to')?.value || ''}`
+        : period;
+
+      if (!forceQuery && hasLoadedAdminOnce && loadedAdminPeriodKey === periodKey) {
+        applyAdminFilters();
+        return;
+      }
+
       const listEl = document.getElementById('admin-list');
       listEl.innerHTML = "<p class='text-xs studio-muted'>Caricamento...</p>";
 
-      const period = document.getElementById('filter-period')?.value || 'recent50';
       const constraints = [];
 
       try {
@@ -4042,7 +4192,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const snapshot = await getDocs(q);
         loadedBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         hasLoadedAdminOnce = true;
+        loadedAdminPeriodKey = periodKey;
         loadedBookings.sort((a, b) => String(b.data_ora || "").localeCompare(String(a.data_ora || "")));
+        persistClientsCache(loadedBookings);
         rebuildClientDirectory(loadedBookings);
 
         if (todayBookings.length === 0) {
@@ -4139,11 +4291,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function findBookingById(id) {
-      return loadedBookings.find(b => b.id === id)
+      if (!id) return null;
+      const fromLists = loadedBookings.find(b => b.id === id)
         || todayBookings.find(b => b.id === id)
         || tomorrowBookings.find(b => b.id === id)
         || calendarMonthBookings.find(b => b.id === id)
         || birthdayCandidates.find(b => b.id === id);
+      if (fromLists) return fromLists;
+
+      for (const profile of clientDirectory) {
+        const hit = (profile.sessions || []).find(s => s.id === id);
+        if (hit) return hit;
+      }
+      return null;
     }
 
     function buildCareWhatsAppUrl(booking) {
@@ -4158,10 +4318,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.viewConsensoById = async (id) => {
       let found = findBookingById(id);
-      if (!found) {
+      if (!found || !found.signature) {
         try {
           const snap = await getDoc(doc(db, "appuntamenti", id));
-          if (snap.exists()) found = { id: snap.id, ...snap.data() };
+          if (snap.exists()) {
+            found = { id: snap.id, ...snap.data() };
+            upsertBookingInMemory(found);
+          }
         } catch (_) {}
       }
       if (found && found.signature) {
@@ -4227,7 +4390,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!found) {
         try {
           const snap = await getDoc(doc(db, "appuntamenti", id));
-          if (snap.exists()) found = { id: snap.id, ...snap.data() };
+          if (snap.exists()) {
+            found = { id: snap.id, ...snap.data() };
+            upsertBookingInMemory(found);
+          }
         } catch (_) {}
       }
       if (found) {
@@ -4243,16 +4409,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       if (confirm("Eliminare appuntamento e consenso?")) {
         await deleteDoc(doc(db, "appuntamenti", id));
-        loadedBookings = loadedBookings.filter(b => b.id !== id);
-        todayBookings = todayBookings.filter(b => b.id !== id);
-        tomorrowBookings = tomorrowBookings.filter(b => b.id !== id);
-        calendarMonthBookings = calendarMonthBookings.filter(b => b.id !== id);
-        loadedCalendarMonthKey = "";
+        loadedDayWindowKey = "";
+        removeBookingFromCaches(id);
         applyAdminFilters();
-        loadHomeTodayBookings();
-        loadHomeTomorrowBookings();
+        renderTodayListUI();
+        renderTomorrowListUI();
         if (!document.getElementById('calendar-view').classList.contains('hidden')) {
-          loadCalendarMonth(true);
+          renderCalendarGrid();
         }
       }
     };
