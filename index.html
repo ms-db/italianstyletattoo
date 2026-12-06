@@ -269,58 +269,18 @@
       </div>
     </section>
 
-    <!-- 1B. HOME DI FACCIATA (IDENTITÀ A SINISTRA + ANTEPRIMA CALENDARIO A DESTRA) -->
+    <!-- 1B. HOME DI FACCIATA -->
     <section id="home-view" class="hidden space-y-4 sm:space-y-5">
-      <div class="border rounded-3xl p-4 sm:p-6 shadow-xl studio-card">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-          <!-- SINISTRA: LOGO, DATA, TITOLO E SOTTOTITOLO -->
-          <div class="md:col-span-6 flex flex-col sm:flex-row md:flex-col items-center sm:items-start gap-3.5 text-center sm:text-left min-w-0">
-            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border studio-elevated flex items-center justify-center p-2 shrink-0">
-              <img id="home-logo" src="" alt="Logo Studio" class="hidden max-h-full max-w-full object-contain">
-              <span id="home-logo-placeholder" class="text-xl font-black studio-accent-text">SD</span>
-            </div>
-            <div class="space-y-1.5 min-w-0 w-full">
-              <span id="home-today-date" class="inline-block max-w-full px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider studio-accent-badge truncate">
-                --
-              </span>
-              <h1 id="home-studio-name" class="text-xl sm:text-3xl font-extrabold studio-strong leading-tight">Studio Desk</h1>
-              <p id="home-studio-subtitle" class="text-xs sm:text-sm studio-muted leading-relaxed">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
-            </div>
-          </div>
-
-          <!-- DESTRA: ANTEPRIMA CALENDARIO MENSILE -->
-          <div class="md:col-span-6 border rounded-2xl p-3 sm:p-4 studio-elevated space-y-2.5 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1 min-w-0">
-                <button type="button" onclick="shiftHomePreviewMonth(-1)" title="Mese precedente" class="w-7 h-7 rounded-lg text-xs font-bold studio-chip border studio-divider flex items-center justify-center shrink-0">‹</button>
-                <span id="home-cal-month-label" class="text-xs font-extrabold studio-strong capitalize px-1 truncate">--</span>
-                <button type="button" onclick="shiftHomePreviewMonth(1)" title="Mese successivo" class="w-7 h-7 rounded-lg text-xs font-bold studio-chip border studio-divider flex items-center justify-center shrink-0">›</button>
-              </div>
-              <button type="button" onclick="showView('calendar-view')" class="text-[11px] font-bold studio-accent-text hover:underline whitespace-nowrap shrink-0">
-                Calendario →
-              </button>
-            </div>
-
-            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold studio-faint">
-              <div>L</div>
-              <div>M</div>
-              <div>M</div>
-              <div>G</div>
-              <div>V</div>
-              <div>S</div>
-              <div>D</div>
-            </div>
-
-            <div id="home-cal-mini-grid" class="grid grid-cols-7 gap-1"></div>
-
-            <div class="flex items-center justify-between gap-2 pt-2 border-t studio-divider text-[11px]">
-              <span id="home-cal-selected-info" class="studio-muted truncate min-w-0">Seleziona un giorno</span>
-              <button type="button" onclick="openNewBookingForm({ defaultDateOra: `${homePreviewSelectedDate || toLocalDateStr(new Date())}T10:00` })" class="px-2.5 py-1 rounded-lg text-[10px] font-bold studio-accent-btn shrink-0 whitespace-nowrap">
-                + Prenota
-              </button>
-            </div>
-          </div>
+      <div class="border rounded-3xl p-4 sm:p-6 text-center shadow-xl studio-card">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-3 rounded-2xl border studio-elevated flex items-center justify-center p-2">
+          <img id="home-logo" src="" alt="Logo Studio" class="hidden max-h-full max-w-full object-contain">
+          <span id="home-logo-placeholder" class="text-xl font-black studio-accent-text">SD</span>
         </div>
+        <span id="home-today-date" class="inline-block max-w-full px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider mb-2 studio-accent-badge truncate">
+          --
+        </span>
+        <h1 id="home-studio-name" class="text-xl sm:text-3xl font-extrabold studio-strong">Studio Desk</h1>
+        <p id="home-studio-subtitle" class="text-xs sm:text-sm studio-muted mt-1 leading-relaxed">Accoglienza clienti, consenso digitale e promemoria appuntamenti</p>
       </div>
 
       <div class="space-y-3">
@@ -1192,7 +1152,6 @@
     let todayBookings = [];
     let tomorrowBookings = [];
     let calendarMonthBookings = [];
-    let homePreviewBookings = [];
     let birthdayCandidates = [];
     let clientDirectory = [];
     let currentModalBooking = null;
@@ -1209,10 +1168,6 @@
     let calYear = nowInit.getFullYear();
     let calMonth = nowInit.getMonth();
     let calSelectedDateStr = toLocalDateStr(nowInit);
-
-    let homePreviewYear = nowInit.getFullYear();
-    let homePreviewMonth = nowInit.getMonth();
-    window.homePreviewSelectedDate = toLocalDateStr(nowInit);
 
     const urlParams = new URLSearchParams(window.location.search);
     const ticketIdParam = urlParams.get('ticket');
@@ -2076,7 +2031,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function rebuildClientDirectory(bookingsList) {
       const map = new Map();
-      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...homePreviewBookings, ...todayBookings, ...tomorrowBookings];
+      const allKnown = [...(bookingsList || []), ...loadedBookings, ...calendarMonthBookings, ...todayBookings, ...tomorrowBookings];
       const uniqueById = new Map();
       allKnown.forEach(item => {
         if (!item) return;
@@ -2250,100 +2205,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         end: `${toLocalDateStr(last)}T23:59`
       };
     }
-
-    window.loadHomeCalendarPreview = async () => {
-      const labelEl = document.getElementById("home-cal-month-label");
-      const monthDate = new Date(homePreviewYear, homePreviewMonth, 1);
-      if (labelEl) {
-        labelEl.textContent = monthDate.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
-      }
-
-      try {
-        const { start, end } = getMonthBounds(homePreviewYear, homePreviewMonth);
-        const q = query(
-          collection(db, "appuntamenti"),
-          where("data_ora", ">=", start),
-          where("data_ora", "<=", end),
-          orderBy("data_ora", "asc")
-        );
-        const snap = await getDocs(q);
-        homePreviewBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        rebuildClientDirectory(homePreviewBookings);
-      } catch (err) {
-        console.warn("Errore anteprima calendario home:", err.message);
-        homePreviewBookings = [];
-      }
-
-      renderHomeCalendarMiniGrid();
-    };
-
-    window.shiftHomePreviewMonth = (delta) => {
-      const next = new Date(homePreviewYear, homePreviewMonth + delta, 1);
-      homePreviewYear = next.getFullYear();
-      homePreviewMonth = next.getMonth();
-      window.homePreviewSelectedDate = `${homePreviewYear}-${pad2(homePreviewMonth + 1)}-01`;
-      loadHomeCalendarPreview();
-    };
-
-    function renderHomeCalendarMiniGrid() {
-      const gridEl = document.getElementById("home-cal-mini-grid");
-      const infoEl = document.getElementById("home-cal-selected-info");
-      if (!gridEl) return;
-
-      const byDay = new Map();
-      homePreviewBookings.forEach(item => {
-        if (!item.data_ora || typeof item.data_ora !== "string") return;
-        const dayKey = item.data_ora.slice(0, 10);
-        if (!byDay.has(dayKey)) byDay.set(dayKey, []);
-        byDay.get(dayKey).push(item);
-      });
-
-      const firstDayObj = new Date(homePreviewYear, homePreviewMonth, 1);
-      const daysInMonth = new Date(homePreviewYear, homePreviewMonth + 1, 0).getDate();
-      const leadingBlanks = (firstDayObj.getDay() + 6) % 7;
-      const todayStr = toLocalDateStr(new Date());
-
-      let html = "";
-      for (let i = 0; i < leadingBlanks; i++) {
-        html += `<div class="h-8 rounded-lg opacity-20"></div>`;
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${homePreviewYear}-${pad2(homePreviewMonth + 1)}-${pad2(day)}`;
-        const count = (byDay.get(dateStr) || []).length;
-        const isSelected = dateStr === window.homePreviewSelectedDate;
-        const isToday = dateStr === todayStr;
-
-        const baseCls = count > 0
-          ? "cal-day-busy border font-bold"
-          : "studio-elevated border font-medium";
-        const selCls = isSelected ? "cal-day-selected" : "";
-        const todayCls = isToday ? "ring-1 ring-amber-400" : "";
-
-        html += `
-          <button type="button" onclick="selectHomePreviewDay('${dateStr}')" class="h-8 rounded-lg text-[11px] flex flex-col items-center justify-center leading-none transition hover:brightness-110 ${baseCls} ${selCls} ${todayCls}">
-            <span class="${isToday ? 'studio-accent-text font-extrabold' : 'studio-strong'}">${day}</span>
-            ${count > 0 ? `<span class="w-1 h-1 rounded-full mt-0.5 studio-accent-btn"></span>` : ''}
-          </button>
-        `;
-      }
-
-      gridEl.innerHTML = html;
-
-      if (infoEl) {
-        const sel = window.homePreviewSelectedDate || todayStr;
-        const selCount = (byDay.get(sel) || []).length;
-        const dt = new Date(`${sel}T12:00:00`);
-        const dayLabel = dt.toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
-        infoEl.textContent = `${dayLabel}: ${selCount === 0 ? "libero" : `${selCount} appuntament${selCount === 1 ? "o" : "i"}`}`;
-      }
-    }
-
-    window.selectHomePreviewDay = (dateStr) => {
-      window.homePreviewSelectedDate = dateStr;
-      calSelectedDateStr = dateStr;
-      renderHomeCalendarMiniGrid();
-    };
 
     window.loadCalendarMonth = async () => {
       const labelEl = document.getElementById("cal-month-label");
@@ -2972,7 +2833,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         closeRescheduleModal();
         await loadAdminBookings();
         if (!document.getElementById('home-view').classList.contains('hidden')) {
-          await loadHomeCalendarPreview();
           await loadHomeTodayBookings();
           await loadHomeTomorrowBookings();
         }
@@ -3241,7 +3101,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById(viewId).classList.remove('hidden');
       if (viewId === 'home-view') {
         updateBackupStatusUI();
-        loadHomeCalendarPreview();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
       }
@@ -3594,7 +3453,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         || todayBookings.find(b => b.id === id)
         || tomorrowBookings.find(b => b.id === id)
         || calendarMonthBookings.find(b => b.id === id)
-        || homePreviewBookings.find(b => b.id === id)
         || birthdayCandidates.find(b => b.id === id);
     }
 
@@ -3683,16 +3541,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (confirm("Eliminare appuntamento e consenso?")) {
         await deleteDoc(doc(db, "appuntamenti", id));
         loadAdminBookings();
-        loadHomeCalendarPreview();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
-        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
-          loadCalendarMonth();
-        }
-      }
-    };
-
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  </script>
-</body>
-</html>
+        if (!
