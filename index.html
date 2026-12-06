@@ -618,77 +618,77 @@
       </form>
     </section>
 
-    <!-- 3. BIGLIETTO & QR -->
-    <section id="ticket-view" class="hidden max-w-xl mx-auto">
-      <div class="border rounded-3xl overflow-hidden shadow-2xl studio-card">
-        <div class="p-5 sm:p-6 text-center border-b border-dashed studio-elevated relative">
-          <button type="button" id="ticket-close-x-btn" onclick="goBackFromTicket()" title="Chiudi" aria-label="Chiudi" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl text-xs font-bold studio-chip border studio-divider flex items-center justify-center transition">
-            ✕
-          </button>
-          <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-24 sm:h-28 max-w-[220px] mx-auto mb-3 object-contain">
-          <span id="t-badge" class="inline-block px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider studio-accent-badge">
+    <!-- 3. BIGLIETTO & QR (COMPATTO COME IL MODULO CONSENSO) -->
+    <section id="ticket-view" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
+        <div class="flex justify-between items-center gap-2 border-b pb-2.5 studio-divider">
+          <span id="t-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider studio-accent-badge">
             Memorandum & Consenso Firmato
           </span>
-          <h2 id="t-cliente" class="text-xl sm:text-2xl font-extrabold mt-2 studio-strong">Nome Cognome</h2>
+          <button type="button" id="ticket-close-x-btn" onclick="goBackFromTicket()" class="text-xs px-2.5 py-1 rounded-lg studio-chip shrink-0">
+            ✕ Chiudi
+          </button>
         </div>
 
-        <div class="p-5 sm:p-6 space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-4 rounded-2xl border studio-soft">
-            <div>
-              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Data e Ora</p>
-              <p id="t-data" class="font-bold text-sm mt-0.5">--</p>
-            </div>
-            <div>
-              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Tatuatore</p>
-              <p id="t-tatuatore" class="font-bold text-sm studio-accent-text mt-0.5">--</p>
-            </div>
-            <div>
-              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Caparra / Acconto</p>
-              <p id="t-acconto" class="font-bold text-base text-emerald-500 mt-0.5">€ 0.00</p>
-            </div>
-            <div>
-              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Prezzo Finale & Residuo</p>
-              <p id="t-prezzo-residuo" class="font-bold text-xs studio-strong mt-1">--</p>
-            </div>
+        <div class="text-center pt-0.5">
+          <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-14 max-w-[140px] mx-auto mb-1.5 object-contain">
+          <h2 id="t-cliente" class="text-lg sm:text-xl font-extrabold studio-strong">Nome Cognome</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 p-3 rounded-2xl border text-xs studio-soft">
+          <div>
+            <p class="text-[10px] uppercase tracking-wider studio-faint">Data e Ora</p>
+            <p id="t-data" class="font-bold text-xs mt-0.5">--</p>
           </div>
-
-          <div class="px-4 py-2.5 rounded-xl border flex items-center justify-between gap-2 studio-elevated">
-            <span class="text-[11px] uppercase tracking-wider studio-faint">Stato Consenso</span>
-            <p id="t-consenso-status" class="font-bold text-xs text-emerald-500">✓ Firmato digitalmente</p>
+          <div>
+            <p class="text-[10px] uppercase tracking-wider studio-faint">Tatuatore</p>
+            <p id="t-tatuatore" class="font-bold text-xs studio-accent-text mt-0.5">--</p>
           </div>
-
-          <div id="ticket-complete-box" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-2xl p-4 space-y-2 text-center">
-            <p class="text-xs font-bold studio-strong">Appuntamento da completare il giorno della seduta</p>
-            <p class="text-[11px] studio-muted">Aggiungi dati anagrafici, documento e firma digitale direttamente su questo biglietto.</p>
-            <button type="button" id="t-complete-btn" class="w-full py-3 px-4 rounded-xl text-xs font-bold studio-accent-btn transition">
-              Completa Dati, Documento & Firma
-            </button>
+          <div>
+            <p class="text-[10px] uppercase tracking-wider studio-faint">Caparra / Acconto</p>
+            <p id="t-acconto" class="font-bold text-xs text-emerald-500 mt-0.5">€ 0.00</p>
           </div>
-
-          <div id="ticket-signature-box" class="border p-3 rounded-xl text-center hidden studio-elevated">
-            <p id="t-sig-title" class="text-[10px] studio-faint uppercase tracking-wider mb-1">Firma acquisita</p>
-            <img id="t-sig-img" src="" alt="Firma" class="max-h-20 mx-auto bg-white rounded p-1 object-contain">
-          </div>
-
-          <div class="pt-2 flex flex-col items-center text-center">
-            <p class="text-xs studio-muted mb-3">Inquadra il QR Code per aprire o completare il promemoria</p>
-            <div id="qrcode" class="bg-white p-3.5 rounded-2xl shadow-inner border studio-divider"></div>
-
-            <div class="w-full mt-4 flex items-center gap-2 border rounded-xl p-2 studio-elevated">
-              <input type="text" id="t-link" readonly class="bg-transparent text-xs studio-muted w-full min-w-0 px-2 focus:outline-none">
-              <button onclick="copyTicketLink()" class="px-3 py-1.5 text-xs font-medium rounded-lg shrink-0 studio-chip">Copia</button>
-            </div>
-
-            <a id="wa-share-btn" href="#" target="_blank" class="mt-3 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs sm:text-sm transition text-center">
-              <span>Invia promemoria su WhatsApp</span>
-            </a>
+          <div>
+            <p class="text-[10px] uppercase tracking-wider studio-faint">Prezzo & Residuo</p>
+            <p id="t-prezzo-residuo" class="font-bold text-[11px] studio-strong mt-0.5">--</p>
           </div>
         </div>
-      </div>
 
-      <div id="staff-back-btn" class="hidden mt-4 flex justify-center gap-4">
-        <button type="button" onclick="goBackFromTicket()" class="text-xs studio-muted hover:underline">← Torna indietro</button>
-        <button type="button" onclick="openNewBookingForm()" class="text-xs studio-accent-text hover:underline">+ Nuovo cliente</button>
+        <div class="px-3 py-2 rounded-xl border flex items-center justify-between gap-2 studio-elevated">
+          <span class="text-[10px] uppercase tracking-wider studio-faint">Stato Consenso</span>
+          <p id="t-consenso-status" class="font-bold text-xs text-emerald-500">✓ Firmato digitalmente</p>
+        </div>
+
+        <div id="ticket-complete-box" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-xl p-3 space-y-1.5 text-center">
+          <p class="text-xs font-bold studio-strong">Appuntamento da completare in studio</p>
+          <button type="button" id="t-complete-btn" class="w-full py-2 px-3 rounded-xl text-xs font-bold studio-accent-btn transition">
+            Completa Dati, Documento & Firma
+          </button>
+        </div>
+
+        <div id="ticket-signature-box" class="border p-2 rounded-xl text-center hidden studio-elevated">
+          <p id="t-sig-title" class="text-[10px] studio-faint uppercase tracking-wider mb-1">Firma acquisita</p>
+          <img id="t-sig-img" src="" alt="Firma" class="max-h-14 mx-auto bg-white rounded p-1 object-contain">
+        </div>
+
+        <div class="flex flex-col items-center text-center pt-0.5">
+          <p class="text-[11px] studio-muted mb-2">Inquadra il QR Code per aprire o completare il promemoria</p>
+          <div id="qrcode" class="bg-white p-2.5 rounded-xl shadow-inner border studio-divider"></div>
+
+          <div class="w-full mt-2.5 flex items-center gap-1.5 border rounded-xl p-1.5 studio-elevated">
+            <input type="text" id="t-link" readonly class="bg-transparent text-[11px] studio-muted w-full min-w-0 px-1.5 focus:outline-none">
+            <button type="button" onclick="copyTicketLink()" class="px-2.5 py-1 text-[11px] font-medium rounded-lg shrink-0 studio-chip">Copia</button>
+          </div>
+
+          <a id="wa-share-btn" href="#" target="_blank" class="mt-2.5 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition text-center">
+            <span>Invia promemoria su WhatsApp</span>
+          </a>
+        </div>
+
+        <div id="staff-back-btn" class="hidden pt-1 flex justify-center gap-4 border-t studio-divider">
+          <button type="button" onclick="goBackFromTicket()" class="text-[11px] studio-muted hover:underline">← Chiudi</button>
+          <button type="button" onclick="openNewBookingForm()" class="text-[11px] studio-accent-text hover:underline">+ Nuovo cliente</button>
+        </div>
       </div>
     </section>
 
@@ -3726,9 +3726,23 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       currentVisibleViewId = viewId;
 
       ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'settings-view', 'info-view'].forEach(id => {
+        if (viewId === 'ticket-view' && id === previousViewId && auth.currentUser) return;
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
+
+      if (viewId === 'ticket-view') {
+        const ticketEl = document.getElementById('ticket-view');
+        const isPublicLink = Boolean(ticketIdParam) && !auth.currentUser;
+        document.getElementById('ticket-close-x-btn')?.classList.toggle('hidden', isPublicLink);
+        if (isPublicLink) {
+          ticketEl.classList.remove('fixed', 'inset-0', 'z-50', 'bg-black/75', 'backdrop-blur-sm');
+          ticketEl.classList.add('mx-auto', 'py-4');
+        } else {
+          ticketEl.classList.add('fixed', 'inset-0', 'z-50', 'bg-black/75', 'backdrop-blur-sm');
+          ticketEl.classList.remove('mx-auto', 'py-4');
+        }
+      }
       if (viewId === 'home-view') {
         applyHomeSlotOrderToDOM(studioSettings.ordineSlotHome);
         updateBackupStatusUI();
@@ -3959,7 +3973,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       const qrContainer = document.getElementById('qrcode');
       qrContainer.innerHTML = "";
-      new QRCode(qrContainer, { text: ticketUrl, width: 190, height: 190 });
+      new QRCode(qrContainer, { text: ticketUrl, width: 135, height: 135 });
 
       const cleanPhone = (data.whatsapp || "").replace(/[^0-9]/g, '');
       const template = studioSettings.messaggioWhatsApp || DEFAULT_SETTINGS.messaggioWhatsApp;
