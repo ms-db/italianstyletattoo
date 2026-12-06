@@ -228,6 +228,10 @@
             <span>Archivio & Filtri</span>
             <span class="studio-faint">☰</span>
           </button>
+          <button type="button" id="menu-incassi-btn" onclick="selectNavAction('incassi')" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between mt-1 studio-chip">
+            <span>Conteggio Incassi</span>
+            <span class="studio-faint">💶</span>
+          </button>
           <button type="button" onclick="selectNavAction('settings')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between mt-1 studio-chip">
             <span>Impostazioni Studio</span>
             <span class="studio-faint">⚙</span>
@@ -313,60 +317,63 @@
         </div>
       </div>
 
-      <!-- OGGI È IL COMPLEANNO DI... -->
-      <div id="home-birthday-card" class="border border-amber-500/40 rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
-        <div class="flex items-start justify-between gap-2.5 border-b pb-2.5 studio-divider">
-          <div class="min-w-0 flex-1">
-            <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Oggi è il compleanno di…</h2>
-            <p id="home-birthday-subtitle" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Controllo automatico sui clienti registrati</p>
+      <!-- CONTENITORE DINAMICO SLOT RIORDINABILI DELLA HOME -->
+      <div id="home-dynamic-slots" class="space-y-4 sm:space-y-5">
+        <!-- OGGI È IL COMPLEANNO DI... -->
+        <div id="home-slot-compleanni" data-slot-id="compleanni" class="border border-amber-500/40 rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
+          <div class="flex items-start justify-between gap-2.5 border-b pb-2.5 studio-divider">
+            <div class="min-w-0 flex-1">
+              <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Oggi è il compleanno di…</h2>
+              <p id="home-birthday-subtitle" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Controllo automatico sui clienti registrati</p>
+            </div>
+            <span class="text-lg shrink-0">🎂</span>
           </div>
-          <span class="text-lg shrink-0">🎂</span>
+          <div id="home-birthday-list" class="space-y-2">
+            <p class="text-xs studio-faint leading-relaxed">Nessun compleanno oggi tra gli appuntamenti caricati.</p>
+          </div>
         </div>
-        <div id="home-birthday-list" class="space-y-2">
-          <p class="text-xs studio-faint leading-relaxed">Nessun compleanno oggi tra gli appuntamenti caricati.</p>
-        </div>
-      </div>
 
-      <!-- OGGI IN STUDIO -->
-      <div class="border rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
-        <div class="flex items-start justify-between gap-2.5 border-b pb-3 studio-divider">
-          <div class="min-w-0 flex-1">
-            <h2 class="text-xs sm:text-sm font-bold studio-strong uppercase tracking-wider leading-snug">Oggi in Studio</h2>
-            <p id="home-today-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di oggi...</p>
+        <!-- OGGI IN STUDIO -->
+        <div id="home-slot-oggi" data-slot-id="oggi" class="border rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
+          <div class="flex items-start justify-between gap-2.5 border-b pb-3 studio-divider">
+            <div class="min-w-0 flex-1">
+              <h2 class="text-xs sm:text-sm font-bold studio-strong uppercase tracking-wider leading-snug">Oggi in Studio</h2>
+              <p id="home-today-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di oggi...</p>
+            </div>
+            <button type="button" onclick="loadHomeTodayBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
           </div>
-          <button type="button" onclick="loadHomeTodayBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
+          <div id="home-today-list" class="space-y-2.5"></div>
         </div>
-        <div id="home-today-list" class="space-y-2.5"></div>
-      </div>
 
-      <!-- APPUNTAMENTI DI DOMANI & RICORDA -->
-      <div id="home-tomorrow-card" class="border rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
-        <div class="flex items-start justify-between gap-2.5 border-b pb-3 studio-divider">
-          <div class="min-w-0 flex-1">
-            <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Appuntamenti di Domani</h2>
-            <p id="home-tomorrow-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di domani...</p>
+        <!-- APPUNTAMENTI DI DOMANI & RICORDA -->
+        <div id="home-slot-domani" data-slot-id="domani" class="border rounded-2xl p-4 sm:p-5 space-y-3 studio-card">
+          <div class="flex items-start justify-between gap-2.5 border-b pb-3 studio-divider">
+            <div class="min-w-0 flex-1">
+              <h2 class="text-xs sm:text-sm font-bold studio-accent-text uppercase tracking-wider leading-snug">Appuntamenti di Domani</h2>
+              <p id="home-tomorrow-summary" class="text-[11px] sm:text-xs studio-muted mt-0.5 leading-snug">Caricamento agenda di domani...</p>
+            </div>
+            <button type="button" onclick="loadHomeTomorrowBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
           </div>
-          <button type="button" onclick="loadHomeTomorrowBookings()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip shrink-0 whitespace-nowrap">Aggiorna</button>
+          <div id="home-tomorrow-list" class="space-y-2.5"></div>
         </div>
-        <div id="home-tomorrow-list" class="space-y-2.5"></div>
-      </div>
 
-      <!-- AVVISO IN FONDO ALLA HOME SE > 3 MESI SENZA BACKUP -->
-      <div id="home-backup-alert" class="hidden border border-amber-500/60 bg-amber-500/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
-        <div class="flex items-start gap-3 min-w-0">
-          <div class="w-8 h-8 rounded-xl bg-amber-500 text-black font-black text-base flex items-center justify-center shrink-0">
-            ⚠️
+        <!-- AVVISO IN FONDO ALLA HOME SE > 3 MESI SENZA BACKUP -->
+        <div id="home-slot-backup" data-slot-id="backup" class="hidden border border-amber-500/60 bg-amber-500/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-amber-500 text-black font-black text-base flex items-center justify-center shrink-0">
+              ⚠️
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold studio-strong leading-snug">Promemoria Backup & Consensi (oltre 3 mesi)</p>
+              <p id="home-backup-alert-text" class="text-[11px] studio-muted mt-0.5 leading-relaxed">
+                Sono trascorsi più di 3 mesi dall'ultimo salvataggio dell'archivio.
+              </p>
+            </div>
           </div>
-          <div class="min-w-0">
-            <p class="text-xs font-extrabold studio-strong leading-snug">Promemoria Backup & Consensi (oltre 3 mesi)</p>
-            <p id="home-backup-alert-text" class="text-[11px] studio-muted mt-0.5 leading-relaxed">
-              Sono trascorsi più di 3 mesi dall'ultimo salvataggio dell'archivio.
-            </p>
-          </div>
+          <button type="button" onclick="showView('info-view')" class="px-3 py-2 rounded-xl text-[11px] font-bold studio-accent-btn shrink-0 whitespace-nowrap self-end sm:self-center">
+            Esporta ora
+          </button>
         </div>
-        <button type="button" onclick="showView('info-view')" class="px-3 py-2 rounded-xl text-[11px] font-bold studio-accent-btn shrink-0 whitespace-nowrap self-end sm:self-center">
-          Esporta ora
-        </button>
       </div>
     </section>
 
@@ -455,7 +462,7 @@
           <select id="returning-client-select" onchange="applyReturningClientFromSelect(this.value)" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
             <option value="">-- Seleziona per precompilare dati e documento --</option>
           </select>
-          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, caparra, eventuale documento e nuova firma.</p>
+          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, importi, eventuale documento e nuova firma.</p>
         </div>
 
         <div id="remote-mode-box" class="border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 studio-soft">
@@ -490,9 +497,21 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs studio-muted mb-1">Acconto (€) *</label>
-            <input type="number" id="acconto" required min="0" step="5" placeholder="50" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            <label class="block text-xs studio-muted mb-1">Acconto (€) <span class="studio-faint">(opzionale)</span></label>
+            <input type="number" id="acconto" min="0" step="5" oninput="updateRemainingBalancePreview()" placeholder="Es. 50" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
+          <div>
+            <label class="block text-xs studio-muted mb-1">Prezzo Finale Tatuaggio (€) <span class="studio-faint">(opzionale)</span></label>
+            <input type="number" id="prezzo_finale" min="0" step="5" oninput="updateRemainingBalancePreview()" placeholder="Es. 250" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+          </div>
+        </div>
+
+        <div id="balance-preview-box" class="border rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs studio-elevated">
+          <span class="studio-muted font-medium">Differenza rimanente da saldare:</span>
+          <span id="balance-remaining-value" class="font-extrabold studio-accent-text">--</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label id="label-doc-tipo" class="block text-xs studio-muted mb-1">Tipo Documento *</label>
             <select id="doc_tipo" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
@@ -501,11 +520,10 @@
               <option value="Passaporto">Passaporto</option>
             </select>
           </div>
-        </div>
-
-        <div>
-          <label id="label-doc-numero" class="block text-xs studio-muted mb-1">N. Documento *</label>
-          <input type="text" id="doc_numero" required placeholder="AB12345CD" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none uppercase studio-input">
+          <div>
+            <label id="label-doc-numero" class="block text-xs studio-muted mb-1">N. Documento *</label>
+            <input type="text" id="doc_numero" required placeholder="AB12345CD" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none uppercase studio-input">
+          </div>
         </div>
 
         <div class="border rounded-xl p-3 flex items-center justify-between gap-3 studio-soft">
@@ -609,13 +627,18 @@
               <p id="t-tatuatore" class="font-bold text-sm studio-accent-text mt-0.5">--</p>
             </div>
             <div>
-              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Caparra</p>
-              <p id="t-acconto" class="font-bold text-base text-emerald-500 mt-0.5">€ 0</p>
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Caparra / Acconto</p>
+              <p id="t-acconto" class="font-bold text-base text-emerald-500 mt-0.5">€ 0.00</p>
             </div>
             <div>
-              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Consenso</p>
-              <p id="t-consenso-status" class="font-bold text-xs text-emerald-500 mt-1">✓ Firmato digitalmente</p>
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-wider studio-faint">Prezzo Finale & Residuo</p>
+              <p id="t-prezzo-residuo" class="font-bold text-xs studio-strong mt-1">--</p>
             </div>
+          </div>
+
+          <div class="px-4 py-2.5 rounded-xl border flex items-center justify-between gap-2 studio-elevated">
+            <span class="text-[11px] uppercase tracking-wider studio-faint">Stato Consenso</span>
+            <p id="t-consenso-status" class="font-bold text-xs text-emerald-500">✓ Firmato digitalmente</p>
           </div>
 
           <div id="ticket-complete-box" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-2xl p-4 space-y-2 text-center">
@@ -653,7 +676,7 @@
       </div>
     </section>
 
-    <!-- 4. ARCHIVIO ADMIN & IMPOSTAZIONI STUDIO -->
+    <!-- 4. ARCHIVIO ADMIN, INCASSI (SOLO ADMIN) & IMPOSTAZIONI STUDIO -->
     <section id="admin-view" class="hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border p-4 rounded-2xl studio-card">
         <div class="min-w-0">
@@ -663,6 +686,9 @@
         <div class="flex flex-wrap gap-2">
           <button type="button" id="tab-btn-bookings" onclick="switchAdminTab('bookings')" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
             Appuntamenti
+          </button>
+          <button type="button" id="tab-btn-incassi" onclick="switchAdminTab('incassi')" class="hidden px-3.5 py-2 rounded-xl text-xs font-medium studio-chip">
+            Incassi
           </button>
           <button type="button" id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-3.5 py-2 rounded-xl text-xs font-medium studio-chip">
             Impostazioni Studio
@@ -721,6 +747,74 @@
         <div id="admin-list" class="space-y-3"></div>
       </div>
 
+      <!-- TAB 1B: CONTEGGIO INCASSI (VISIBILE SOLO DA ADMIN) -->
+      <div id="admin-tab-incassi" class="hidden space-y-4">
+        <div class="border rounded-2xl p-4 sm:p-5 space-y-4 studio-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3 studio-divider">
+            <div>
+              <h3 class="text-base font-bold studio-accent-text">Conteggio Incassi</h3>
+              <p class="text-xs studio-muted mt-0.5">Riepilogo acconti, prezzi finali e residuo in base al periodo selezionato</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg studio-accent-badge self-start sm:self-center">Solo Admin</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="incassi-period" class="block text-[11px] studio-muted mb-1">Periodo di conteggio</label>
+              <select id="incassi-period" onchange="handleIncassiPeriodChange()" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
+                <option value="month" selected>Questo mese</option>
+                <option value="today">Oggi</option>
+                <option value="week">Questa settimana</option>
+                <option value="year">Anno in corso</option>
+                <option value="all">Tutto l'archivio</option>
+                <option value="custom">Intervallo date personalizzato</option>
+              </select>
+            </div>
+            <div>
+              <label for="incassi-artist" class="block text-[11px] studio-muted mb-1">Tatuatore</label>
+              <select id="incassi-artist" onchange="loadIncassiSummary()" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
+                <option value="ALL">Tutti i tatuatori</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="incassi-custom-range" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] studio-muted mb-1">Dal giorno</label>
+              <input type="date" id="incassi-date-from" onchange="loadIncassiSummary()" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
+            </div>
+            <div>
+              <label class="block text-[11px] studio-muted mb-1">Al giorno</label>
+              <input type="date" id="incassi-date-to" onchange="loadIncassiSummary()" class="w-full border rounded-xl px-3 py-1.5 text-xs focus:outline-none studio-input">
+            </div>
+          </div>
+
+          <p id="incassi-period-label" class="text-xs studio-muted font-medium">Caricamento incassi...</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="border rounded-2xl p-4 studio-elevated">
+              <p class="text-[11px] uppercase tracking-wider studio-faint">Totale Acconti</p>
+              <p id="incassi-tot-acconti" class="text-lg sm:text-xl font-extrabold text-emerald-500 mt-1">€ 0.00</p>
+              <p id="incassi-count-label" class="text-[11px] studio-muted mt-1">0 appuntamenti</p>
+            </div>
+
+            <div class="border rounded-2xl p-4 studio-elevated">
+              <p class="text-[11px] uppercase tracking-wider studio-faint">Totale Prezzi Finali</p>
+              <p id="incassi-tot-finali" class="text-lg sm:text-xl font-extrabold studio-strong mt-1">€ 0.00</p>
+              <p class="text-[11px] studio-muted mt-1">Sulle schede con prezzo indicato</p>
+            </div>
+
+            <div class="border rounded-2xl p-4 studio-elevated">
+              <p class="text-[11px] uppercase tracking-wider studio-faint">Differenza Rimanente</p>
+              <p id="incassi-tot-residuo" class="text-lg sm:text-xl font-extrabold studio-accent-text mt-1">€ 0.00</p>
+              <p class="text-[11px] studio-muted mt-1">Ancora da incassare</p>
+            </div>
+          </div>
+
+          <div id="incassi-breakdown-list" class="space-y-2 pt-1"></div>
+        </div>
+      </div>
+
       <!-- TAB 2: IMPOSTAZIONI STUDIO (3 SOTTOPAGINE SEPARATE) -->
       <div id="admin-tab-settings" class="hidden space-y-4">
         <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5 studio-card">
@@ -739,7 +833,7 @@
         <div id="settings-subtab-graphics" class="settings-subtab-panel is-active border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
           <div id="graphics-header-box" class="border-b pb-3 studio-divider">
             <h3 class="text-base font-bold studio-accent-text">Grafica & Homepage</h3>
-            <p class="text-xs studio-muted mt-0.5">Identità visiva, tema e colori dello studio</p>
+            <p class="text-xs studio-muted mt-0.5">Identità visiva, tema, colori e ordine degli slot della Home</p>
           </div>
 
           <div id="graphics-identity-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -773,6 +867,17 @@
               <button type="button" onclick="applyAccentColor('#a855f7', true)" class="px-3 py-1.5 rounded-lg text-xs bg-purple-500 text-white font-bold">Viola</button>
               <input type="color" id="set-accent-color" value="#f59e0b" onchange="applyAccentColor(this.value, false)" class="h-8 w-12 border rounded cursor-pointer studio-input">
             </div>
+          </div>
+
+          <div id="graphics-slots-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold studio-strong">Ordine Slot della Home</p>
+                <p class="text-[11px] studio-muted mt-0.5">Sposta su o giù i blocchi della pagina Home e premi Salva Impostazioni</p>
+              </div>
+              <button type="button" onclick="resetHomeSlotOrder()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-chip shrink-0">Reset ordine</button>
+            </div>
+            <div id="home-slots-order-list" class="space-y-2"></div>
           </div>
 
           <div id="graphics-logo-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
@@ -1092,6 +1197,7 @@
               <p><strong>Documento:</strong> <span id="m-gen-doc">--</span></p>
             </div>
             <p><strong>Data Appuntamento:</strong> <span id="m-data">--</span></p>
+            <p><strong>Importi:</strong> <span id="m-importi">--</span></p>
             <div id="m-consenso-testo" class="consent-box-white p-3 rounded-xl border text-[11px] leading-relaxed"></div>
           </div>
 
@@ -1143,6 +1249,13 @@
 
     const MAIN_ADMIN_EMAIL = "";
     const BACKUP_REMINDER_DAYS = 90;
+    const DEFAULT_HOME_SLOT_ORDER = ["compleanni", "oggi", "domani", "backup"];
+    const HOME_SLOT_META = {
+      compleanni: { title: "Oggi è il compleanno di…", desc: "Compleanni dei clienti registrati" },
+      oggi: { title: "Oggi in Studio", desc: "Agenda appuntamenti della giornata" },
+      domani: { title: "Appuntamenti di Domani", desc: "Promemoria sedute del giorno successivo" },
+      backup: { title: "Promemoria Backup", desc: "Avviso se mancano backup da oltre 3 mesi" }
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -1163,6 +1276,7 @@
     let currentUserEmail = "";
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
+    let draftSlotOrder = [...DEFAULT_HOME_SLOT_ORDER];
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -1198,6 +1312,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       temaMode: "system",
       coloreAccento: "#f59e0b",
       logoUrl: "",
+      ordineSlotHome: [...DEFAULT_HOME_SLOT_ORDER],
       tatuatori: ["Lorenzo", "Manu", "Spada", "Steve", "assegnare"],
       testoConsenso: "Il sottoscritto (o in qualità di genitore/tutore del minore) dichiara di essere maggiorenne ed autorizzato, di non essere affetto da patologie incompatibili con l'esecuzione del tatuaggio e di sollevare lo studio da reazioni allergiche imprevedibili ai pigmenti. Autorizza inoltre il trattamento dei dati personali ai sensi del GDPR.",
       guidaCuraTatuaggio: DEFAULT_CARE_GUIDE,
@@ -1213,6 +1328,123 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     let studioSettings = { ...DEFAULT_SETTINGS };
     const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function normalizeSlotOrder(orderList) {
+      const base = Array.isArray(orderList) ? orderList : [];
+      const clean = [];
+      for (const id of base) {
+        if (DEFAULT_HOME_SLOT_ORDER.includes(id) && !clean.includes(id)) {
+          clean.push(id);
+        }
+      }
+      for (const defId of DEFAULT_HOME_SLOT_ORDER) {
+        if (!clean.includes(defId)) clean.push(defId);
+      }
+      return clean;
+    }
+
+    function applyHomeSlotOrderToDOM(orderList) {
+      const normalized = normalizeSlotOrder(orderList);
+      studioSettings.ordineSlotHome = normalized;
+      const container = document.getElementById("home-dynamic-slots");
+      if (!container) return;
+      for (const slotId of normalized) {
+        const el = document.getElementById(`home-slot-${slotId}`);
+        if (el) container.appendChild(el);
+      }
+    }
+
+    function renderSlotOrderEditor() {
+      const listEl = document.getElementById("home-slots-order-list");
+      if (!listEl) return;
+      const order = normalizeSlotOrder(draftSlotOrder);
+      draftSlotOrder = order;
+
+      listEl.innerHTML = order.map((slotId, idx) => {
+        const meta = HOME_SLOT_META[slotId] || { title: slotId, desc: "" };
+        return `
+          <div class="border rounded-xl p-2.5 flex items-center justify-between gap-2 studio-soft">
+            <div class="min-w-0">
+              <p class="text-xs font-bold studio-strong truncate">${idx + 1}. ${meta.title}</p>
+              <p class="text-[10px] studio-muted truncate">${meta.desc}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveHomeSlot('${slotId}', -1)" ${idx === 0 ? "disabled" : ""} class="px-2.5 py-1 rounded-lg text-xs font-bold studio-chip border studio-divider disabled:opacity-35">↑</button>
+              <button type="button" onclick="moveHomeSlot('${slotId}', 1)" ${idx === order.length - 1 ? "disabled" : ""} class="px-2.5 py-1 rounded-lg text-xs font-bold studio-chip border studio-divider disabled:opacity-35">↓</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.moveHomeSlot = (slotId, delta) => {
+      if (!canAccessStudioConfig()) return;
+      const idx = draftSlotOrder.indexOf(slotId);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= draftSlotOrder.length) return;
+      const next = [...draftSlotOrder];
+      const [item] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, item);
+      draftSlotOrder = next;
+      renderSlotOrderEditor();
+      applyHomeSlotOrderToDOM(draftSlotOrder);
+    };
+
+    window.resetHomeSlotOrder = () => {
+      if (!canAccessStudioConfig()) return;
+      draftSlotOrder = [...DEFAULT_HOME_SLOT_ORDER];
+      renderSlotOrderEditor();
+      applyHomeSlotOrderToDOM(draftSlotOrder);
+    };
+
+    function parseOptionalAmount(val) {
+      if (val === null || val === undefined || val === "") return null;
+      const num = Number(val);
+      if (!Number.isFinite(num) || num < 0) return null;
+      return num;
+    }
+
+    function computeRemainingBalance(accontoVal, prezzoFinaleVal) {
+      const acc = parseOptionalAmount(accontoVal);
+      const tot = parseOptionalAmount(prezzoFinaleVal);
+      if (tot === null && acc === null) return null;
+      if (tot !== null) {
+        const paid = acc ?? 0;
+        return Math.max(0, tot - paid);
+      }
+      return null;
+    }
+
+    window.updateRemainingBalancePreview = () => {
+      const remEl = document.getElementById("balance-remaining-value");
+      if (!remEl) return;
+      const acc = parseOptionalAmount(document.getElementById("acconto")?.value);
+      const tot = parseOptionalAmount(document.getElementById("prezzo_finale")?.value);
+      const rem = computeRemainingBalance(acc, tot);
+
+      if (rem !== null) {
+        remEl.textContent = `€ ${rem.toFixed(2)}`;
+        remEl.className = rem === 0 ? "font-extrabold text-emerald-500" : "font-extrabold studio-accent-text";
+      } else if (acc !== null) {
+        remEl.textContent = `Acconto € ${acc.toFixed(2)} (prezzo finale non indicato)`;
+        remEl.className = "font-bold studio-muted";
+      } else {
+        remEl.textContent = "--";
+        remEl.className = "font-extrabold studio-accent-text";
+      }
+    };
+
+    function formatBookingAmountsSummary(item) {
+      const acc = parseOptionalAmount(item?.acconto);
+      const tot = parseOptionalAmount(item?.prezzo_finale);
+      const rem = computeRemainingBalance(acc, tot);
+      const parts = [];
+      parts.push(acc !== null ? `Acconto: €${acc.toFixed(2)}` : "Acconto: --");
+      if (tot !== null) parts.push(`Prezzo finale: €${tot.toFixed(2)}`);
+      if (rem !== null) parts.push(`Residuo: €${rem.toFixed(2)}`);
+      return parts.join(" • ");
+    }
 
     (function initExportMonthDefault() {
       const mInput = document.getElementById("export-month-input");
@@ -1237,7 +1469,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function updateBackupStatusUI() {
       const lastMs = getLastBackupTimestampMs();
       const infoEl = document.getElementById("export-last-backup-info");
-      const alertEl = document.getElementById("home-backup-alert");
+      const alertEl = document.getElementById("home-slot-backup");
       const alertTextEl = document.getElementById("home-backup-alert-text");
 
       if (!lastMs) {
@@ -1410,6 +1642,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           "Doc_Genitore",
           "Tatuatore",
           "Acconto_Euro",
+          "Prezzo_Finale_Euro",
+          "Differenza_Rimanente_Euro",
           "Stato_Consenso",
           "Ha_Firma",
           "Note"
@@ -1423,6 +1657,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const parentDoc = r.isMinorenne && r.genitore
             ? `${r.genitore.doc_tipo || ""} ${r.genitore.doc_numero || ""}`.trim()
             : "";
+          const acc = parseOptionalAmount(r.acconto);
+          const tot = parseOptionalAmount(r.prezzo_finale);
+          const rem = computeRemainingBalance(acc, tot);
           return [
             formatBookingDateTime(r.data_ora),
             `${r.nome || ""} ${r.cognome || ""}`.trim(),
@@ -1434,7 +1671,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             parentName,
             parentDoc,
             r.tatuatore || "",
-            Number(r.acconto || 0).toFixed(2),
+            acc !== null ? acc.toFixed(2) : "",
+            tot !== null ? tot.toFixed(2) : "",
+            rem !== null ? rem.toFixed(2) : "",
             completed ? "Firmato" : "Da completare",
             r.signature ? "SI" : "NO",
             r.note || ""
@@ -1483,7 +1722,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               </div>
               <div class="meta">
                 <p><strong>Nascita:</strong> ${escapeHtml(formatBirthDateItalian(r.data_nascita))} • <strong>WhatsApp:</strong> ${escapeHtml(r.whatsapp || "-")}</p>
-                <p><strong>Documento:</strong> ${escapeHtml(r.doc_tipo || "-")} N. ${escapeHtml(r.doc_numero || "-")} • <strong>Acconto:</strong> € ${Number(r.acconto || 0).toFixed(2)}</p>
+                <p><strong>Documento:</strong> ${escapeHtml(r.doc_tipo || "-")} N. ${escapeHtml(r.doc_numero || "-")} • <strong>${escapeHtml(formatBookingAmountsSummary(r))}</strong></p>
                 ${parentBlock}
                 ${r.note ? `<p><strong>Note:</strong> ${escapeHtml(r.note)}</p>` : ""}
               </div>
@@ -1664,6 +1903,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return currentUserRole === "admin" || currentUserRole === "collab";
     }
 
+    function canViewIncassi() {
+      return currentUserRole === "admin";
+    }
+
     function syncSubtabVisibility(targetSubtab) {
       const canConfig = canAccessStudioConfig();
       const isTattooCollab = currentUserRole === "tatuatore";
@@ -1704,6 +1947,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       document.getElementById("graphics-header-box")?.classList.toggle("hidden", isTattooCollab);
       document.getElementById("graphics-identity-box")?.classList.toggle("hidden", isTattooCollab);
+      document.getElementById("graphics-slots-box")?.classList.toggle("hidden", !canConfig);
       document.getElementById("graphics-logo-box")?.classList.toggle("hidden", !canConfig);
       document.getElementById("graphics-theme-box")?.classList.remove("hidden");
       document.getElementById("graphics-accent-box")?.classList.remove("hidden");
@@ -1712,10 +1956,25 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function applyRolePermissionsToUI() {
       const canConfig = canAccessStudioConfig();
       const isTattooCollab = currentUserRole === "tatuatore";
+      const allowIncassi = canViewIncassi();
 
       const homeConfigBtn = document.getElementById("home-config-btn");
       if (homeConfigBtn) {
         homeConfigBtn.classList.toggle("hidden", !canConfig);
+      }
+
+      const tabIncassiBtn = document.getElementById("tab-btn-incassi");
+      if (tabIncassiBtn) {
+        tabIncassiBtn.classList.toggle("hidden", !allowIncassi);
+      }
+
+      const menuIncassiBtn = document.getElementById("menu-incassi-btn");
+      if (menuIncassiBtn) {
+        menuIncassiBtn.classList.toggle("hidden", !allowIncassi);
+      }
+
+      if (!allowIncassi && !document.getElementById("admin-tab-incassi")?.classList.contains("hidden")) {
+        switchAdminTab("bookings");
       }
 
       const tabSettingsBtn = document.getElementById("tab-btn-settings");
@@ -1789,6 +2048,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       else if (action === "form") openNewBookingForm();
       else if (action === "calendar") showView("calendar-view");
       else if (action === "bookings") openAdminSection("bookings");
+      else if (action === "incassi") {
+        if (canViewIncassi()) openAdminSection("incassi");
+        else openAdminSection("bookings");
+      }
       else if (action === "settings") openAdminSection("settings");
       else if (action === "info") showView("info-view");
       else if (action === "logout") logoutAdmin();
@@ -1924,6 +2187,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         filterSelect.value = artists.includes(currentVal) ? currentVal : "ALL";
       }
 
+      const incassiArtistSelect = document.getElementById("incassi-artist");
+      if (incassiArtistSelect) {
+        const currentIncVal = incassiArtistSelect.value || "ALL";
+        incassiArtistSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` +
+          artists.map(name => `<option value="${name}">${name}</option>`).join("");
+        incassiArtistSelect.value = artists.includes(currentIncVal) ? currentIncVal : "ALL";
+      }
+
       const calFilterSelect = document.getElementById("cal-filter-artist");
       if (calFilterSelect) {
         const currentCalVal = calFilterSelect.value || "ALL";
@@ -1958,6 +2229,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function applyStudioSettingsToUI(settings) {
       const merged = { ...DEFAULT_SETTINGS, ...settings };
       if (!merged.logoUrl) merged.logoUrl = "";
+      merged.ordineSlotHome = normalizeSlotOrder(merged.ordineSlotHome);
+      draftSlotOrder = [...merged.ordineSlotHome];
 
       if (currentUserRole === "tatuatore" && currentUserEmail) {
         const personal = loadPersonalThemeOverrides(currentUserEmail);
@@ -1972,6 +2245,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       applyThemeMode(merged.temaMode || "system");
       applyAccentColor(merged.coloreAccento, true);
       applyLogoSrc(merged.logoUrl);
+      applyHomeSlotOrderToDOM(merged.ordineSlotHome);
+      renderSlotOrderEditor();
       applyArtistsList(merged.tatuatori);
       updateBackupStatusUI();
 
@@ -2098,6 +2373,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       toggleMinoreFields();
       clearSignature();
+      updateRemainingBalancePreview();
     }
 
     window.applyReturningClientFromSelect = (clientKey) => {
@@ -2107,7 +2383,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const currentDateOra = document.getElementById('data_ora').value;
       prefillFormFromClientRecord(profile.latest, currentDateOra);
       document.getElementById('acconto').value = "";
+      document.getElementById('prezzo_finale').value = "";
       document.getElementById('note').value = "";
+      updateRemainingBalancePreview();
     };
 
     window.clearReturningClientSelection = () => {
@@ -2117,6 +2395,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('cognome').value = "";
       document.getElementById('data_nascita').value = "";
       document.getElementById('whatsapp').value = "+39 ";
+      document.getElementById('acconto').value = "";
+      document.getElementById('prezzo_finale').value = "";
       document.getElementById('doc_numero').value = "";
       document.getElementById('is-minorenne').checked = false;
       document.getElementById('gen_nome').value = "";
@@ -2124,6 +2404,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('gen_doc_numero').value = "";
       toggleMinoreFields();
       clearSignature();
+      updateRemainingBalancePreview();
     };
 
     window.openClientProfileModal = async (clientKey) => {
@@ -2175,7 +2456,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                 <span class="text-xs font-bold studio-strong">${formatBookingDateTime(s.data_ora)}</span>
                 <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${s.tatuatore}</span>
               </div>
-              <span class="text-xs font-bold text-emerald-500">€ ${Number(s.acconto || 0).toFixed(2)}</span>
+              <span class="text-xs font-bold text-emerald-500">${formatBookingAmountsSummary(s)}</span>
             </div>
             <p class="text-[11px] studio-muted">
               ${completed ? '✓ Consenso firmato' : '⏳ Remoto da completare'}${sDoc}
@@ -2347,7 +2628,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                 <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${item.tatuatore}</span>
                 ${!completed ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
               </div>
-              <p class="text-[11px] studio-muted mt-0.5">Acconto: €${item.acconto}${item.note ? ` • ${item.note}` : ''}</p>
+              <p class="text-[11px] studio-muted mt-0.5">${formatBookingAmountsSummary(item)}${item.note ? ` • ${item.note}` : ''}</p>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
               ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn">Completa</button>` : ''}
@@ -2365,22 +2646,45 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.switchAdminTab = (tab) => {
+      if (tab === "incassi" && !canViewIncassi()) {
+        tab = "bookings";
+      }
+
       const isBookings = tab === "bookings";
+      const isIncassi = tab === "incassi";
+      const isSettings = tab === "settings";
+
       document.getElementById("admin-tab-bookings").classList.toggle("hidden", !isBookings);
-      document.getElementById("admin-tab-settings").classList.toggle("hidden", isBookings);
+      document.getElementById("admin-tab-incassi").classList.toggle("hidden", !isIncassi);
+      document.getElementById("admin-tab-settings").classList.toggle("hidden", !isSettings);
 
       const btnBookings = document.getElementById("tab-btn-bookings");
+      const btnIncassi = document.getElementById("tab-btn-incassi");
       const btnSettings = document.getElementById("tab-btn-settings");
 
-      btnBookings.className = isBookings
-        ? "px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn"
-        : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
+      if (btnBookings) {
+        btnBookings.className = isBookings
+          ? "px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn"
+          : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
+      }
 
-      btnSettings.className = !isBookings
-        ? "px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn"
-        : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
+      if (btnIncassi) {
+        btnIncassi.className = isIncassi
+          ? "px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn"
+          : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
+      }
 
-      if (!isBookings) {
+      if (btnSettings) {
+        btnSettings.className = isSettings
+          ? "px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn"
+          : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
+      }
+
+      if (isIncassi) {
+        handleIncassiPeriodChange();
+      } else if (isSettings) {
+        draftSlotOrder = normalizeSlotOrder(studioSettings.ordineSlotHome);
+        renderSlotOrderEditor();
         switchSettingsSubtab(activeSettingsSubtab || "graphics");
       }
     };
@@ -2423,6 +2727,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const tatuatoriCollaboratori = parseTattooCollaborators(tatuatoriCollabRaw);
       const emailTatuatoriCollaboratori = tatuatoriCollaboratori.map(c => c.email);
       const finalLogoUrl = pendingLogoDataUrl !== null ? pendingLogoDataUrl : (studioSettings.logoUrl || "");
+      const finalSlotOrder = normalizeSlotOrder(draftSlotOrder);
 
       const payload = {
         nomeStudio: document.getElementById("set-studio-name")?.value.trim() || DEFAULT_SETTINGS.nomeStudio,
@@ -2430,6 +2735,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         temaMode: selectedTheme,
         coloreAccento: selectedAccent,
         logoUrl: finalLogoUrl,
+        ordineSlotHome: finalSlotOrder,
         tatuatori: artistsArray.length ? artistsArray : DEFAULT_SETTINGS.tatuatori,
         testoConsenso: document.getElementById("set-consenso-text")?.value.trim() || DEFAULT_SETTINGS.testoConsenso,
         guidaCuraTatuaggio: document.getElementById("set-care-guide")?.value.trim() || DEFAULT_CARE_GUIDE,
@@ -2551,6 +2857,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       document.getElementById('booking-form').reset();
       document.getElementById('whatsapp').value = "+39 ";
+      document.getElementById('acconto').value = "";
+      document.getElementById('prezzo_finale').value = "";
       document.getElementById('is-remoto').checked = false;
       document.getElementById('is-minorenne').checked = false;
       if (options.defaultDateOra) {
@@ -2560,6 +2868,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       populateReturningClientDropdown(options.clientKey || "");
       toggleRemoteMode();
       clearSignature();
+      updateRemainingBalancePreview();
       showView('form-view');
 
       if (options.prefillRecord) {
@@ -2586,12 +2895,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('remote-mode-box').classList.add('hidden');
       document.getElementById('returning-client-box').classList.add('hidden');
 
+      const accVal = parseOptionalAmount(found.acconto);
+      const totVal = parseOptionalAmount(found.prezzo_finale);
+
       document.getElementById('is-remoto').checked = false;
       document.getElementById('nome').value = found.nome || "";
       document.getElementById('cognome').value = found.cognome || "";
       document.getElementById('data_nascita').value = found.data_nascita || "";
       document.getElementById('whatsapp').value = found.whatsapp || "+39 ";
-      document.getElementById('acconto').value = found.acconto ?? 0;
+      document.getElementById('acconto').value = accVal !== null ? accVal : "";
+      document.getElementById('prezzo_finale').value = totVal !== null ? totVal : "";
       document.getElementById('doc_tipo').value = found.doc_tipo || "Carta d'Identità";
       document.getElementById('doc_numero').value = found.doc_numero || "";
       document.getElementById('data_ora').value = found.data_ora || "";
@@ -2615,6 +2928,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('gen_doc_numero').value = found.genitore?.doc_numero || "";
 
       toggleRemoteMode();
+      updateRemainingBalancePreview();
       showView('form-view');
       clearSignature();
 
@@ -2854,12 +3168,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
           })
         : "--";
+      const acc = parseOptionalAmount(booking.acconto);
       return tpl
         .replaceAll("{nome}", booking.nome || "Cliente")
         .replaceAll("{cognome}", booking.cognome || "")
         .replaceAll("{data}", formattedDate)
         .replaceAll("{tatuatore}", booking.tatuatore || "lo studio")
-        .replaceAll("{acconto}", String(booking.acconto ?? 0))
+        .replaceAll("{acconto}", acc !== null ? acc.toFixed(2) : "0.00")
         .replaceAll("{studio}", studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio);
     }
 
@@ -2882,39 +3197,141 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('modal-promemoria').classList.add('hidden');
     };
 
-    function getPeriodBounds(period) {
+    function getPeriodBounds(period, customFromId = 'filter-date-from', customToId = 'filter-date-to') {
       const now = new Date();
       if (period === 'today') {
         const day = toLocalDateStr(now);
-        return { start: `${day}T00:00`, end: `${day}T23:59` };
+        return { start: `${day}T00:00`, end: `${day}T23:59`, label: `Oggi (${now.toLocaleDateString("it-IT")})` };
       }
       if (period === 'tomorrow') {
         const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
         const day = toLocalDateStr(tomorrow);
-        return { start: `${day}T00:00`, end: `${day}T23:59` };
+        return { start: `${day}T00:00`, end: `${day}T23:59`, label: `Domani (${tomorrow.toLocaleDateString("it-IT")})` };
       }
       if (period === 'week') {
         const dayOfWeek = now.getDay();
         const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
         const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
         const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-        return { start: `${toLocalDateStr(monday)}T00:00`, end: `${toLocalDateStr(sunday)}T23:59` };
+        return {
+          start: `${toLocalDateStr(monday)}T00:00`,
+          end: `${toLocalDateStr(sunday)}T23:59`,
+          label: `Settimana (${monday.toLocaleDateString("it-IT")} - ${sunday.toLocaleDateString("it-IT")})`
+        };
       }
       if (period === 'month') {
         const first = new Date(now.getFullYear(), now.getMonth(), 1);
         const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        return { start: `${toLocalDateStr(first)}T00:00`, end: `${toLocalDateStr(last)}T23:59` };
-      }
-      if (period === 'custom') {
-        const fromVal = document.getElementById('filter-date-from')?.value;
-        const toVal = document.getElementById('filter-date-to')?.value;
         return {
-          start: fromVal ? `${fromVal}T00:00` : null,
-          end: toVal ? `${toVal}T23:59` : null
+          start: `${toLocalDateStr(first)}T00:00`,
+          end: `${toLocalDateStr(last)}T23:59`,
+          label: first.toLocaleDateString("it-IT", { month: "long", year: "numeric" })
         };
       }
-      return { start: null, end: null };
+      if (period === 'year') {
+        const y = now.getFullYear();
+        return {
+          start: `${y}-01-01T00:00`,
+          end: `${y}-12-31T23:59`,
+          label: `Anno ${y}`
+        };
+      }
+      if (period === 'custom') {
+        const fromVal = document.getElementById(customFromId)?.value;
+        const toVal = document.getElementById(customToId)?.value;
+        return {
+          start: fromVal ? `${fromVal}T00:00` : null,
+          end: toVal ? `${toVal}T23:59` : null,
+          label: `Dal ${fromVal || '...'} al ${toVal || '...'}`
+        };
+      }
+      return { start: null, end: null, label: "Tutto l'archivio" };
     }
+
+    window.handleIncassiPeriodChange = () => {
+      if (!canViewIncassi()) return;
+      const period = document.getElementById('incassi-period')?.value || 'month';
+      const customBox = document.getElementById('incassi-custom-range');
+      if (period === 'custom') {
+        customBox?.classList.remove('hidden');
+        const todayStr = toLocalDateStr(new Date());
+        const fromEl = document.getElementById('incassi-date-from');
+        const toEl = document.getElementById('incassi-date-to');
+        if (fromEl && !fromEl.value) fromEl.value = todayStr;
+        if (toEl && !toEl.value) toEl.value = todayStr;
+      } else {
+        customBox?.classList.add('hidden');
+      }
+      loadIncassiSummary();
+    };
+
+    window.loadIncassiSummary = async () => {
+      if (!canViewIncassi()) return;
+      const period = document.getElementById('incassi-period')?.value || 'month';
+      const artistFilter = document.getElementById('incassi-artist')?.value || 'ALL';
+      const labelEl = document.getElementById('incassi-period-label');
+      const accEl = document.getElementById('incassi-tot-acconti');
+      const totEl = document.getElementById('incassi-tot-finali');
+      const remEl = document.getElementById('incassi-tot-residuo');
+      const countEl = document.getElementById('incassi-count-label');
+      const listEl = document.getElementById('incassi-breakdown-list');
+
+      if (labelEl) labelEl.textContent = "Calcolo incassi in corso...";
+
+      try {
+        const { start, end, label } = getPeriodBounds(period, 'incassi-date-from', 'incassi-date-to');
+        const constraints = [];
+        if (start) constraints.push(where("data_ora", ">=", start));
+        if (end) constraints.push(where("data_ora", "<=", end));
+        constraints.push(orderBy("data_ora", "asc"));
+
+        const snap = await getDocs(query(collection(db, "appuntamenti"), ...constraints));
+        let rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (artistFilter !== "ALL") {
+          rows = rows.filter(r => r.tatuatore === artistFilter);
+        }
+
+        let sumAcconti = 0;
+        let sumFinali = 0;
+        let sumResiduo = 0;
+
+        rows.forEach(r => {
+          const acc = parseOptionalAmount(r.acconto);
+          const tot = parseOptionalAmount(r.prezzo_finale);
+          const rem = computeRemainingBalance(acc, tot);
+          if (acc !== null) sumAcconti += acc;
+          if (tot !== null) sumFinali += tot;
+          if (rem !== null) sumResiduo += rem;
+        });
+
+        if (labelEl) {
+          const artistTxt = artistFilter === "ALL" ? "Tutti i tatuatori" : artistFilter;
+          labelEl.textContent = `Periodo: ${label} • ${artistTxt}`;
+        }
+        if (accEl) accEl.textContent = `€ ${sumAcconti.toFixed(2)}`;
+        if (totEl) totEl.textContent = `€ ${sumFinali.toFixed(2)}`;
+        if (remEl) remEl.textContent = `€ ${sumResiduo.toFixed(2)}`;
+        if (countEl) countEl.textContent = `${rows.length} appuntament${rows.length === 1 ? 'o' : 'i'}`;
+
+        if (listEl) {
+          if (rows.length === 0) {
+            listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3">Nessun appuntamento nel periodo selezionato.</p>`;
+          } else {
+            listEl.innerHTML = rows.map(r => `
+              <div class="border rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs studio-elevated">
+                <div class="min-w-0">
+                  <span class="font-bold studio-strong">${r.nome} ${r.cognome}</span>
+                  <span class="studio-faint"> • ${formatBookingDateTime(r.data_ora)} • ${r.tatuatore || '-'}</span>
+                </div>
+                <span class="font-semibold text-emerald-500 shrink-0">${formatBookingAmountsSummary(r)}</span>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (err) {
+        if (labelEl) labelEl.textContent = `Errore calcolo incassi: ${err.message}`;
+      }
+    };
 
     window.loadHomeTomorrowBookings = async () => {
       const summaryEl = document.getElementById('home-tomorrow-summary');
@@ -2935,10 +3352,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         tomorrowBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         rebuildClientDirectory(tomorrowBookings);
 
-        const totalDeposits = tomorrowBookings.reduce((sum, b) => sum + (Number(b.acconto) || 0), 0);
+        const totalDeposits = tomorrowBookings.reduce((sum, b) => sum + (parseOptionalAmount(b.acconto) || 0), 0);
         summaryEl.textContent = tomorrowBookings.length === 0
           ? "Nessun appuntamento registrato per domani"
-          : `${tomorrowBookings.length} appuntament${tomorrowBookings.length === 1 ? 'o' : 'i'} domani • Caparre: € ${totalDeposits.toFixed(2)}`;
+          : `${tomorrowBookings.length} appuntament${tomorrowBookings.length === 1 ? 'o' : 'i'} domani • Acconti: € ${totalDeposits.toFixed(2)}`;
 
         if (tomorrowBookings.length === 0) {
           listEl.innerHTML = `<p class="text-xs studio-faint text-center py-3 leading-relaxed">Nessun cliente in programma domani.</p>`;
@@ -2957,7 +3374,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                   <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
                   ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
                 </div>
-                <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • Acconto: €${item.acconto}</p>
+                <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • ${formatBookingAmountsSummary(item)}</p>
               </div>
               <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
                 Ricorda
@@ -2999,10 +3416,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         rebuildClientDirectory(todayBookings);
         renderBirthdayWidget(todayBookings.length ? todayBookings : loadedBookings);
 
-        const totalDeposits = todayBookings.reduce((sum, b) => sum + (Number(b.acconto) || 0), 0);
+        const totalDeposits = todayBookings.reduce((sum, b) => sum + (parseOptionalAmount(b.acconto) || 0), 0);
         summaryEl.textContent = todayBookings.length === 0
           ? "Nessun appuntamento registrato per oggi"
-          : `${todayBookings.length} appuntament${todayBookings.length === 1 ? 'o' : 'i'} • Caparre oggi: € ${totalDeposits.toFixed(2)}`;
+          : `${todayBookings.length} appuntament${todayBookings.length === 1 ? 'o' : 'i'} • Acconti oggi: € ${totalDeposits.toFixed(2)}`;
 
         if (todayBookings.length === 0) {
           listEl.innerHTML = `<p class="text-xs studio-faint text-center py-4 leading-relaxed">Nessun cliente in programma oggi. Usa "+ Nuovo Appuntamento & Consenso" per inserirne uno.</p>`;
@@ -3021,7 +3438,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                   <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
                   ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Da completare</span>' : ''}
                 </div>
-                <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • Acconto: €${item.acconto}</p>
+                <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • ${formatBookingAmountsSummary(item)}</p>
               </div>
               <div class="flex flex-wrap gap-1.5 shrink-0">
                 ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
@@ -3100,6 +3517,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       });
       document.getElementById(viewId).classList.remove('hidden');
       if (viewId === 'home-view') {
+        applyHomeSlotOrderToDOM(studioSettings.ordineSlotHome);
         updateBackupStatusUI();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
@@ -3116,6 +3534,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       if (viewId === 'form-view') {
         setTimeout(resizeCanvas, 100);
+        updateRemainingBalancePreview();
       }
     };
 
@@ -3151,6 +3570,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const signatureData = isRemoteNew ? "" : getOptimizedSignatureDataUrl();
       const docTipoVal = document.getElementById('doc_tipo').value || "";
       const docNumVal = document.getElementById('doc_numero').value.trim().toUpperCase();
+      const accontoVal = parseOptionalAmount(document.getElementById('acconto').value);
+      const prezzoFinaleVal = parseOptionalAmount(document.getElementById('prezzo_finale').value);
+      const differenzaRimanenteVal = computeRemainingBalance(accontoVal, prezzoFinaleVal);
 
       btn.disabled = true;
       btn.textContent = editingBookingId ? "Aggiornamento in corso..." : "Salvataggio in corso...";
@@ -3160,7 +3582,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         cognome: document.getElementById('cognome').value.trim(),
         data_nascita: document.getElementById('data_nascita').value || "",
         whatsapp: document.getElementById('whatsapp').value.trim(),
-        acconto: Number(document.getElementById('acconto').value),
+        acconto: accontoVal,
+        prezzo_finale: prezzoFinaleVal,
+        differenza_rimanente: differenzaRimanenteVal,
         doc_tipo: docTipoVal,
         doc_numero: docNumVal,
         isMinorenne: isMinorenne,
@@ -3206,10 +3630,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           rebuildClientDirectory([createdRecord]);
           document.getElementById('booking-form').reset();
           document.getElementById('whatsapp').value = "+39 ";
+          document.getElementById('acconto').value = "";
+          document.getElementById('prezzo_finale').value = "";
           document.getElementById('is-remoto').checked = false;
           document.getElementById('is-minorenne').checked = false;
           toggleRemoteMode();
           clearSignature();
+          updateRemainingBalancePreview();
           renderTicket(docRef.id, bookingPayload);
           showView('ticket-view');
         }
@@ -3245,11 +3672,23 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         : "Data da definire";
 
       const completed = isBookingCompleted(data);
+      const acc = parseOptionalAmount(data.acconto);
+      const tot = parseOptionalAmount(data.prezzo_finale);
+      const rem = computeRemainingBalance(acc, tot);
 
       document.getElementById('t-cliente').textContent = `${data.nome} ${data.cognome}`;
       document.getElementById('t-data').textContent = formattedDate;
       document.getElementById('t-tatuatore').textContent = data.tatuatore;
-      document.getElementById('t-acconto').textContent = `€ ${Number(data.acconto || 0).toFixed(2)}`;
+      document.getElementById('t-acconto').textContent = acc !== null ? `€ ${acc.toFixed(2)}` : "Non indicato";
+
+      const residuoEl = document.getElementById('t-prezzo-residuo');
+      if (tot !== null && rem !== null) {
+        residuoEl.textContent = `Totale € ${tot.toFixed(2)} • Residuo € ${rem.toFixed(2)}`;
+      } else if (tot !== null) {
+        residuoEl.textContent = `Totale € ${tot.toFixed(2)}`;
+      } else {
+        residuoEl.textContent = "Prezzo finale non indicato";
+      }
 
       const badgeEl = document.getElementById('t-badge');
       const statusEl = document.getElementById('t-consenso-status');
@@ -3260,12 +3699,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (completed) {
         badgeEl.textContent = "Memorandum & Consenso Firmato";
         statusEl.textContent = "✓ Firmato digitalmente";
-        statusEl.className = "font-bold text-xs text-emerald-500 mt-1";
+        statusEl.className = "font-bold text-xs text-emerald-500";
         completeBox.classList.add('hidden');
       } else {
         badgeEl.textContent = "Appuntamento da Remoto • Da Completare";
         statusEl.textContent = "⏳ Da firmare in studio";
-        statusEl.className = "font-bold text-xs text-amber-500 mt-1";
+        statusEl.className = "font-bold text-xs text-amber-500";
         completeBox.classList.remove('hidden');
         completeBtn.onclick = () => openCompleteRemoteBookingById(id);
       }
@@ -3291,7 +3730,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         .replaceAll("{nome}", data.nome)
         .replaceAll("{data}", formattedDate)
         .replaceAll("{tatuatore}", data.tatuatore)
-        .replaceAll("{acconto}", String(data.acconto))
+        .replaceAll("{acconto}", acc !== null ? acc.toFixed(2) : "0.00")
         .replaceAll("{link}", ticketUrl);
       document.getElementById('wa-share-btn').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     }
@@ -3383,9 +3822,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     function renderAdminList(items) {
-      const totalDeposits = items.reduce((sum, b) => sum + (Number(b.acconto) || 0), 0);
       const allowDelete = canDeleteBookings();
-      document.getElementById('admin-count').textContent = `${items.length} appuntamenti • Acconti filtrati: € ${totalDeposits.toFixed(2)}`;
+      document.getElementById('admin-count').textContent = `${items.length} appuntament${items.length === 1 ? 'o' : 'i'}`;
       const listEl = document.getElementById('admin-list');
       if (items.length === 0) {
         listEl.innerHTML = "<p class='text-sm studio-faint text-center py-6'>Nessun appuntamento trovato con i filtri selezionati.</p>";
@@ -3428,7 +3866,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                   ${minorBadge}
                   ${bdayBadge}
                 </div>
-                <p class="text-xs studio-muted mt-1">📅 ${dateStr} • Acconto: €${item.acconto}${docText}</p>
+                <p class="text-xs studio-muted mt-1">📅 ${dateStr} • ${formatBookingAmountsSummary(item)}${docText}</p>
                 ${item.data_nascita ? `<p class="text-[11px] studio-faint mt-0.5">Nascita: ${formatBirthDateItalian(item.data_nascita)}</p>` : ''}
                 ${item.signature
                   ? `<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" onclick="viewConsensoById('${item.id}')">✓ Consenso firmato (Clicca per vedere)</p>`
@@ -3474,6 +3912,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         document.getElementById('m-cliente').textContent = `${found.nome} ${found.cognome}`;
         document.getElementById('m-nascita').textContent = formatBirthDateItalian(found.data_nascita);
         document.getElementById('m-doc').textContent = `${found.doc_tipo || '--'} N. ${found.doc_numero || '--'}`;
+        document.getElementById('m-importi').textContent = formatBookingAmountsSummary(found);
         document.getElementById('m-consenso-testo').textContent = studioSettings.testoConsenso || DEFAULT_SETTINGS.testoConsenso;
 
         const genBox = document.getElementById('m-genitore-box');
