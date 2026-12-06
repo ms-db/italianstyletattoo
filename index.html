@@ -3543,4 +3543,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         loadAdminBookings();
         loadHomeTodayBookings();
         loadHomeTomorrowBookings();
-        if (!
+        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
+          loadCalendarMonth();
+        }
+      }
+    };
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>
