@@ -296,7 +296,7 @@
           <span class="text-xl sm:text-2xl font-bold shrink-0">→</span>
         </button>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div id="home-quick-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button type="button" onclick="showView('calendar-view')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card min-w-0">
             <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Calendario</span>
             <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Giorni & Sedute</span>
@@ -309,10 +309,10 @@
             <span class="text-[11px] studio-muted block mt-0.5">Firme e storico</span>
           </button>
 
-          <button type="button" id="home-config-btn" onclick="openAdminSection('settings')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card min-w-0">
-            <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Configura</span>
-            <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Impostazioni</span>
-            <span class="text-[11px] studio-muted block mt-0.5">Grafica & profilo</span>
+          <button type="button" id="home-incassi-card" onclick="openAdminSection('incassi')" class="border rounded-2xl p-3.5 text-left transition hover:brightness-105 studio-card min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Contabilità</span>
+            <span class="text-xs sm:text-sm font-bold studio-strong block mt-1">Incassi Studio</span>
+            <span class="text-[11px] studio-muted block mt-0.5">Acconti e saldi</span>
           </button>
         </div>
       </div>
@@ -374,6 +374,18 @@
             Esporta ora
           </button>
         </div>
+      </div>
+
+      <!-- SEZIONE IMPOSTAZIONI STUDIO SPOSTATA IN FONDO ALLA HOME -->
+      <div id="home-bottom-settings-box" class="border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider studio-accent-text block">Configura Studio</span>
+          <h3 id="home-bottom-settings-title" class="text-sm font-bold studio-strong mt-0.5">Impostazioni Studio, Grafica & Profilo</h3>
+          <p id="home-bottom-settings-desc" class="text-xs studio-muted mt-0.5">Personalizza logo, colori, testi consenso, messaggi WhatsApp e collaboratori</p>
+        </div>
+        <button type="button" id="home-config-btn" onclick="openSettingsView()" class="px-4 py-2.5 rounded-xl text-xs font-bold studio-chip border studio-divider shrink-0 whitespace-nowrap self-start sm:self-center">
+          ⚙ Impostazioni Studio
+        </button>
       </div>
     </section>
 
@@ -454,14 +466,15 @@
       </div>
 
       <form id="booking-form" class="space-y-4">
-        <div id="returning-client-box" class="border rounded-xl p-3.5 space-y-2 studio-elevated">
+        <div id="returning-client-box" class="border rounded-xl p-3.5 space-y-2.5 studio-elevated">
           <div class="flex items-center justify-between gap-2">
-            <label for="returning-client-select" class="text-xs font-bold studio-strong">Cliente già registrato (nuovo tatuaggio)</label>
+            <label for="returning-client-search" class="text-xs font-bold studio-strong">Cliente già registrato (nuovo tatuaggio)</label>
             <button type="button" onclick="clearReturningClientSelection()" class="text-[11px] studio-accent-text hover:underline shrink-0">Nuovo cliente</button>
           </div>
-          <select id="returning-client-select" onchange="applyReturningClientFromSelect(this.value)" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
-            <option value="">-- Seleziona per precompilare dati e documento --</option>
-          </select>
+          <input type="hidden" id="returning-client-select" value="">
+          <input type="text" id="returning-client-search" oninput="filterReturningClientResults(this.value)" onfocus="filterReturningClientResults(this.value)" placeholder="Ricerca cliente per nome..." autocomplete="off" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input">
+          <div id="returning-client-results" class="hidden border rounded-xl max-h-44 overflow-y-auto divide-y studio-divider studio-soft"></div>
+          <p id="returning-client-selected-badge" class="hidden text-[11px] font-semibold text-emerald-500"></p>
           <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, importi, eventuale documento e nuova firma.</p>
         </div>
 
@@ -676,12 +689,15 @@
       </div>
     </section>
 
-    <!-- 4. ARCHIVIO ADMIN, INCASSI (SOLO ADMIN) & IMPOSTAZIONI STUDIO -->
+    <!-- 4. ARCHIVIO APPUNTAMENTI & INCASSI (SEPARATI DALLE IMPOSTAZIONI STUDIO) -->
     <section id="admin-view" class="hidden space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border p-4 rounded-2xl studio-card">
-        <div class="min-w-0">
-          <h2 class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Pannello Studio Admin</h2>
-          <p class="text-xs studio-muted mt-0.5 leading-snug" id="admin-count">Caricamento...</p>
+      <div class="flex flex-col gap-3 border p-4 rounded-2xl studio-card">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Pannello Studio Admin</h2>
+            <p class="text-xs studio-muted mt-0.5 leading-snug" id="admin-count">Caricamento...</p>
+          </div>
+          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Indietro</button>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="tab-btn-bookings" onclick="switchAdminTab('bookings')" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
@@ -689,9 +705,6 @@
           </button>
           <button type="button" id="tab-btn-incassi" onclick="switchAdminTab('incassi')" class="hidden px-3.5 py-2 rounded-xl text-xs font-medium studio-chip">
             Incassi
-          </button>
-          <button type="button" id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-3.5 py-2 rounded-xl text-xs font-medium studio-chip">
-            Impostazioni Studio
           </button>
         </div>
       </div>
@@ -814,180 +827,196 @@
           <div id="incassi-breakdown-list" class="space-y-2 pt-1"></div>
         </div>
       </div>
+    </section>
 
-      <!-- TAB 2: IMPOSTAZIONI STUDIO (3 SOTTOPAGINE SEPARATE) -->
-      <div id="admin-tab-settings" class="hidden space-y-4">
-        <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5 studio-card">
-          <button type="button" id="subtab-btn-graphics" onclick="switchSettingsSubtab('graphics')" class="py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn">
-            1. Grafica
-          </button>
-          <button type="button" id="subtab-btn-texts" onclick="switchSettingsSubtab('texts')" class="py-2.5 px-2 rounded-xl text-xs font-medium studio-chip">
-            2. Testi & WhatsApp
-          </button>
-          <button type="button" id="subtab-btn-profile" onclick="switchSettingsSubtab('profile')" class="py-2.5 px-2 rounded-xl text-xs font-medium studio-chip">
-            3. Profilo
-          </button>
+    <!-- 4B. SEZIONE INDIPENDENTE IMPOSTAZIONI STUDIO (GRAFICA, TESTI, PROFILO) -->
+    <section id="settings-view" class="hidden space-y-4">
+      <div class="flex items-start justify-between gap-2 border p-4 rounded-2xl studio-card">
+        <div class="min-w-0">
+          <h2 id="settings-view-heading" class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Impostazioni Studio</h2>
+          <p class="text-xs studio-muted mt-0.5 leading-snug">Grafica, personalizzazione testi e configurazione profilo</p>
+        </div>
+        <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
+      </div>
+
+      <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5 studio-card">
+        <button type="button" id="subtab-btn-graphics" onclick="switchSettingsSubtab('graphics')" class="py-2.5 px-2 rounded-xl text-xs font-bold studio-accent-btn">
+          1. Grafica
+        </button>
+        <button type="button" id="subtab-btn-texts" onclick="switchSettingsSubtab('texts')" class="py-2.5 px-2 rounded-xl text-xs font-medium studio-chip">
+          2. Testi & WhatsApp
+        </button>
+        <button type="button" id="subtab-btn-profile" onclick="switchSettingsSubtab('profile')" class="py-2.5 px-2 rounded-xl text-xs font-medium studio-chip">
+          3. Profilo
+        </button>
+      </div>
+
+      <!-- SOTTOPAGINA A: GRAFICA & HOMEPAGE -->
+      <div id="settings-subtab-graphics" class="settings-subtab-panel is-active border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
+        <div id="graphics-header-box" class="border-b pb-3 studio-divider">
+          <h3 class="text-base font-bold studio-accent-text">Grafica & Homepage</h3>
+          <p class="text-xs studio-muted mt-0.5">Identità visiva, tema, colori e ordine degli slot della Home</p>
         </div>
 
-        <!-- SOTTOPAGINA A: GRAFICA & HOMEPAGE -->
-        <div id="settings-subtab-graphics" class="settings-subtab-panel is-active border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
-          <div id="graphics-header-box" class="border-b pb-3 studio-divider">
-            <h3 class="text-base font-bold studio-accent-text">Grafica & Homepage</h3>
-            <p class="text-xs studio-muted mt-0.5">Identità visiva, tema, colori e ordine degli slot della Home</p>
+        <div id="graphics-identity-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold studio-muted mb-1">Nome Studio (Home & Barra)</label>
+            <input type="text" id="set-studio-name" placeholder="Nome Studio" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
-
-          <div id="graphics-identity-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold studio-muted mb-1">Nome Studio (Home & Barra)</label>
-              <input type="text" id="set-studio-name" placeholder="Nome Studio" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
-            </div>
-            <div>
-              <label class="block text-xs font-bold studio-muted mb-1">Sottotitolo Home</label>
-              <input type="text" id="set-studio-subtitle" placeholder="Accoglienza clienti e consenso digitale" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
-            </div>
-          </div>
-
-          <div id="graphics-theme-box" class="space-y-2">
-            <label class="block text-xs font-bold studio-muted">Modalità Tema (Chiaro / Scuro / Sistema)</label>
-            <select id="set-theme-mode" onchange="applyThemeMode(this.value)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
-              <option value="system">Impostazione di sistema (Automatico)</option>
-              <option value="dark">Scuro (Dark)</option>
-              <option value="light">Chiaro (Light)</option>
-            </select>
-          </div>
-
-          <div id="graphics-accent-box" class="space-y-2">
-            <label class="block text-xs font-bold studio-muted">Colore Principale (Accento)</label>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="applyAccentColor('#f59e0b', true)" class="px-3 py-1.5 rounded-lg text-xs bg-amber-500 text-black font-bold">Ambra</button>
-              <button type="button" onclick="applyAccentColor('#e11d48', true)" class="px-3 py-1.5 rounded-lg text-xs bg-rose-600 text-white font-bold">Rosso</button>
-              <button type="button" onclick="applyAccentColor('#71717a', true)" class="px-3 py-1.5 rounded-lg text-xs bg-zinc-500 text-white font-bold">Grafite</button>
-              <button type="button" onclick="applyAccentColor('#22c55e', true)" class="px-3 py-1.5 rounded-lg text-xs bg-green-500 text-black font-bold">Verde</button>
-              <button type="button" onclick="applyAccentColor('#38bdf8', true)" class="px-3 py-1.5 rounded-lg text-xs bg-sky-400 text-black font-bold">Azzurro</button>
-              <button type="button" onclick="applyAccentColor('#a855f7', true)" class="px-3 py-1.5 rounded-lg text-xs bg-purple-500 text-white font-bold">Viola</button>
-              <input type="color" id="set-accent-color" value="#f59e0b" onchange="applyAccentColor(this.value, false)" class="h-8 w-12 border rounded cursor-pointer studio-input">
-            </div>
-          </div>
-
-          <div id="graphics-slots-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-bold studio-strong">Ordine Slot della Home</p>
-                <p class="text-[11px] studio-muted mt-0.5">Sposta su o giù i blocchi della pagina Home e premi Salva Impostazioni</p>
-              </div>
-              <button type="button" onclick="resetHomeSlotOrder()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-chip shrink-0">Reset ordine</button>
-            </div>
-            <div id="home-slots-order-list" class="space-y-2"></div>
-          </div>
-
-          <div id="graphics-logo-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-xs font-bold studio-strong">Logo Studio</p>
-                <p class="text-[11px] studio-muted mt-0.5">Carica il logo dello studio (visibile in Home, barra, accesso e moduli)</p>
-              </div>
-              <img id="preview-logo-settings" src="" alt="Anteprima Logo" class="hidden h-14 max-w-[110px] w-auto object-contain shrink-0">
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn cursor-pointer transition">
-                <span>Carica Logo Studio</span>
-                <input type="file" id="set-logo-file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden">
-              </label>
-            </div>
+          <div>
+            <label class="block text-xs font-bold studio-muted mb-1">Sottotitolo Home</label>
+            <input type="text" id="set-studio-subtitle" placeholder="Accoglienza clienti e consenso digitale" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
         </div>
 
-        <!-- SOTTOPAGINA B: TESTI CONSENSO, CURA TATUAGGIO & WHATSAPP -->
-        <div id="settings-subtab-texts" class="settings-subtab-panel border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
-          <div class="border-b pb-3 studio-divider">
-            <h3 class="text-base font-bold studio-accent-text">Consenso, Cura Tatuaggio & WhatsApp</h3>
-            <p class="text-xs studio-muted mt-0.5">Testi legali, istruzioni post-tatuaggio e modelli di invio WhatsApp</p>
-          </div>
+        <div id="graphics-theme-box" class="space-y-2">
+          <label class="block text-xs font-bold studio-muted">Modalità Tema (Chiaro / Scuro / Sistema)</label>
+          <select id="set-theme-mode" onchange="applyThemeMode(this.value)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            <option value="system">Impostazione di sistema (Automatico)</option>
+            <option value="dark">Scuro (Dark)</option>
+            <option value="light">Chiaro (Light)</option>
+          </select>
+        </div>
 
-          <div>
-            <label class="block text-xs font-bold studio-muted mb-1">Testo Consenso Informato & GDPR</label>
-            <textarea id="set-consenso-text" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold studio-muted mb-1">Guida Cura del Tatuaggio (invio cliente)</label>
-            <textarea id="set-care-guide" rows="5" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
-            <p class="text-[11px] studio-faint mt-1">Variabili supportate: <code>{nome}</code>, <code>{tatuatore}</code>, <code>{studio}</code></p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold studio-muted mb-1">Modello Messaggio WhatsApp Appuntamento</label>
-            <textarea id="set-wa-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
-            <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{link}</code></p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold studio-muted mb-1">Messaggio "Ricorda Appuntamento" (Domani)</label>
-            <textarea id="set-reminder-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
-            <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{studio}</code></p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold studio-muted mb-1">Messaggio Auguri Compleanno & Buono Sconto</label>
-            <textarea id="set-birthday-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
-            <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{studio}</code></p>
+        <div id="graphics-accent-box" class="space-y-2">
+          <label class="block text-xs font-bold studio-muted">Colore Principale (Accento)</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="applyAccentColor('#f59e0b', true)" class="px-3 py-1.5 rounded-lg text-xs bg-amber-500 text-black font-bold">Ambra</button>
+            <button type="button" onclick="applyAccentColor('#e11d48', true)" class="px-3 py-1.5 rounded-lg text-xs bg-rose-600 text-white font-bold">Rosso</button>
+            <button type="button" onclick="applyAccentColor('#71717a', true)" class="px-3 py-1.5 rounded-lg text-xs bg-zinc-500 text-white font-bold">Grafite</button>
+            <button type="button" onclick="applyAccentColor('#22c55e', true)" class="px-3 py-1.5 rounded-lg text-xs bg-green-500 text-black font-bold">Verde</button>
+            <button type="button" onclick="applyAccentColor('#38bdf8', true)" class="px-3 py-1.5 rounded-lg text-xs bg-sky-400 text-black font-bold">Azzurro</button>
+            <button type="button" onclick="applyAccentColor('#a855f7', true)" class="px-3 py-1.5 rounded-lg text-xs bg-purple-500 text-white font-bold">Viola</button>
+            <input type="color" id="set-accent-color" value="#f59e0b" onchange="applyAccentColor(this.value, false)" class="h-8 w-12 border rounded cursor-pointer studio-input">
           </div>
         </div>
 
-        <!-- SOTTOPAGINA C: PROFILO (ACCOUNT + COLLABORATORE + TATUATORI + ELENCO TATUATORI) -->
-        <div id="settings-subtab-profile" class="settings-subtab-panel border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
-          <div class="border-b pb-3 studio-divider">
-            <h3 class="text-base font-bold studio-accent-text">Profilo, Collaboratori & Tatuatori</h3>
-            <p class="text-xs studio-muted mt-0.5">Account principale, collaboratore principale, collaboratori tatuatori ed elenco tatuatori</p>
-          </div>
-
-          <div class="border rounded-xl p-4 space-y-1.5 studio-elevated">
-            <p class="text-xs font-bold studio-strong">Account Google Principale Attivo</p>
-            <p id="profile-email-display" class="text-xs studio-muted">--</p>
-            <p id="profile-uid-display" class="text-[11px] studio-faint">--</p>
-          </div>
-
-          <div class="border rounded-xl p-4 space-y-3 studio-soft">
+        <div id="graphics-slots-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <p class="text-xs font-bold studio-strong">Secondo Account Google (Collaboratore Principale)</p>
-              <p class="text-[11px] studio-muted mt-0.5">Registra l'indirizzo Gmail del collaboratore principale con accesso completo anche alle impostazioni</p>
+              <p class="text-xs font-bold studio-strong">Ordine Slot della Home</p>
+              <p class="text-[11px] studio-muted mt-0.5">Sposta su o giù i blocchi della pagina Home e premi Salva Impostazioni</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] studio-muted mb-1">Nome Collaboratore</label>
-                <input type="text" id="set-collab-name" placeholder="Es. Marco / Reception" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
-              </div>
-              <div>
-                <label class="block text-[11px] studio-muted mb-1">Email Google Collaboratore</label>
-                <input type="email" id="set-collab-email" placeholder="collaboratore@gmail.com" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
-              </div>
+            <button type="button" onclick="resetHomeSlotOrder()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-chip shrink-0">Reset ordine</button>
+          </div>
+          <div id="home-slots-order-list" class="space-y-2"></div>
+        </div>
+
+        <div id="graphics-logo-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-bold studio-strong">Logo Studio</p>
+              <p class="text-[11px] studio-muted mt-0.5">Carica il logo dello studio (visibile in Home, barra, accesso e moduli)</p>
             </div>
+            <img id="preview-logo-settings" src="" alt="Anteprima Logo" class="hidden h-14 max-w-[110px] w-auto object-contain shrink-0">
           </div>
 
-          <div class="border rounded-xl p-4 space-y-3 studio-elevated">
-            <div>
-              <p class="text-xs font-bold studio-strong">Collaboratori Tatuatori</p>
-              <p class="text-[11px] studio-muted mt-0.5">Inserisci uno per riga o separati da virgola nel formato <code>Nome: email@gmail.com</code> (oppure solo <code>email@gmail.com</code>). Accedono a tutta l'app tranne Configura, e possono personalizzare solo Tema e Colore per il proprio account.</p>
-            </div>
-            <textarea id="set-tatuatori-collab" rows="4" placeholder="Es. Lorenzo: lorenzo.tattoo@gmail.com&#10;Manu: manu.tattoo@gmail.com" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn cursor-pointer transition">
+              <span>Carica Logo Studio</span>
+              <input type="file" id="set-logo-file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden">
+            </label>
           </div>
+        </div>
+      </div>
 
-          <div class="border rounded-xl p-4 space-y-2.5 studio-elevated">
+      <!-- SOTTOPAGINA B: TESTI CONSENSO, CURA TATUAGGIO & WHATSAPP -->
+      <div id="settings-subtab-texts" class="settings-subtab-panel border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
+        <div class="border-b pb-3 studio-divider">
+          <h3 class="text-base font-bold studio-accent-text">Consenso, Cura Tatuaggio & WhatsApp</h3>
+          <p class="text-xs studio-muted mt-0.5">Testi legali, istruzioni post-tatuaggio e modelli di invio WhatsApp</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold studio-muted mb-1">Testo Consenso Informato & GDPR</label>
+          <textarea id="set-consenso-text" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold studio-muted mb-1">Guida Cura del Tatuaggio (invio cliente)</label>
+          <textarea id="set-care-guide" rows="5" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <p class="text-[11px] studio-faint mt-1">Variabili supportate: <code>{nome}</code>, <code>{tatuatore}</code>, <code>{studio}</code></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold studio-muted mb-1">Modello Messaggio WhatsApp Appuntamento</label>
+          <textarea id="set-wa-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{link}</code></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold studio-muted mb-1">Messaggio "Ricorda Appuntamento" (Domani)</label>
+          <textarea id="set-reminder-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{studio}</code></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold studio-muted mb-1">Messaggio Auguri Compleanno & Buono Sconto</label>
+          <textarea id="set-birthday-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{studio}</code></p>
+        </div>
+      </div>
+
+      <!-- SOTTOPAGINA C: PROFILO (ACCOUNT + COLLABORATORE + TATUATORI + VERSIONE/COPYRIGHT) -->
+      <div id="settings-subtab-profile" class="settings-subtab-panel border rounded-2xl p-4 sm:p-6 space-y-5 studio-card">
+        <div class="border-b pb-3 studio-divider">
+          <h3 class="text-base font-bold studio-accent-text">Profilo, Collaboratori & Tatuatori</h3>
+          <p class="text-xs studio-muted mt-0.5">Account principale, collaboratori, elenco tatuatori e dicitura versione/copyright</p>
+        </div>
+
+        <div class="border rounded-xl p-4 space-y-1.5 studio-elevated">
+          <p class="text-xs font-bold studio-strong">Account Google Principale Attivo</p>
+          <p id="profile-email-display" class="text-xs studio-muted">--</p>
+          <p id="profile-uid-display" class="text-[11px] studio-faint">--</p>
+        </div>
+
+        <div class="border rounded-xl p-4 space-y-3 studio-soft">
+          <div>
+            <p class="text-xs font-bold studio-strong">Secondo Account Google (Collaboratore Principale)</p>
+            <p class="text-[11px] studio-muted mt-0.5">Registra l'indirizzo Gmail del collaboratore principale con accesso completo anche alle impostazioni</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="set-tatuatori" class="block text-xs font-bold studio-strong">Area Elenco Tatuatori</label>
-              <p class="text-[11px] studio-muted mt-0.5">Inserisci i nomi separati da virgola: aggiornano form prenotazioni, calendario e filtri archivio</p>
+              <label class="block text-[11px] studio-muted mb-1">Nome Collaboratore</label>
+              <input type="text" id="set-collab-name" placeholder="Es. Marco / Reception" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
             </div>
-            <input type="text" id="set-tatuatori" placeholder="Lorenzo, Manu, Spada, Steve, assegnare" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            <div>
+              <label class="block text-[11px] studio-muted mb-1">Email Google Collaboratore</label>
+              <input type="email" id="set-collab-email" placeholder="collaboratore@gmail.com" class="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none studio-input">
+            </div>
           </div>
         </div>
 
-        <div id="settings-save-bar" class="border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
-          <span id="settings-status" class="text-xs text-emerald-500 hidden">✓ Impostazioni salvate!</span>
-          <button type="button" onclick="saveStudioSettings()" class="w-full sm:w-auto sm:ml-auto px-5 py-3 rounded-xl text-xs font-bold studio-accent-btn transition">
-            Salva Impostazioni Studio
-          </button>
+        <div class="border rounded-xl p-4 space-y-3 studio-elevated">
+          <div>
+            <p class="text-xs font-bold studio-strong">Collaboratori Tatuatori</p>
+            <p class="text-[11px] studio-muted mt-0.5">Inserisci uno per riga o separati da virgola nel formato <code>Nome: email@gmail.com</code> (oppure solo <code>email@gmail.com</code>). Accedono a tutta l'app tranne Configura, e possono personalizzare solo Tema e Colore per il proprio account.</p>
+          </div>
+          <textarea id="set-tatuatori-collab" rows="4" placeholder="Es. Lorenzo: lorenzo.tattoo@gmail.com&#10;Manu: manu.tattoo@gmail.com" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input"></textarea>
         </div>
+
+        <div class="border rounded-xl p-4 space-y-2.5 studio-elevated">
+          <div>
+            <label for="set-tatuatori" class="block text-xs font-bold studio-strong">Area Elenco Tatuatori</label>
+            <p class="text-[11px] studio-muted mt-0.5">Inserisci i nomi separati da virgola: aggiornano form prenotazioni, calendario e filtri archivio</p>
+          </div>
+          <input type="text" id="set-tatuatori" placeholder="Lorenzo, Manu, Spada, Steve, assegnare" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+        </div>
+
+        <div class="border rounded-xl p-4 space-y-2.5 studio-soft">
+          <div>
+            <label for="set-version-copyright" class="block text-xs font-bold studio-strong">Versione App & Dicitura Copyright (Footer & Info App)</label>
+            <p class="text-[11px] studio-muted mt-0.5">Modificabile da Admin per aggiornamenti futuri e personalizzazione</p>
+          </div>
+          <input type="text" id="set-version-copyright" placeholder="Studio Desk - ms.creator ver. beta copyright 2026" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input">
+        </div>
+      </div>
+
+      <div id="settings-save-bar" class="border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
+        <span id="settings-status" class="text-xs text-emerald-500 hidden">✓ Impostazioni salvate!</span>
+        <button type="button" onclick="saveStudioSettings()" class="w-full sm:w-auto sm:ml-auto px-5 py-3 rounded-xl text-xs font-bold studio-accent-btn transition">
+          Salva Impostazioni Studio
+        </button>
       </div>
     </section>
 
@@ -997,7 +1026,7 @@
         <div class="flex items-start justify-between gap-2 border-b pb-3 studio-divider">
           <div class="min-w-0">
             <h2 id="info-app-title" class="text-lg sm:text-xl font-extrabold studio-strong leading-snug">Studio Desk</h2>
-            <p class="text-[10px] studio-faint mt-0.5">BETA TEST (ms-db.creator) Copyright 2026</p>
+            <p id="info-version-text" class="text-[10px] studio-faint mt-0.5">Studio Desk - ms.creator ver. beta copyright 2026</p>
           </div>
           <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
         </div>
@@ -1228,7 +1257,7 @@
 
   <!-- PIE DI PAGINA SU UN RIGO IN PICCOLO -->
   <footer class="pt-4 pb-5 px-4 text-center">
-    <p class="text-[10px] studio-faint tracking-wide">(Studio Desk - beta test) (ms-db.creator) copyright 2026</p>
+    <p id="footer-version-text" class="text-[10px] studio-faint tracking-wide">Studio Desk - ms.creator ver. beta copyright 2026</p>
   </footer>
 
   <!-- SCRIPT FIREBASE -->
@@ -1249,6 +1278,7 @@
 
     const MAIN_ADMIN_EMAIL = "";
     const BACKUP_REMINDER_DAYS = 90;
+    const DEFAULT_VERSION_COPYRIGHT = "Studio Desk - ms.creator ver. beta copyright 2026";
     const DEFAULT_HOME_SLOT_ORDER = ["compleanni", "oggi", "domani", "backup"];
     const HOME_SLOT_META = {
       compleanni: { title: "Oggi è il compleanno di…", desc: "Compleanni dei clienti registrati" },
@@ -1323,11 +1353,21 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       emailCollaboratore: "",
       tatuatoriCollaboratori: [],
       emailTatuatoriCollaboratori: [],
+      versioneCopyright: DEFAULT_VERSION_COPYRIGHT,
       ultimoBackupAt: ""
     };
 
     let studioSettings = { ...DEFAULT_SETTINGS };
     const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function applyVersionCopyrightText(rawText) {
+      const clean = (rawText && String(rawText).trim()) ? String(rawText).trim() : DEFAULT_VERSION_COPYRIGHT;
+      studioSettings.versioneCopyright = clean;
+      const footerEl = document.getElementById("footer-version-text");
+      const infoEl = document.getElementById("info-version-text");
+      if (footerEl) footerEl.textContent = clean;
+      if (infoEl) infoEl.textContent = clean;
+    }
 
     function normalizeSlotOrder(orderList) {
       const base = Array.isArray(orderList) ? orderList : [];
@@ -1958,9 +1998,30 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const isTattooCollab = currentUserRole === "tatuatore";
       const allowIncassi = canViewIncassi();
 
+      const homeIncassiCard = document.getElementById("home-incassi-card");
+      const homeQuickCards = document.getElementById("home-quick-cards");
+      if (homeIncassiCard) {
+        homeIncassiCard.classList.toggle("hidden", !allowIncassi);
+      }
+      if (homeQuickCards) {
+        homeQuickCards.className = allowIncassi
+          ? "grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+          : "grid grid-cols-1 sm:grid-cols-2 gap-2.5";
+      }
+
       const homeConfigBtn = document.getElementById("home-config-btn");
+      const homeBottomTitle = document.getElementById("home-bottom-settings-title");
+      const homeBottomDesc = document.getElementById("home-bottom-settings-desc");
       if (homeConfigBtn) {
-        homeConfigBtn.classList.toggle("hidden", !canConfig);
+        homeConfigBtn.textContent = canConfig ? "⚙ Impostazioni Studio" : "🎨 Tema & Colore";
+      }
+      if (homeBottomTitle) {
+        homeBottomTitle.textContent = canConfig ? "Impostazioni Studio, Grafica & Profilo" : "Personalizzazione Tema & Colore";
+      }
+      if (homeBottomDesc) {
+        homeBottomDesc.textContent = canConfig
+          ? "Personalizza logo, colori, testi consenso, messaggi WhatsApp e collaboratori"
+          : "Scegli modalità chiara/scura e colore principale per il tuo account";
       }
 
       const tabIncassiBtn = document.getElementById("tab-btn-incassi");
@@ -1977,10 +2038,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         switchAdminTab("bookings");
       }
 
-      const tabSettingsBtn = document.getElementById("tab-btn-settings");
-      if (tabSettingsBtn) {
-        tabSettingsBtn.classList.remove("hidden");
-        tabSettingsBtn.textContent = canConfig ? "Impostazioni Studio" : "Tema & Colore";
+      const settingsHeading = document.getElementById("settings-view-heading");
+      if (settingsHeading) {
+        settingsHeading.textContent = canConfig ? "Impostazioni Studio" : "Tema & Colore";
       }
 
       const menuSettingsBtn = document.querySelector('#nav-dropdown-menu button[onclick*="settings"]');
@@ -2040,6 +2100,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (wrapper && !wrapper.contains(event.target)) {
         closeNavMenu();
       }
+      const clientBox = document.getElementById("returning-client-box");
+      const resultsBox = document.getElementById("returning-client-results");
+      if (clientBox && resultsBox && !clientBox.contains(event.target)) {
+        resultsBox.classList.add("hidden");
+      }
     });
 
     window.selectNavAction = (action) => {
@@ -2052,7 +2117,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         if (canViewIncassi()) openAdminSection("incassi");
         else openAdminSection("bookings");
       }
-      else if (action === "settings") openAdminSection("settings");
+      else if (action === "settings") openSettingsView();
       else if (action === "info") showView("info-view");
       else if (action === "logout") logoutAdmin();
     };
@@ -2242,6 +2307,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       studioSettings = merged;
       applyStudioBranding(merged.nomeStudio, merged.sottotitoloStudio);
+      applyVersionCopyrightText(merged.versioneCopyright);
       applyThemeMode(merged.temaMode || "system");
       applyAccentColor(merged.coloreAccento, true);
       applyLogoSrc(merged.logoUrl);
@@ -2267,6 +2333,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const setCollabName = document.getElementById("set-collab-name");
       const setCollabEmail = document.getElementById("set-collab-email");
       const setTattooCollab = document.getElementById("set-tatuatori-collab");
+      const setVersionCopy = document.getElementById("set-version-copyright");
 
       if (setStudioName) setStudioName.value = merged.nomeStudio;
       if (setStudioSub) setStudioSub.value = merged.sottotitoloStudio;
@@ -2279,6 +2346,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (setCollabName) setCollabName.value = merged.nomeCollaboratore || "";
       if (setCollabEmail) setCollabEmail.value = merged.emailCollaboratore || "";
       if (setTattooCollab) setTattooCollab.value = formatTattooCollaboratorsForInput(merged.tatuatoriCollaboratori);
+      if (setVersionCopy) setVersionCopy.value = merged.versioneCopyright || DEFAULT_VERSION_COPYRIGHT;
 
       applyRolePermissionsToUI();
     }
@@ -2341,19 +2409,75 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function populateReturningClientDropdown(selectedKey = "") {
-      const select = document.getElementById("returning-client-select");
-      if (!select) return;
-      const current = selectedKey || select.value || "";
-      select.innerHTML = `<option value="">-- Seleziona per precompilare dati e documento --</option>` +
-        clientDirectory.map(c => {
-          const birthTxt = c.latest.data_nascita ? ` (${formatBirthDateItalian(c.latest.data_nascita)})` : "";
-          const countTxt = ` • ${c.sessions.length} sedut${c.sessions.length === 1 ? 'a' : 'e'}`;
-          return `<option value="${c.clientKey}">${c.latest.cognome || ""} ${c.latest.nome || ""}${birthTxt}${countTxt}</option>`;
-        }).join("");
-      if (current && clientDirectory.some(c => c.clientKey === current)) {
-        select.value = current;
+      const hiddenInput = document.getElementById("returning-client-select");
+      const searchInput = document.getElementById("returning-client-search");
+      const badgeEl = document.getElementById("returning-client-selected-badge");
+      if (!hiddenInput) return;
+
+      const current = selectedKey || hiddenInput.value || "";
+      if (current) {
+        const match = clientDirectory.find(c => c.clientKey === current);
+        if (match) {
+          hiddenInput.value = match.clientKey;
+          if (searchInput) searchInput.value = `${match.latest.nome || ""} ${match.latest.cognome || ""}`.trim();
+          if (badgeEl) {
+            badgeEl.textContent = `✓ Cliente selezionato: ${match.latest.nome || ""} ${match.latest.cognome || ""}`;
+            badgeEl.classList.remove("hidden");
+          }
+          return;
+        }
+      }
+      if (!selectedKey && badgeEl) {
+        badgeEl.classList.add("hidden");
       }
     }
+
+    window.filterReturningClientResults = async (rawTerm) => {
+      const resultsBox = document.getElementById("returning-client-results");
+      if (!resultsBox) return;
+
+      if (clientDirectory.length === 0) {
+        try {
+          const snap = await getDocs(query(collection(db, "appuntamenti"), limit(150)));
+          const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          rebuildClientDirectory(all);
+        } catch (_) {}
+      }
+
+      const term = String(rawTerm || "").trim().toLowerCase();
+      if (!term) {
+        resultsBox.classList.add("hidden");
+        resultsBox.innerHTML = "";
+        return;
+      }
+
+      const matches = clientDirectory.filter(c => {
+        const full1 = `${c.latest.nome || ""} ${c.latest.cognome || ""}`.toLowerCase();
+        const full2 = `${c.latest.cognome || ""} ${c.latest.nome || ""}`.toLowerCase();
+        return full1.includes(term) || full2.includes(term);
+      }).slice(0, 12);
+
+      if (matches.length === 0) {
+        resultsBox.innerHTML = `<p class="px-3.5 py-2.5 text-xs studio-faint">Nessun cliente trovato con questo nome.</p>`;
+        resultsBox.classList.remove("hidden");
+        return;
+      }
+
+      resultsBox.innerHTML = matches.map(c => {
+        const birthTxt = c.latest.data_nascita ? ` • Nato il ${formatBirthDateItalian(c.latest.data_nascita)}` : "";
+        const countTxt = `${c.sessions.length} sedut${c.sessions.length === 1 ? 'a' : 'e'}`;
+        return `
+          <button type="button" onclick="applyReturningClientFromSelect('${c.clientKey}')" class="w-full text-left px-3.5 py-2.5 text-xs hover:brightness-110 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold studio-strong block truncate">${escapeHtml(c.latest.nome || "")} ${escapeHtml(c.latest.cognome || "")}</span>
+              <span class="text-[11px] studio-muted block truncate">${countTxt}${birthTxt}</span>
+            </div>
+            <span class="text-[11px] font-bold studio-accent-text shrink-0">Compila →</span>
+          </button>
+        `;
+      }).join("");
+      resultsBox.classList.remove("hidden");
+    };
 
     function prefillFormFromClientRecord(record, keepDateOra = "") {
       if (!record) return;
@@ -2381,6 +2505,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const profile = clientDirectory.find(c => c.clientKey === clientKey);
       if (!profile) return;
       const currentDateOra = document.getElementById('data_ora').value;
+      const hiddenInput = document.getElementById('returning-client-select');
+      const searchInput = document.getElementById('returning-client-search');
+      const resultsBox = document.getElementById('returning-client-results');
+      const badgeEl = document.getElementById('returning-client-selected-badge');
+
+      if (hiddenInput) hiddenInput.value = profile.clientKey;
+      if (searchInput) searchInput.value = `${profile.latest.nome || ""} ${profile.latest.cognome || ""}`.trim();
+      if (resultsBox) resultsBox.classList.add("hidden");
+      if (badgeEl) {
+        badgeEl.textContent = `✓ Dati precompilati per ${profile.latest.nome || ""} ${profile.latest.cognome || ""}`;
+        badgeEl.classList.remove("hidden");
+      }
+
       prefillFormFromClientRecord(profile.latest, currentDateOra);
       document.getElementById('acconto').value = "";
       document.getElementById('prezzo_finale').value = "";
@@ -2390,7 +2527,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.clearReturningClientSelection = () => {
       const sel = document.getElementById('returning-client-select');
+      const searchInput = document.getElementById('returning-client-search');
+      const resultsBox = document.getElementById('returning-client-results');
+      const badgeEl = document.getElementById('returning-client-selected-badge');
       if (sel) sel.value = "";
+      if (searchInput) searchInput.value = "";
+      if (resultsBox) {
+        resultsBox.innerHTML = "";
+        resultsBox.classList.add("hidden");
+      }
+      if (badgeEl) badgeEl.classList.add("hidden");
+
       document.getElementById('nome').value = "";
       document.getElementById('cognome').value = "";
       document.getElementById('data_nascita').value = "";
@@ -2652,15 +2799,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       const isBookings = tab === "bookings";
       const isIncassi = tab === "incassi";
-      const isSettings = tab === "settings";
 
       document.getElementById("admin-tab-bookings").classList.toggle("hidden", !isBookings);
       document.getElementById("admin-tab-incassi").classList.toggle("hidden", !isIncassi);
-      document.getElementById("admin-tab-settings").classList.toggle("hidden", !isSettings);
 
       const btnBookings = document.getElementById("tab-btn-bookings");
       const btnIncassi = document.getElementById("tab-btn-incassi");
-      const btnSettings = document.getElementById("tab-btn-settings");
 
       if (btnBookings) {
         btnBookings.className = isBookings
@@ -2674,18 +2818,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
       }
 
-      if (btnSettings) {
-        btnSettings.className = isSettings
-          ? "px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn"
-          : "px-3.5 py-2 rounded-xl text-xs font-medium studio-chip";
-      }
-
       if (isIncassi) {
         handleIncassiPeriodChange();
-      } else if (isSettings) {
-        draftSlotOrder = normalizeSlotOrder(studioSettings.ordineSlotHome);
-        renderSlotOrderEditor();
-        switchSettingsSubtab(activeSettingsSubtab || "graphics");
       }
     };
 
@@ -2696,11 +2830,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.openAdminSection = (tab) => {
+      if (tab === "settings") {
+        openSettingsView();
+        return;
+      }
       showView("admin-view");
       switchAdminTab(tab);
-      if (tab === "settings") {
-        switchSettingsSubtab("graphics");
-      }
+    };
+
+    window.openSettingsView = () => {
+      draftSlotOrder = normalizeSlotOrder(studioSettings.ordineSlotHome);
+      renderSlotOrderEditor();
+      showView("settings-view");
+      switchSettingsSubtab(activeSettingsSubtab || "graphics");
     };
 
     window.saveStudioSettings = async () => {
@@ -2728,6 +2870,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const emailTatuatoriCollaboratori = tatuatoriCollaboratori.map(c => c.email);
       const finalLogoUrl = pendingLogoDataUrl !== null ? pendingLogoDataUrl : (studioSettings.logoUrl || "");
       const finalSlotOrder = normalizeSlotOrder(draftSlotOrder);
+      const versionCopyrightVal = document.getElementById("set-version-copyright")?.value.trim() || DEFAULT_VERSION_COPYRIGHT;
 
       const payload = {
         nomeStudio: document.getElementById("set-studio-name")?.value.trim() || DEFAULT_SETTINGS.nomeStudio,
@@ -2746,6 +2889,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         emailCollaboratore: document.getElementById("set-collab-email")?.value.trim().toLowerCase() || "",
         tatuatoriCollaboratori,
         emailTatuatoriCollaboratori,
+        versioneCopyright: versionCopyrightVal,
         updatedAt: serverTimestamp()
       };
 
@@ -2859,6 +3003,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('whatsapp').value = "+39 ";
       document.getElementById('acconto').value = "";
       document.getElementById('prezzo_finale').value = "";
+      document.getElementById('returning-client-select').value = "";
+      document.getElementById('returning-client-search').value = "";
+      document.getElementById('returning-client-results').classList.add('hidden');
+      document.getElementById('returning-client-selected-badge').classList.add('hidden');
       document.getElementById('is-remoto').checked = false;
       document.getElementById('is-minorenne').checked = false;
       if (options.defaultDateOra) {
@@ -3512,7 +3660,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.showView = (viewId) => {
       closeNavMenu();
-      ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'info-view'].forEach(id => {
+      ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'settings-view', 'info-view'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
@@ -3527,6 +3675,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       if (viewId === 'admin-view') {
         loadAdminBookings();
+      }
+      if (viewId === 'settings-view') {
+        draftSlotOrder = normalizeSlotOrder(studioSettings.ordineSlotHome);
+        renderSlotOrderEditor();
+        syncSubtabVisibility(activeSettingsSubtab || "graphics");
       }
       if (viewId === 'info-view') {
         toggleExportMonthPicker();
@@ -3632,6 +3785,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           document.getElementById('whatsapp').value = "+39 ";
           document.getElementById('acconto').value = "";
           document.getElementById('prezzo_finale').value = "";
+          document.getElementById('returning-client-select').value = "";
+          document.getElementById('returning-client-search').value = "";
+          document.getElementById('returning-client-results').classList.add('hidden');
+          document.getElementById('returning-client-selected-badge').classList.add('hidden');
           document.getElementById('is-remoto').checked = false;
           document.getElementById('is-minorenne').checked = false;
           toggleRemoteMode();
