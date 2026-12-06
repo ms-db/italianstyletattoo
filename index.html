@@ -461,21 +461,21 @@
       </div>
 
       <div id="remote-edit-banner" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-xl p-3 mb-4 flex items-center justify-between gap-2">
-        <span class="text-xs font-semibold studio-strong">Modalità completamento scheda da remoto</span>
+        <span class="text-xs font-semibold studio-strong">Modalità completamento appuntamento da remoto</span>
         <button type="button" onclick="openNewBookingForm()" class="text-[11px] font-bold studio-accent-text underline shrink-0">Nuovo appuntamento</button>
       </div>
 
       <form id="booking-form" class="space-y-4">
         <div id="returning-client-box" class="border rounded-xl p-3.5 space-y-2.5 studio-elevated">
           <div class="flex items-center justify-between gap-2">
-            <label for="returning-client-search" class="text-xs font-bold studio-strong">Cliente già registrato (nuovo tatuaggio)</label>
+            <label for="returning-client-search" class="text-xs font-bold studio-strong">Cliente già in archivio</label>
             <button type="button" onclick="clearReturningClientSelection()" class="text-[11px] studio-accent-text hover:underline shrink-0">Nuovo cliente</button>
           </div>
           <input type="hidden" id="returning-client-select" value="">
           <input type="text" id="returning-client-search" oninput="filterReturningClientResults(this.value)" onfocus="filterReturningClientResults(this.value)" placeholder="Ricerca cliente per nome..." autocomplete="off" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input">
           <div id="returning-client-results" class="hidden border rounded-xl max-h-44 overflow-y-auto divide-y studio-divider studio-soft"></div>
           <p id="returning-client-selected-badge" class="hidden text-[11px] font-semibold text-emerald-500"></p>
-          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Precompila anagrafica, documento e genitore: aggiorna data, tatuatore, importi, eventuale documento e nuova firma.</p>
+          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Cerca un cliente già in archivio per precompilare dati e aggiornare documento, data, tatuatore, importi e nuova firma; se è un cliente nuovo puoi proseguire direttamente alla compilazione qui sotto.</p>
         </div>
 
         <div id="remote-mode-box" class="border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 studio-soft">
@@ -621,7 +621,10 @@
     <!-- 3. BIGLIETTO & QR -->
     <section id="ticket-view" class="hidden max-w-xl mx-auto">
       <div class="border rounded-3xl overflow-hidden shadow-2xl studio-card">
-        <div class="p-5 sm:p-6 text-center border-b border-dashed studio-elevated">
+        <div class="p-5 sm:p-6 text-center border-b border-dashed studio-elevated relative">
+          <button type="button" id="ticket-close-x-btn" onclick="goBackFromTicket()" title="Chiudi" aria-label="Chiudi" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl text-xs font-bold studio-chip border studio-divider flex items-center justify-center transition">
+            ✕
+          </button>
           <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-24 sm:h-28 max-w-[220px] mx-auto mb-3 object-contain">
           <span id="t-badge" class="inline-block px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider studio-accent-badge">
             Memorandum & Consenso Firmato
@@ -655,7 +658,7 @@
           </div>
 
           <div id="ticket-complete-box" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-2xl p-4 space-y-2 text-center">
-            <p class="text-xs font-bold studio-strong">Scheda da completare il giorno dell'appuntamento</p>
+            <p class="text-xs font-bold studio-strong">Appuntamento da completare il giorno della seduta</p>
             <p class="text-[11px] studio-muted">Aggiungi dati anagrafici, documento e firma digitale direttamente su questo biglietto.</p>
             <button type="button" id="t-complete-btn" class="w-full py-3 px-4 rounded-xl text-xs font-bold studio-accent-btn transition">
               Completa Dati, Documento & Firma
@@ -684,8 +687,8 @@
       </div>
 
       <div id="staff-back-btn" class="hidden mt-4 flex justify-center gap-4">
-        <button onclick="showView('home-view')" class="text-xs studio-muted hover:underline">← Torna alla Home</button>
-        <button onclick="openNewBookingForm()" class="text-xs studio-accent-text hover:underline">+ Nuovo cliente</button>
+        <button type="button" onclick="goBackFromTicket()" class="text-xs studio-muted hover:underline">← Torna indietro</button>
+        <button type="button" onclick="openNewBookingForm()" class="text-xs studio-accent-text hover:underline">+ Nuovo cliente</button>
       </div>
     </section>
 
@@ -1307,6 +1310,8 @@
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
     let draftSlotOrder = [...DEFAULT_HOME_SLOT_ORDER];
+    let currentVisibleViewId = "login-view";
+    let previousViewId = "home-view";
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -2956,7 +2961,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
 
       if (editingBookingId) {
-        submitBtn.textContent = "Aggiorna Scheda, Documento & Firma";
+        submitBtn.textContent = "Aggiorna Appuntamento, Documento & Firma";
       } else {
         submitBtn.textContent = isRemote
           ? "Salva Appuntamento Remoto & Genera Link"
@@ -3660,6 +3665,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.showView = (viewId) => {
       closeNavMenu();
+      if (viewId !== currentVisibleViewId && currentVisibleViewId !== 'login-view') {
+        previousViewId = currentVisibleViewId;
+      }
+      currentVisibleViewId = viewId;
+
       ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'settings-view', 'info-view'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
@@ -3689,6 +3699,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         setTimeout(resizeCanvas, 100);
         updateRemainingBalancePreview();
       }
+    };
+
+    window.goBackFromTicket = () => {
+      const allowedReturnViews = ['admin-view', 'calendar-view', 'home-view', 'form-view', 'settings-view', 'info-view'];
+      const target = allowedReturnViews.includes(previousViewId) && previousViewId !== 'ticket-view'
+        ? previousViewId
+        : (auth.currentUser ? 'admin-view' : 'home-view');
+      showView(target);
     };
 
     const googleProvider = new GoogleAuthProvider();
@@ -3802,7 +3820,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       } finally {
         btn.disabled = false;
         btn.textContent = editingBookingId
-          ? "Aggiorna Scheda, Documento & Firma"
+          ? "Aggiorna Appuntamento, Documento & Firma"
           : "Salva e Genera Biglietto con QR";
       }
     });
@@ -4001,7 +4019,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const deleteFooterHtml = allowDelete
           ? `
             <div class="flex justify-end pt-2 border-t studio-divider">
-              <button type="button" onclick="deleteBooking('${item.id}')" title="Elimina scheda cliente" aria-label="Elimina scheda cliente" class="p-2 rounded-lg bg-red-600/10 text-red-500 hover:bg-red-600/20 text-xs leading-none transition">
+              <button type="button" onclick="deleteBooking('${item.id}')" title="Elimina appuntamento" aria-label="Elimina appuntamento" class="p-2 rounded-lg bg-red-600/10 text-red-500 hover:bg-red-600/20 text-xs leading-none transition">
                 🗑
               </button>
             </div>
