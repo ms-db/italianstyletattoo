@@ -1,9 +1,10 @@
-const CACHE_NAME = 'tattoo-v2';
+const CACHE_NAME = 'tattoo-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './logo.png',
+  './apple-touch-icon.png',
   './icon-192.png',
   './icon-512.png'
 ];
@@ -32,21 +33,31 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
-// 3. Network-First solo per i file locali (lascia libero Firebase)
+// 3. Network-First solo per i file locali (esclude link pubblici ?ticket= e chiamate esterne)
 self.addEventListener('fetch', (e) => {
-  // Ignora richieste non-GET e chiamate esterne (Firebase, Google Fonts, ecc.)
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) {
+  if (e.request.method !== 'GET') {
+    return;
+  }
+
+  const reqUrl = new URL(e.request.url);
+  if (reqUrl.origin !== self.location.origin) {
+    return;
+  }
+
+  // Non cachare mai link con parametri ticket per evitare persistenza dati tra sessioni
+  if (reqUrl.searchParams.has('ticket')) {
     return;
   }
 
   e.respondWith(
     fetch(e.request)
       .then((networkResponse) => {
-        // Aggiorna la cache con la versione più recente scaricata
-        const responseClone = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(e.request, responseClone);
-        });
+        if (networkResponse && networkResponse.ok && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(e.request, responseClone);
+          });
+        }
         return networkResponse;
       })
       .catch(() => caches.match(e.request))
