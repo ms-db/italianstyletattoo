@@ -1281,7 +1281,7 @@
       measurementId: "G-FY4D63HYTF"
     };
 
-    const MAIN_ADMIN_EMAIL = "";
+    const MAIN_ADMIN_EMAIL = "italianstyletattoo1@gmail.com";
     const BACKUP_REMINDER_DAYS = 90;
     const SETTINGS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const DEFAULT_VERSION_COPYRIGHT = "Studio Desk - ms.creator ver. beta copyright 2026";
@@ -1323,6 +1323,7 @@
     let loadedDayWindowKey = "";
     let hasLoadedAdminOnce = false;
     let hasFetchedSettingsThisSession = false;
+    let hasFetchedRemoteSettings = false;
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -1793,8 +1794,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function sanitizeLogoSrc(val) {
       const str = String(val ?? "").trim();
       if (!str) return "";
-      if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(str)) return str;
-      if (/^(https:\/\/|\.\/|\/)[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+$/i.test(str) && !/^javascript:/i.test(str)) return str;
+      if (/^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon);base64,/i.test(str)) {
+        return str.replace(/\s+/g, "");
+      }
+      if (/^https:\/\//i.test(str)) {
+        return str;
+      }
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(str)) {
+        return str;
+      }
       return "";
     }
 
@@ -2058,7 +2066,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function getUserRole(user) {
-      if (!user || !user.email) return "none";
+      if (!user || !user.email || user.emailVerified === false) return "none";
       const currentEmail = user.email.trim().toLowerCase();
       const mainEmail = (MAIN_ADMIN_EMAIL || "").trim().toLowerCase();
       const collabEmail = (studioSettings.emailCollaboratore || "").trim().toLowerCase();
@@ -2559,6 +2567,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         const snap = await getDoc(doc(db, "impostazioni", "studio_config"));
         hasFetchedSettingsThisSession = true;
+        hasFetchedRemoteSettings = true;
         if (snap.exists()) {
           const remoteData = snap.data();
           writeCachedSettings(remoteData);
@@ -3917,7 +3926,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         if (user) {
           currentUserEmail = (user.email || "").trim().toLowerCase();
-          await loadStudioSettings();
+          await loadStudioSettings(!hasFetchedRemoteSettings);
           currentUserRole = getUserRole(user);
           applyStudioSettingsToUI(studioSettings);
 
