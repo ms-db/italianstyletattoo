@@ -4420,7 +4420,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    if (
+      'serviceWorker' in navigator &&
+      location.hostname !== '127.0.0.1' &&
+      location.hostname !== 'localhost'
+    ) {
+      navigator.serviceWorker.register('sw.js');
+    }
   </script>
 </body>
 </html>
