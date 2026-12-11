@@ -2,11 +2,9 @@
 <html lang="it" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="referrer" content="no-referrer" />
   <meta id="meta-viewport" name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio Desk - Prenotazioni & Consenso</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta id="meta-theme-color" name="theme-color" content="#09090b" />
@@ -682,7 +680,7 @@
             <button type="button" onclick="copyTicketLink()" class="px-2.5 py-1 text-[11px] font-medium rounded-lg shrink-0 studio-chip">Copia</button>
           </div>
 
-          <a id="wa-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="mt-2.5 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition text-center">
+          <a id="wa-share-btn" href="#" target="_blank" class="mt-2.5 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition text-center">
             <span>Invia promemoria su WhatsApp</span>
           </a>
         </div>
@@ -1173,7 +1171,7 @@
           <p id="rem-message-preview" class="text-xs studio-muted whitespace-pre-line leading-relaxed">--</p>
         </div>
 
-        <a id="rem-wa-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
+        <a id="rem-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
           <span>Ricorda appuntamento su WhatsApp</span>
         </a>
       </div>
@@ -1198,7 +1196,7 @@
           <p id="bday-message-preview" class="text-xs studio-muted whitespace-pre-line leading-relaxed">--</p>
         </div>
 
-        <a id="bday-wa-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
+        <a id="bday-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
           <span>Invia auguri e buono sconto</span>
         </a>
       </div>
@@ -1252,7 +1250,7 @@
           </button>
         </div>
 
-        <a id="m-care-wa-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-xs transition text-center">
+        <a id="m-care-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-xs transition text-center">
           <span>Invia Cura del Tatuaggio su WhatsApp</span>
         </a>
       </div>
@@ -1281,7 +1279,7 @@
       measurementId: "G-FY4D63HYTF"
     };
 
-    const MAIN_ADMIN_EMAIL = "italianstyletattoo1@gmail.com";
+    const MAIN_ADMIN_EMAIL = "";
     const BACKUP_REMINDER_DAYS = 90;
     const SETTINGS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const DEFAULT_VERSION_COPYRIGHT = "Studio Desk - ms.creator ver. beta copyright 2026";
@@ -1323,7 +1321,6 @@
     let loadedDayWindowKey = "";
     let hasLoadedAdminOnce = false;
     let hasFetchedSettingsThisSession = false;
-    let hasFetchedRemoteSettings = false;
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -1782,28 +1779,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#39;");
-    }
-
-    function sanitizeSignatureDataUrl(val) {
-      const str = String(val ?? "").trim();
-      return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(str) ? str : "";
-    }
-
-    function sanitizeLogoSrc(val) {
-      const str = String(val ?? "").trim();
-      if (!str) return "";
-      if (/^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon);base64,/i.test(str)) {
-        return str.replace(/\s+/g, "");
-      }
-      if (/^https:\/\//i.test(str)) {
-        return str;
-      }
-      if (!/^[a-z][a-z0-9+.-]*:/i.test(str)) {
-        return str;
-      }
-      return "";
+        .replaceAll('"', "&quot;");
     }
 
     function triggerFileDownload(content, filename, mimeType) {
@@ -1817,7 +1793,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.downloadConsentsCsv = async () => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const btn = document.getElementById("btn-export-csv");
       const orig = btn.textContent;
       btn.disabled = true;
@@ -1886,7 +1861,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.downloadConsentsHtmlReport = async () => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const btn = document.getElementById("btn-export-html");
       const orig = btn.textContent;
       btn.disabled = true;
@@ -1901,9 +1875,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const parentBlock = r.isMinorenne && r.genitore
             ? `<p><strong>Genitore/Tutore:</strong> ${escapeHtml(r.genitore.nome)} ${escapeHtml(r.genitore.cognome)} (${escapeHtml(r.genitore.doc_tipo)} N. ${escapeHtml(r.genitore.doc_numero)})</p>`
             : "";
-          const safeSig = sanitizeSignatureDataUrl(r.signature);
-          const sigBlock = safeSig
-            ? `<div class="sig-box"><p class="sig-label">${r.isMinorenne ? "Firma Genitore/Tutore" : "Firma Cliente"}</p><img src="${safeSig}" alt="Firma" /></div>`
+          const sigBlock = r.signature
+            ? `<div class="sig-box"><p class="sig-label">${r.isMinorenne ? "Firma Genitore/Tutore" : "Firma Cliente"}</p><img src="${r.signature}" alt="Firma" /></div>`
             : `<div class="sig-box missing"><p class="sig-label">Firma non ancora acquisita (appuntamento remoto / da completare)</p></div>`;
 
           return `
@@ -1975,7 +1948,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.downloadFullArchiveJson = async () => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const btn = document.getElementById("btn-export-archive");
       const orig = btn.textContent;
       btn.disabled = true;
@@ -2066,7 +2038,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function getUserRole(user) {
-      if (!user || !user.email || user.emailVerified === false) return "none";
+      if (!user || !user.email) return "none";
       const currentEmail = user.email.trim().toLowerCase();
       const mainEmail = (MAIN_ADMIN_EMAIL || "").trim().toLowerCase();
       const collabEmail = (studioSettings.emailCollaboratore || "").trim().toLowerCase();
@@ -2252,41 +2224,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (arrow) arrow.textContent = willOpen ? "▴" : "▾";
     };
 
-    function handleDelegatedActionClick(event) {
-      const target = event.target?.closest?.("[data-action]");
-      if (!target) return;
-      const action = target.getAttribute("data-action");
-      const bookingId = target.getAttribute("data-booking-id") || "";
-      const clientKey = target.getAttribute("data-client-key") || "";
-      const closeClientModalFirst = target.hasAttribute("data-close-client-modal");
-
-      if (closeClientModalFirst) {
-        closeClientProfileModal();
-      }
-
-      if (action === "select-client") {
-        applyReturningClientFromSelect(clientKey);
-      } else if (action === "open-client") {
-        openClientProfileModal(clientKey);
-      } else if (action === "open-birthday") {
-        openBirthdayModalById(bookingId);
-      } else if (action === "open-reminder") {
-        openReminderModalById(bookingId);
-      } else if (action === "complete-booking") {
-        openCompleteRemoteBookingById(bookingId);
-      } else if (action === "reschedule-booking") {
-        openRescheduleModalById(bookingId);
-      } else if (action === "view-consenso") {
-        viewConsensoById(bookingId);
-      } else if (action === "open-ticket") {
-        openTicketById(bookingId);
-      } else if (action === "delete-booking") {
-        deleteBooking(bookingId);
-      }
-    }
-
     document.addEventListener("click", (event) => {
-      handleDelegatedActionClick(event);
       const wrapper = document.getElementById("nav-dropdown-wrapper");
       if (wrapper && !wrapper.contains(event.target)) {
         closeNavMenu();
@@ -2352,9 +2290,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.applyAccentColor = (hex, syncPicker = false) => {
-      const color = /^#[0-9a-fA-F]{6}$/.test(String(hex || "").trim())
-        ? String(hex).trim()
-        : "#f59e0b";
+      const color = hex || "#f59e0b";
       studioSettings.coloreAccento = color;
       document.documentElement.style.setProperty("--studio-accent", color);
       document.documentElement.style.setProperty("--studio-accent-text", isLightColor(color) ? "#000000" : "#ffffff");
@@ -2390,7 +2326,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function applyLogoSrc(url) {
-      const src = sanitizeLogoSrc(url);
+      const src = (url && String(url).trim()) ? String(url).trim() : "";
       studioSettings.logoUrl = src;
       ["nav-logo", "login-logo", "home-logo", "ticket-logo", "sheet-logo", "preview-logo-settings"].forEach(id => {
         const img = document.getElementById(id);
@@ -2429,35 +2365,35 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function applyArtistsList(list) {
       const artists = Array.isArray(list) && list.length ? list : DEFAULT_SETTINGS.tatuatori;
       studioSettings.tatuatori = artists;
-      const optionsHtml = artists
-        .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
-        .join("");
 
       const select = document.getElementById("tatuatore");
       if (select) {
         const currentArtist = select.value;
-        select.innerHTML = optionsHtml;
+        select.innerHTML = artists.map(name => `<option value="${name}">${name}</option>`).join("");
         if (currentArtist && artists.includes(currentArtist)) select.value = currentArtist;
       }
 
       const filterSelect = document.getElementById("filter-artist");
       if (filterSelect) {
         const currentVal = filterSelect.value || "ALL";
-        filterSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` + optionsHtml;
+        filterSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` +
+          artists.map(name => `<option value="${name}">${name}</option>`).join("");
         filterSelect.value = artists.includes(currentVal) ? currentVal : "ALL";
       }
 
       const incassiArtistSelect = document.getElementById("incassi-artist");
       if (incassiArtistSelect) {
         const currentIncVal = incassiArtistSelect.value || "ALL";
-        incassiArtistSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` + optionsHtml;
+        incassiArtistSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` +
+          artists.map(name => `<option value="${name}">${name}</option>`).join("");
         incassiArtistSelect.value = artists.includes(currentIncVal) ? currentIncVal : "ALL";
       }
 
       const calFilterSelect = document.getElementById("cal-filter-artist");
       if (calFilterSelect) {
         const currentCalVal = calFilterSelect.value || "ALL";
-        calFilterSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` + optionsHtml;
+        calFilterSelect.innerHTML = `<option value="ALL">Tutti i tatuatori</option>` +
+          artists.map(name => `<option value="${name}">${name}</option>`).join("");
         calFilterSelect.value = artists.includes(currentCalVal) ? currentCalVal : "ALL";
       }
     }
@@ -2567,7 +2503,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         const snap = await getDoc(doc(db, "impostazioni", "studio_config"));
         hasFetchedSettingsThisSession = true;
-        hasFetchedRemoteSettings = true;
         if (snap.exists()) {
           const remoteData = snap.data();
           writeCachedSettings(remoteData);
@@ -2687,10 +2622,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
 
       resultsBox.innerHTML = matches.map(c => {
-        const birthTxt = c.latest.data_nascita ? ` • Nato il ${escapeHtml(formatBirthDateItalian(c.latest.data_nascita))}` : "";
+        const birthTxt = c.latest.data_nascita ? ` • Nato il ${formatBirthDateItalian(c.latest.data_nascita)}` : "";
         const countTxt = `${c.sessions.length} sedut${c.sessions.length === 1 ? 'a' : 'e'}`;
         return `
-          <button type="button" data-action="select-client" data-client-key="${escapeHtml(c.clientKey)}" class="w-full text-left px-3.5 py-2.5 text-xs hover:brightness-110 transition flex items-center justify-between gap-2">
+          <button type="button" onclick="applyReturningClientFromSelect('${c.clientKey}')" class="w-full text-left px-3.5 py-2.5 text-xs hover:brightness-110 transition flex items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="font-bold studio-strong block truncate">${escapeHtml(c.latest.nome || "")} ${escapeHtml(c.latest.cognome || "")}</span>
               <span class="text-[11px] studio-muted block truncate">${countTxt}${birthTxt}</span>
@@ -2793,11 +2728,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         : "Documento da inserire";
 
       document.getElementById('client-modal-details').innerHTML = `
-        <p><strong>Data di nascita:</strong> ${escapeHtml(formatBirthDateItalian(latest.data_nascita))}</p>
-        <p><strong>WhatsApp:</strong> ${escapeHtml(latest.whatsapp || '--')}</p>
-        <p><strong>Ultimo documento:</strong> ${escapeHtml(docInfo)}</p>
+        <p><strong>Data di nascita:</strong> ${formatBirthDateItalian(latest.data_nascita)}</p>
+        <p><strong>WhatsApp:</strong> ${latest.whatsapp || '--'}</p>
+        <p><strong>Ultimo documento:</strong> ${docInfo}</p>
         ${latest.isMinorenne && latest.genitore
-          ? `<p><strong>Genitore/Tutore:</strong> ${escapeHtml(latest.genitore.nome)} ${escapeHtml(latest.genitore.cognome)} (${escapeHtml(latest.genitore.doc_tipo)} ${escapeHtml(latest.genitore.doc_numero)})</p>`
+          ? `<p><strong>Genitore/Tutore:</strong> ${latest.genitore.nome} ${latest.genitore.cognome} (${latest.genitore.doc_tipo} ${latest.genitore.doc_numero})</p>`
           : ''}
       `;
 
@@ -2809,29 +2744,27 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       document.getElementById('client-modal-sessions').innerHTML = profile.sessions.map(s => {
         const completed = isBookingCompleted(s);
-        const sDoc = (s.doc_tipo || s.doc_numero) ? ` • Doc: ${escapeHtml(s.doc_tipo || '-')} ${escapeHtml(s.doc_numero || '-')}` : "";
+        const sDoc = (s.doc_tipo || s.doc_numero) ? ` • Doc: ${s.doc_tipo || '-'} ${s.doc_numero || '-'}` : "";
         const hasId = Boolean(s.id);
-        const safeId = escapeHtml(s.id || "");
-        const hasValidSig = Boolean(sanitizeSignatureDataUrl(s.signature));
         return `
           <div class="border rounded-xl p-3 space-y-2 studio-elevated">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 min-w-0">
                 ${renderStatusDotHtml(s.data_ora)}
-                <span class="text-xs font-bold studio-strong">${escapeHtml(formatBookingDateTime(s.data_ora))}</span>
-                <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${escapeHtml(s.tatuatore)}</span>
+                <span class="text-xs font-bold studio-strong">${formatBookingDateTime(s.data_ora)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${s.tatuatore}</span>
               </div>
-              <span class="text-xs font-bold text-emerald-500">${escapeHtml(formatBookingAmountsSummary(s))}</span>
+              <span class="text-xs font-bold text-emerald-500">${formatBookingAmountsSummary(s)}</span>
             </div>
             <p class="text-[11px] studio-muted">
               ${completed ? '✓ Consenso firmato' : '⏳ Remoto da completare'}${sDoc}
-              ${s.note ? ` • Note: ${escapeHtml(s.note)}` : ''}
+              ${s.note ? ` • Note: ${s.note}` : ''}
             </p>
             ${hasId ? `
               <div class="flex flex-wrap gap-1.5 pt-1">
-                ${!completed ? `<button type="button" data-action="complete-booking" data-booking-id="${safeId}" data-close-client-modal="1" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
-                ${hasValidSig ? `<button type="button" data-action="view-consenso" data-booking-id="${safeId}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
-                <button type="button" data-action="open-ticket" data-booking-id="${safeId}" data-close-client-modal="1" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">QR / Info</button>
+                ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
+                ${s.signature ? `<button type="button" onclick="viewConsensoById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
+                <button type="button" onclick="closeClientProfileModal(); openTicketById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">QR / Info</button>
               </div>
             ` : ''}
           </div>
@@ -2855,7 +2788,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.loadCalendarMonth = async (forceRefresh = false) => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const labelEl = document.getElementById("cal-month-label");
       const monthDate = new Date(calYear, calMonth, 1);
       const monthKey = `${calYear}-${pad2(calMonth + 1)}`;
@@ -2996,26 +2928,24 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const timeStr = item.data_ora && item.data_ora.includes("T") ? item.data_ora.slice(11, 16) : "--:--";
         const completed = isBookingCompleted(item);
         const cKey = buildClientKey(item);
-        const safeId = escapeHtml(item.id || "");
-        const hasValidSig = Boolean(sanitizeSignatureDataUrl(item.signature));
         return `
           <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${renderStatusDotHtml(item.data_ora)}
-                <span class="text-xs font-extrabold studio-accent-text">${escapeHtml(timeStr)}</span>
-                <button type="button" data-action="open-client" data-client-key="${escapeHtml(cKey)}" class="font-bold text-sm studio-strong hover:underline text-left">
-                  ${escapeHtml(item.nome)} ${escapeHtml(item.cognome)}
+                <span class="text-xs font-extrabold studio-accent-text">${timeStr}</span>
+                <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold text-sm studio-strong hover:underline text-left">
+                  ${item.nome} ${item.cognome}
                 </button>
-                <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${escapeHtml(item.tatuatore)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${item.tatuatore}</span>
                 ${!completed ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
               </div>
-              <p class="text-[11px] studio-muted mt-0.5">${escapeHtml(formatBookingAmountsSummary(item))}${item.note ? ` • ${escapeHtml(item.note)}` : ''}</p>
+              <p class="text-[11px] studio-muted mt-0.5">${formatBookingAmountsSummary(item)}${item.note ? ` • ${item.note}` : ''}</p>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
-              ${!completed ? `<button type="button" data-action="complete-booking" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn">Completa</button>` : ''}
-              ${hasValidSig ? `<button type="button" data-action="view-consenso" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
-              <button type="button" data-action="open-ticket" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip">QR</button>
+              ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn">Completa</button>` : ''}
+              ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
+              <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip">QR</button>
             </div>
           </div>
         `;
@@ -3084,7 +3014,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.saveStudioSettings = async () => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const statusEl = document.getElementById("settings-status");
       const selectedTheme = document.getElementById("set-theme-mode")?.value || "system";
       const selectedAccent = document.getElementById("set-accent-color")?.value || DEFAULT_SETTINGS.coloreAccento;
@@ -3266,10 +3195,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.openCompleteRemoteBookingById = async (id) => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) {
-        alert("Accesso riservato allo staff dello studio.");
-        return;
-      }
       let found = findBookingById(id);
       if (!found) {
         try {
@@ -3325,14 +3250,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       showView('form-view');
       clearSignature();
 
-      const safeFoundSig = sanitizeSignatureDataUrl(found.signature);
-      if (safeFoundSig) {
+      if (found.signature) {
         const img = new Image();
         img.onload = () => {
           resizeCanvas();
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         };
-        img.src = safeFoundSig;
+        img.src = found.signature;
       }
     };
 
@@ -3477,10 +3401,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       subEl.textContent = `${birthdayCandidates.length} client${birthdayCandidates.length === 1 ? 'e compie' : 'i compiono'} gli anni oggi — clicca per inviare gli auguri`;
       listEl.innerHTML = birthdayCandidates.map(item => `
-        <button type="button" data-action="open-birthday" data-booking-id="${escapeHtml(item.id || "")}" class="w-full text-left border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 studio-elevated hover:brightness-105 transition min-w-0">
+        <button type="button" onclick="openBirthdayModalById('${item.id || ""}')" class="w-full text-left border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 studio-elevated hover:brightness-105 transition min-w-0">
           <div class="min-w-0 flex-1">
-            <span class="font-bold text-xs sm:text-sm studio-strong block truncate">🎉 ${escapeHtml(item.nome)} ${escapeHtml(item.cognome)}</span>
-            <p class="text-[11px] studio-muted mt-0.5 truncate">Nato/a il ${escapeHtml(formatBirthDateItalian(item.data_nascita))} • ${escapeHtml(item.whatsapp || '')}</p>
+            <span class="font-bold text-xs sm:text-sm studio-strong block truncate">🎉 ${item.nome} ${item.cognome}</span>
+            <p class="text-[11px] studio-muted mt-0.5 truncate">Nato/a il ${formatBirthDateItalian(item.data_nascita)} • ${item.whatsapp || ''}</p>
           </div>
           <span class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-badge shrink-0 whitespace-nowrap">Auguri</span>
         </button>
@@ -3532,7 +3456,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     document.getElementById('reschedule-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       if (!reschedulingBookingId) return;
       const newDateVal = document.getElementById('resched-new-datetime')?.value;
       if (!newDateVal) return;
@@ -3725,10 +3648,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             listEl.innerHTML = rows.map(r => `
               <div class="border rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs studio-elevated">
                 <div class="min-w-0">
-                  <span class="font-bold studio-strong">${escapeHtml(r.nome)} ${escapeHtml(r.cognome)}</span>
-                  <span class="studio-faint"> • ${escapeHtml(formatBookingDateTime(r.data_ora))} • ${escapeHtml(r.tatuatore || '-')}</span>
+                  <span class="font-bold studio-strong">${r.nome} ${r.cognome}</span>
+                  <span class="studio-faint"> • ${formatBookingDateTime(r.data_ora)} • ${r.tatuatore || '-'}</span>
                 </div>
-                <span class="font-semibold text-emerald-500 shrink-0">${escapeHtml(formatBookingAmountsSummary(r))}</span>
+                <span class="font-semibold text-emerald-500 shrink-0">${formatBookingAmountsSummary(r)}</span>
               </div>
             `).join('');
           }
@@ -3756,23 +3679,21 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       listEl.innerHTML = todayBookings.map(item => {
         const timeStr = new Date(item.data_ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
         const isRemotePending = !isBookingCompleted(item);
-        const safeId = escapeHtml(item.id || "");
-        const hasValidSig = Boolean(sanitizeSignatureDataUrl(item.signature));
         return `
           <div class="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 studio-elevated min-w-0">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${renderStatusDotHtml(item.data_ora)}
-                <span class="text-xs font-extrabold studio-accent-text shrink-0">${escapeHtml(timeStr)}</span>
-                <span class="font-bold text-xs sm:text-sm studio-strong">${escapeHtml(item.nome)} ${escapeHtml(item.cognome)}</span>
+                <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
+                <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
                 ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Da completare</span>' : ''}
               </div>
-              <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${escapeHtml(item.tatuatore)}</strong> • ${escapeHtml(formatBookingAmountsSummary(item))}</p>
+              <p class="text-[11px] studio-muted mt-0.5">Tatuatore: <strong>${item.tatuatore}</strong> • ${formatBookingAmountsSummary(item)}</p>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
-              ${isRemotePending ? `<button type="button" data-action="complete-booking" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
-              ${hasValidSig ? `<button type="button" data-action="view-consenso" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-              <button type="button" data-action="open-ticket" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
+              ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
+              ${item.signature ? `<button onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
+              <button onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
             </div>
           </div>
         `;
@@ -3802,13 +3723,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                 ${renderStatusDotHtml(item.data_ora)}
-                <span class="font-bold text-xs sm:text-sm studio-strong">${escapeHtml(item.nome)} ${escapeHtml(item.cognome)}</span>
-                <span class="text-xs font-extrabold studio-accent-text shrink-0">${escapeHtml(timeStr)}</span>
+                <span class="font-bold text-xs sm:text-sm studio-strong">${item.nome} ${item.cognome}</span>
+                <span class="text-xs font-extrabold studio-accent-text shrink-0">${timeStr}</span>
                 ${isRemotePending ? '<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto</span>' : ''}
               </div>
-              <p class="text-[11px] studio-muted mt-0.5">${escapeHtml(item.tatuatore)} • ${escapeHtml(formatBookingAmountsSummary(item))}</p>
+              <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • ${formatBookingAmountsSummary(item)}</p>
             </div>
-            <button type="button" data-action="open-reminder" data-booking-id="${escapeHtml(item.id || "")}" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
+            <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
               Ricorda
             </button>
           </div>
@@ -3817,7 +3738,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.loadHomeDayWindowBookings = async (forceRefresh = false) => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const now = new Date();
       const todayStr = toLocalDateStr(now);
       const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -3866,54 +3786,22 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         if (todaySummaryEl) todaySummaryEl.textContent = "Impossibile caricare l'agenda di oggi";
         if (tomorrowSummaryEl) tomorrowSummaryEl.textContent = "Impossibile caricare l'agenda di domani";
         const todayListEl = document.getElementById('home-today-list');
-        if (todayListEl) {
-          todayListEl.innerHTML = "";
-          const errP = document.createElement('p');
-          errP.className = "text-xs text-red-500";
-          errP.textContent = err.message || "Errore di caricamento.";
-          todayListEl.appendChild(errP);
-        }
+        if (todayListEl) todayListEl.innerHTML = `<p class="text-xs text-red-500">${err.message}</p>`;
       }
     };
 
     window.loadHomeTodayBookings = () => loadHomeDayWindowBookings(false);
     window.loadHomeTomorrowBookings = () => loadHomeDayWindowBookings(false);
 
-    function clearSensitiveClientSessionData() {
-      loadedBookings = [];
-      todayBookings = [];
-      tomorrowBookings = [];
-      calendarMonthBookings = [];
-      calendarMonthCache.clear();
-      birthdayCandidates = [];
-      clientDirectory = [];
-      currentModalBooking = null;
-      reschedulingBookingId = null;
-      editingBookingId = null;
-      editingBookingRecord = null;
-      loadedCalendarMonthKey = "";
-      loadedAdminPeriodKey = "";
-      loadedDayWindowKey = "";
-      hasLoadedAdminOnce = false;
-      try {
-        localStorage.removeItem(CLIENTS_CACHE_KEY);
-      } catch (_) {}
-      ['admin-list', 'home-today-list', 'home-tomorrow-list', 'home-birthday-list', 'cal-day-bookings', 'incassi-breakdown-list', 'client-modal-sessions', 'client-modal-details', 'returning-client-results'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = "";
-      });
-    }
-
     (async () => {
       await loadStudioSettings();
+      rebuildClientDirectory([]);
       updateBackupStatusUI();
 
       if (ticketIdParam) {
         loadPublicTicket(ticketIdParam);
         return;
       }
-
-      rebuildClientDirectory([]);
 
       onAuthStateChanged(auth, async (user) => {
         if (isSigningOutUnauthorized) {
@@ -3926,7 +3814,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         if (user) {
           currentUserEmail = (user.email || "").trim().toLowerCase();
-          await loadStudioSettings(!hasFetchedRemoteSettings);
+          await loadStudioSettings();
           currentUserRole = getUserRole(user);
           applyStudioSettingsToUI(studioSettings);
 
@@ -3934,7 +3822,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             isSigningOutUnauthorized = true;
             currentUserRole = "none";
             currentUserEmail = "";
-            clearSensitiveClientSessionData();
             if (emailEl) emailEl.textContent = "--";
             if (uidEl) uidEl.textContent = "--";
             closeNavMenu();
@@ -3954,7 +3841,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         } else {
           currentUserRole = "none";
           currentUserEmail = "";
-          clearSensitiveClientSessionData();
           if (emailEl) emailEl.textContent = "--";
           if (uidEl) uidEl.textContent = "--";
           closeNavMenu();
@@ -4040,19 +3926,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.logoutAdmin = async () => {
+    window.logoutAdmin = () => {
       if (confirm("Vuoi davvero uscire dall'area riservata dello studio?")) {
-        clearSensitiveClientSessionData();
-        await signOut(auth);
+        signOut(auth);
       }
     };
 
     document.getElementById('booking-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isAuthorizedStaffUser(auth.currentUser)) {
-        alert("Accesso non autorizzato.");
-        return;
-      }
       const btn = document.getElementById('submit-btn');
       const isRemoteNew = !editingBookingId && Boolean(document.getElementById('is-remoto')?.checked);
       const isMinorenne = document.getElementById('is-minorenne').checked;
@@ -4207,7 +4088,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const completeBtn = document.getElementById('t-complete-btn');
       const sigBox = document.getElementById('ticket-signature-box');
 
-      const isStaffSession = Boolean(auth.currentUser) && isAuthorizedStaffUser(auth.currentUser);
       if (completed) {
         badgeEl.textContent = "Memorandum & Consenso Firmato";
         statusEl.textContent = "✓ Firmato digitalmente";
@@ -4217,23 +4097,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         badgeEl.textContent = "Appuntamento da Remoto • Da Completare";
         statusEl.textContent = "⏳ Da firmare in studio";
         statusEl.className = "font-bold text-xs text-amber-500";
-        if (isStaffSession) {
-          completeBox.classList.remove('hidden');
-          completeBtn.onclick = () => openCompleteRemoteBookingById(id);
-        } else {
-          completeBox.classList.add('hidden');
-          completeBtn.onclick = null;
-        }
+        completeBox.classList.remove('hidden');
+        completeBtn.onclick = () => openCompleteRemoteBookingById(id);
       }
 
-      const safeTicketSig = sanitizeSignatureDataUrl(data.signature);
-      if (safeTicketSig) {
+      if (data.signature) {
         sigBox.classList.remove('hidden');
         document.getElementById('t-sig-title').textContent = data.isMinorenne ? "Firma Genitore (Minorenne)" : "Firma Cliente";
-        document.getElementById('t-sig-img').src = safeTicketSig;
+        document.getElementById('t-sig-img').src = data.signature;
       } else {
         sigBox.classList.add('hidden');
-        document.getElementById('t-sig-img').removeAttribute('src');
       }
 
       const ticketUrl = `${window.location.origin}${window.location.pathname}?ticket=${id}`;
@@ -4287,7 +4160,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.loadAdminBookings = async (forceQuery = true) => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       const period = document.getElementById('filter-period')?.value || 'recent50';
       const periodKey = period === 'custom'
         ? `custom_${document.getElementById('filter-date-from')?.value || ''}_${document.getElementById('filter-date-to')?.value || ''}`
@@ -4330,11 +4202,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         }
         applyAdminFilters();
       } catch (err) {
-        listEl.innerHTML = "";
-        const errP = document.createElement('p');
-        errP.className = "text-xs text-red-500";
-        errP.textContent = `Errore caricamento: ${err.message || "imprevisto"}`;
-        listEl.appendChild(errP);
+        listEl.innerHTML = `<p class='text-xs text-red-500'>Errore caricamento: ${err.message}</p>`;
       }
     };
 
@@ -4369,21 +4237,18 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const dateStr = formatBookingDateTime(item.data_ora);
         const completed = isBookingCompleted(item);
         const cKey = buildClientKey(item);
-        const safeId = escapeHtml(item.id || "");
-        const safeClientKey = escapeHtml(cKey);
-        const safeSig = sanitizeSignatureDataUrl(item.signature);
         const sessionCount = clientDirectory.find(c => c.clientKey === cKey)?.sessions.length || 1;
         const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500">Minorenne</span>' : '';
         const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500">🎂 Compleanno</span>' : '';
         const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto / Da completare</span>' : '';
         const docText = (item.doc_tipo || item.doc_numero)
-          ? ` • Doc: ${escapeHtml(item.doc_tipo || '-')} (${escapeHtml(item.doc_numero || '-')})`
+          ? ` • Doc: ${item.doc_tipo || '-'} (${item.doc_numero || '-'})`
           : ' • Doc: da inserire';
 
         const deleteFooterHtml = allowDelete
           ? `
             <div class="flex justify-end pt-2 border-t studio-divider">
-              <button type="button" data-action="delete-booking" data-booking-id="${safeId}" title="Elimina appuntamento" aria-label="Elimina appuntamento" class="p-2 rounded-lg bg-red-600/10 text-red-500 hover:bg-red-600/20 text-xs leading-none transition">
+              <button type="button" onclick="deleteBooking('${item.id}')" title="Elimina appuntamento" aria-label="Elimina appuntamento" class="p-2 rounded-lg bg-red-600/10 text-red-500 hover:bg-red-600/20 text-xs leading-none transition">
                 🗑
               </button>
             </div>
@@ -4396,27 +4261,27 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               <div class="min-w-0 flex-1">
                 <div class="flex items-center flex-wrap gap-1.5">
                   ${renderStatusDotHtml(item.data_ora)}
-                  <button type="button" data-action="open-client" data-client-key="${safeClientKey}" class="font-bold text-sm studio-strong hover:underline text-left">
-                    ${escapeHtml(item.nome)} ${escapeHtml(item.cognome)}
+                  <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold text-sm studio-strong hover:underline text-left">
+                    ${item.nome} ${item.cognome}
                   </button>
                   <span class="text-[10px] px-2 py-0.5 rounded studio-chip">${sessionCount} sedut${sessionCount === 1 ? 'a' : 'e'}</span>
-                  <span class="text-xs px-2 py-0.5 rounded studio-accent-badge">${escapeHtml(item.tatuatore)}</span>
+                  <span class="text-xs px-2 py-0.5 rounded studio-accent-badge">${item.tatuatore}</span>
                   ${remoteBadge}
                   ${minorBadge}
                   ${bdayBadge}
                 </div>
-                <p class="text-xs studio-muted mt-1">📅 ${escapeHtml(dateStr)} • ${escapeHtml(formatBookingAmountsSummary(item))}${docText}</p>
-                ${item.data_nascita ? `<p class="text-[11px] studio-faint mt-0.5">Nascita: ${escapeHtml(formatBirthDateItalian(item.data_nascita))}</p>` : ''}
-                ${safeSig
-                  ? `<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" data-action="view-consenso" data-booking-id="${safeId}">✓ Consenso firmato (Clicca per vedere)</p>`
-                  : `<p class="text-[11px] text-amber-500 mt-1 cursor-pointer hover:underline" data-action="complete-booking" data-booking-id="${safeId}">⏳ In attesa di documento e firma (Clicca per completare)</p>`}
+                <p class="text-xs studio-muted mt-1">📅 ${dateStr} • ${formatBookingAmountsSummary(item)}${docText}</p>
+                ${item.data_nascita ? `<p class="text-[11px] studio-faint mt-0.5">Nascita: ${formatBirthDateItalian(item.data_nascita)}</p>` : ''}
+                ${item.signature
+                  ? `<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" onclick="viewConsensoById('${item.id}')">✓ Consenso firmato (Clicca per vedere)</p>`
+                  : `<p class="text-[11px] text-amber-500 mt-1 cursor-pointer hover:underline" onclick="openCompleteRemoteBookingById('${item.id}')">⏳ In attesa di documento e firma (Clicca per completare)</p>`}
               </div>
               <div class="flex flex-wrap gap-1.5 shrink-0">
-                <button type="button" data-action="open-client" data-client-key="${safeClientKey}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Storico</button>
-                ${!completed ? `<button type="button" data-action="complete-booking" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
-                <button type="button" data-action="reschedule-booking" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
-                ${safeSig ? `<button type="button" data-action="view-consenso" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-                <button type="button" data-action="open-ticket" data-booking-id="${safeId}" class="px-2.5 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
+                <button type="button" onclick="openClientProfileModal('${cKey}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Storico</button>
+                ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
+                <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
+                ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
+                <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
               </div>
             </div>
             ${deleteFooterHtml}
@@ -4452,7 +4317,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.viewConsensoById = async (id) => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       let found = findBookingById(id);
       if (!found || !found.signature) {
         try {
@@ -4463,8 +4327,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           }
         } catch (_) {}
       }
-      const safeModalSig = found ? sanitizeSignatureDataUrl(found.signature) : "";
-      if (found && safeModalSig) {
+      if (found && found.signature) {
         currentModalBooking = found;
         document.getElementById('sheet-studio-title').textContent = studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio;
         document.getElementById('m-cliente').textContent = `${found.nome} ${found.cognome}`;
@@ -4485,7 +4348,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         }
 
         document.getElementById('m-data').textContent = formatBookingDateTime(found.data_ora);
-        document.getElementById('m-firma').src = safeModalSig;
+        document.getElementById('m-firma').src = found.signature;
         document.getElementById('m-care-wa-btn').href = buildCareWhatsAppUrl(found);
         document.getElementById('modal-consenso').classList.remove('hidden');
       }
@@ -4523,7 +4386,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.openTicketById = async (id) => {
-      if (!isAuthorizedStaffUser(auth.currentUser)) return;
       let found = findBookingById(id);
       if (!found) {
         try {
@@ -4541,23 +4403,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.deleteBooking = async (id) => {
-      if (!isAuthorizedStaffUser(auth.currentUser) || !canDeleteBookings()) {
+      if (!canDeleteBookings()) {
         alert("Solo l'Admin o il Collaboratore principale possono eliminare gli appuntamenti.");
         return;
       }
       if (confirm("Eliminare appuntamento e consenso?")) {
-        try {
-          await deleteDoc(doc(db, "appuntamenti", id));
-          loadedDayWindowKey = "";
-          removeBookingFromCaches(id);
-          applyAdminFilters();
-          renderTodayListUI();
-          renderTomorrowListUI();
-          if (!document.getElementById('calendar-view').classList.contains('hidden')) {
-            renderCalendarGrid();
-          }
-        } catch (err) {
-          alert("Errore eliminazione appuntamento: " + (err.message || "imprevisto"));
+        await deleteDoc(doc(db, "appuntamenti", id));
+        loadedDayWindowKey = "";
+        removeBookingFromCaches(id);
+        applyAdminFilters();
+        renderTodayListUI();
+        renderTomorrowListUI();
+        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
+          renderCalendarGrid();
         }
       }
     };
