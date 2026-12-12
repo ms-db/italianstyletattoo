@@ -403,7 +403,7 @@
             <h2 class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Calendario Appuntamenti</h2>
             <p class="text-[11px] sm:text-xs studio-muted leading-snug">Seleziona un giorno per aggiungere o visualizzare le sedute</p>
           </div>
-          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
+          <button type="button" onclick="navigateBackToView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -706,7 +706,7 @@
             <h2 class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Pannello Studio Admin</h2>
             <p class="text-xs studio-muted mt-0.5 leading-snug" id="admin-count">Caricamento...</p>
           </div>
-          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Indietro</button>
+          <button type="button" onclick="navigateBackToView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Indietro</button>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="tab-btn-bookings" onclick="switchAdminTab('bookings')" class="px-3.5 py-2 rounded-xl text-xs font-bold studio-accent-btn">
@@ -845,7 +845,7 @@
           <h2 id="settings-view-heading" class="text-base sm:text-lg font-bold studio-accent-text leading-snug">Impostazioni Studio</h2>
           <p class="text-xs studio-muted mt-0.5 leading-snug">Grafica, personalizzazione testi e configurazione profilo</p>
         </div>
-        <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
+        <button type="button" onclick="navigateBackToView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
       </div>
 
       <div id="settings-subtab-bar" class="border rounded-2xl p-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5 studio-card">
@@ -1042,7 +1042,7 @@
             <h2 id="info-app-title" class="text-lg sm:text-xl font-extrabold studio-strong leading-snug">Studio Desk</h2>
             <p id="info-version-text" class="text-[10px] studio-faint mt-0.5">Studio Desk - ms.creator ver. beta copyright 2026</p>
           </div>
-          <button type="button" onclick="showView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
+          <button type="button" onclick="navigateBackToView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
         </div>
 
         <div class="border rounded-2xl p-4 space-y-2 studio-elevated">
@@ -1322,11 +1322,18 @@
     let isSigningOutUnauthorized = false;
     let currentUserRole = "none";
     let currentUserEmail = "";
+    let hasResolvedAuthState = false;
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
     let draftSlotOrder = [...DEFAULT_HOME_SLOT_ORDER];
     let currentVisibleViewId = "login-view";
     let previousViewId = "home-view";
+    const APP_VIEW_HISTORY_KEY = "__italianStyleTattooView";
+    let appViewHistoryEntries = [];
+    let appViewHistoryIndex = -1;
+    let nextAppViewHistoryId = 1;
+    let scrollHistorySaveTimer = null;
+    let studioNavResizeObserver = null;
     let loadedCalendarMonthKey = "";
     let loadedAdminPeriodKey = "";
     let loadedDayWindowKey = "";
@@ -2228,6 +2235,21 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!nav) return;
       nav.classList.toggle("hidden", !visible);
       document.body.classList.toggle("studio-nav-visible", visible);
+      if (visible) updateTopbarOffset();
+    }
+
+    function updateTopbarOffset() {
+      const nav = document.getElementById("studio-nav");
+      if (!nav || nav.classList.contains("hidden")) return;
+      document.documentElement.style.setProperty("--topbar-offset", `${nav.getBoundingClientRect().height}px`);
+    }
+
+    const studioNavElement = document.getElementById("studio-nav");
+    if (studioNavElement && "ResizeObserver" in window) {
+      studioNavResizeObserver = new ResizeObserver(updateTopbarOffset);
+      studioNavResizeObserver.observe(studioNavElement);
+    } else {
+      window.addEventListener("resize", updateTopbarOffset);
     }
 
     window.toggleNavMenu = (event) => {
@@ -2815,7 +2837,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         `;
       }).join('');
 
-      document.getElementById('modal-cliente').classList.remove('hidden');
+      const clientModal = document.getElementById('modal-cliente');
+      clientModal.classList.remove('hidden');
+      clientModal.scrollTop = 0;
+      if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
     };
 
     window.closeClientProfileModal = () => {
@@ -3313,7 +3338,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         return;
       }
       if (auth.currentUser) {
-        showView('home-view');
+        window.navigateBackToView('home-view');
       } else {
         document.body.innerHTML = "<div class='p-10 text-center studio-muted'>Modifica annullata. Puoi chiudere questa pagina.</div>";
       }
@@ -3852,6 +3877,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           isSigningOutUnauthorized = false;
           return;
         }
+        hasResolvedAuthState = true;
 
         const emailEl = document.getElementById('profile-email-display');
         const uidEl = document.getElementById('profile-uid-display');
@@ -3870,7 +3896,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             if (uidEl) uidEl.textContent = "--";
             closeNavMenu();
             setStudioNavVisibility(false);
-            showView('login-view');
+            showView('login-view', { mode: "replace" });
             showLoginError(`L'account ${user.email} non è autorizzato per questo studio.`);
             await signOut(auth);
             return;
@@ -3881,7 +3907,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           if (uidEl) uidEl.textContent = `UID: ${user.uid}`;
           setStudioNavVisibility(true);
           document.getElementById('staff-back-btn').classList.remove('hidden');
-          showView('home-view');
+          showView('home-view', { mode: "replace" });
         } else {
           currentUserRole = "none";
           currentUserEmail = "";
@@ -3889,16 +3915,158 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           if (uidEl) uidEl.textContent = "--";
           closeNavMenu();
           setStudioNavVisibility(false);
-          showView('login-view');
+          showView('login-view', { mode: "replace" });
         }
       });
     })();
 
-    window.showView = (viewId) => {
+    function appViewHistoryState(entry) {
+      const currentState = window.history.state;
+      const baseState = currentState && typeof currentState === "object" ? currentState : {};
+      return { ...baseState, [APP_VIEW_HISTORY_KEY]: entry };
+    }
+
+    function writeAppViewHistoryEntry(entry, replace = false) {
+      const state = appViewHistoryState(entry);
+      if (replace) {
+        window.history.replaceState(state, "");
+      } else {
+        window.history.pushState(state, "");
+      }
+    }
+
+    function initializeAppViewHistory() {
+      window.history.scrollRestoration = "manual";
+      const initialEntry = {
+        id: nextAppViewHistoryId++,
+        viewId: currentVisibleViewId,
+        scrollY: window.scrollY
+      };
+      appViewHistoryEntries = [initialEntry];
+      appViewHistoryIndex = 0;
+      writeAppViewHistoryEntry(initialEntry, true);
+
+      window.addEventListener("scroll", () => {
+        if (scrollHistorySaveTimer !== null) window.clearTimeout(scrollHistorySaveTimer);
+        scrollHistorySaveTimer = window.setTimeout(saveCurrentAppViewScroll, 100);
+      }, { passive: true });
+
+      window.addEventListener("popstate", (event) => {
+        const entry = event.state?.[APP_VIEW_HISTORY_KEY];
+        if (!entry || !document.getElementById(entry.viewId)) return;
+
+        saveCurrentAppViewScroll(false);
+        const entryIndex = appViewHistoryEntries.findIndex(item => item.id === entry.id);
+        if (entryIndex >= 0) {
+          appViewHistoryIndex = entryIndex;
+        } else {
+          appViewHistoryEntries = appViewHistoryEntries.slice(0, appViewHistoryIndex + 1);
+          appViewHistoryEntries.push(entry);
+          appViewHistoryIndex = appViewHistoryEntries.length - 1;
+          nextAppViewHistoryId = Math.max(nextAppViewHistoryId, entry.id + 1);
+        }
+
+        if (hasResolvedAuthState && !auth.currentUser && entry.viewId !== "login-view" &&
+          !(ticketIdParam && entry.viewId === "ticket-view")) {
+          window.showView("login-view", { mode: "replace" });
+          return;
+        }
+
+        const savedEntry = appViewHistoryEntries[appViewHistoryIndex];
+        window.showView(entry.viewId, {
+          mode: "pop",
+          scrollY: savedEntry?.scrollY ?? entry.scrollY
+        });
+      });
+    }
+
+    function saveCurrentAppViewScroll(persistHistoryState = true) {
+      if (scrollHistorySaveTimer !== null) {
+        window.clearTimeout(scrollHistorySaveTimer);
+        scrollHistorySaveTimer = null;
+      }
+      const currentEntry = appViewHistoryEntries[appViewHistoryIndex];
+      if (!currentEntry) return;
+
+      const updatedEntry = { ...currentEntry, scrollY: window.scrollY };
+      appViewHistoryEntries[appViewHistoryIndex] = updatedEntry;
+      if (persistHistoryState && window.history.state?.[APP_VIEW_HISTORY_KEY]?.id === updatedEntry.id) {
+        writeAppViewHistoryEntry(updatedEntry, true);
+      }
+    }
+
+    function replaceCurrentAppView(viewId) {
+      saveCurrentAppViewScroll();
+      const currentEntry = appViewHistoryEntries[appViewHistoryIndex];
+      const updatedEntry = {
+        id: currentEntry?.id || nextAppViewHistoryId++,
+        viewId,
+        scrollY: 0
+      };
+      appViewHistoryEntries[appViewHistoryIndex] = updatedEntry;
+      writeAppViewHistoryEntry(updatedEntry, true);
+    }
+
+    function pushAppView(viewId) {
+      saveCurrentAppViewScroll();
+      const newEntry = {
+        id: nextAppViewHistoryId++,
+        viewId,
+        scrollY: 0
+      };
+      appViewHistoryEntries = appViewHistoryEntries.slice(0, appViewHistoryIndex + 1);
+      appViewHistoryEntries.push(newEntry);
+      appViewHistoryIndex = appViewHistoryEntries.length - 1;
+      writeAppViewHistoryEntry(newEntry);
+    }
+
+    window.navigateBackToView = (viewId) => {
+      let targetIndex = -1;
+      for (let i = appViewHistoryIndex - 1; i >= 0; i--) {
+        if (appViewHistoryEntries[i].viewId === viewId) {
+          targetIndex = i;
+          break;
+        }
+      }
+
+      if (targetIndex >= 0) {
+        saveCurrentAppViewScroll();
+        window.history.go(targetIndex - appViewHistoryIndex);
+        return;
+      }
+
+      const priorEntry = [...appViewHistoryEntries].reverse().find(entry => entry.viewId === viewId);
+      window.showView(viewId, { mode: "restore", scrollY: priorEntry?.scrollY || 0 });
+    };
+
+    initializeAppViewHistory();
+
+    function closeOverlaysForViewNavigation() {
+      ["modal-cliente", "modal-cambio-data", "modal-promemoria", "modal-compleanno", "modal-consenso"]
+        .forEach(id => document.getElementById(id)?.classList.add("hidden"));
+    }
+
+    window.showView = (viewId, navigation = {}) => {
+      const requestedMode = navigation.mode || "forward";
+      const navigationMode = requestedMode === "forward" &&
+        viewId === "ticket-view" && ticketIdParam && !auth.currentUser
+        ? "replace"
+        : requestedMode;
+      const viewChanged = viewId !== currentVisibleViewId;
+
+      if (navigationMode === "forward" && viewChanged) {
+        pushAppView(viewId);
+      } else if (navigationMode === "replace") {
+        replaceCurrentAppView(viewId);
+      } else if (navigationMode === "restore") {
+        replaceCurrentAppView(viewId);
+      }
+
       closeNavMenu();
-      if (viewId !== currentVisibleViewId && currentVisibleViewId !== 'login-view') {
+      if (viewChanged && currentVisibleViewId !== 'login-view') {
         previousViewId = currentVisibleViewId;
       }
+      if (viewChanged || viewId === "home-view") closeOverlaysForViewNavigation();
       currentVisibleViewId = viewId;
 
       ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'settings-view', 'info-view'].forEach(id => {
@@ -3948,6 +4116,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         setTimeout(resizeCanvas, 100);
         updateRemainingBalancePreview();
       }
+
+      if (navigationMode === "pop" || navigationMode === "restore") {
+        const scrollY = Number.isFinite(navigation.scrollY) ? Math.max(0, navigation.scrollY) : 0;
+        requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: "instant" }));
+      } else {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
     };
 
     window.goBackFromTicket = () => {
@@ -3955,7 +4130,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const target = allowedReturnViews.includes(previousViewId) && previousViewId !== 'ticket-view'
         ? previousViewId
         : (auth.currentUser ? 'admin-view' : 'home-view');
-      showView(target);
+      window.navigateBackToView(target);
     };
 
     const googleProvider = new GoogleAuthProvider();
