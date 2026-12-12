@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Italian Style Tattoo",
+  "name": "StudioDesk-Tattoo",
   "short_name": "StudioDesk",
-  "description": "Gestionale e app ufficiale Italian Style Tattoo",
+  "description": "Gestionale e app ufficiale StudioDesk-Tattoo",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
