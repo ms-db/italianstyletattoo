@@ -1287,7 +1287,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where, orderBy, limit, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     // === CONFIGURAZIONE CLIENTE / FIREBASE ===
     import {
       firebaseConfig,
@@ -1393,6 +1393,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       emailCollaboratore: "",
       tatuatoriCollaboratori: [],
       emailTatuatoriCollaboratori: [],
+      mainAdminEmail: "",
       backupReminderDays: DEFAULT_BACKUP_REMINDER_DAYS,
       ultimoBackupAt: ""
     };
@@ -2131,19 +2132,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function getUserRole(user) {
       if (!user || !user.email) return "none";
       const currentEmail = user.email.trim().toLowerCase();
-      const mainEmail = (MAIN_ADMIN_EMAIL || "").trim().toLowerCase();
+      const mainEmail = String(MAIN_ADMIN_EMAIL || "").trim().toLowerCase() ||
+        String(studioSettings.mainAdminEmail || "").trim().toLowerCase();
       const collabEmail = (studioSettings.emailCollaboratore || "").trim().toLowerCase();
       const tattooCollabs = parseTattooCollaborators(studioSettings.tatuatoriCollaboratori);
       const extraEmails = Array.isArray(studioSettings.emailTatuatoriCollaboratori)
         ? studioSettings.emailTatuatoriCollaboratori.map(e => String(e || "").trim().toLowerCase())
         : [];
       const isTattooCollab = tattooCollabs.some(c => c.email === currentEmail) || extraEmails.includes(currentEmail);
-
-      if (!mainEmail) {
-        if (collabEmail && currentEmail === collabEmail) return "collab";
-        if (isTattooCollab) return "tatuatore";
-        return "admin";
-      }
 
       if (currentEmail === mainEmail) return "admin";
       if (collabEmail && currentEmail === collabEmail) return "collab";
@@ -2153,6 +2149,45 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function isAuthorizedStaffUser(user) {
       return getUserRole(user) !== "none";
+    }
+
+    async function initializeFirstAdminIfNeeded(user) {
+      if (String(MAIN_ADMIN_EMAIL || "").trim()) return false;
+
+      const email = String(user?.email || "").trim().toLowerCase();
+      if (!email) throw new Error("L'account Google non contiene un indirizzo email.");
+      const signedInWithGoogle = Array.isArray(user.providerData) &&
+        user.providerData.some(provider => provider.providerId === "google.com");
+      if (!signedInWithGoogle) throw new Error("Il primo accesso Admin deve usare Google.");
+
+      const configRef = doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID);
+      const result = await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(configRef);
+        const settings = snapshot.exists() ? snapshot.data() : {};
+        const registeredAdminEmail = String(settings.mainAdminEmail || "").trim().toLowerCase();
+        if (registeredAdminEmail) {
+          return { email: registeredAdminEmail, initialized: false };
+        }
+
+        transaction.set(configRef, { mainAdminEmail: email }, { merge: true });
+        return { email, initialized: true };
+      });
+
+      studioSettings = { ...studioSettings, mainAdminEmail: result.email };
+      writeCachedSettings(studioSettings);
+      applyStudioSettingsToUI(studioSettings);
+      return result.initialized;
+    }
+
+    function showFirstAdminBootstrapToast() {
+      const toast = document.createElement("div");
+      toast.className = "fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 max-w-md rounded-xl border border-emerald-500 bg-zinc-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl";
+      toast.style.zIndex = "10000";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      toast.textContent = "Account configurato come Amministratore principale dello studio.";
+      document.body.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 7000);
     }
 
     function canAccessStudioConfig() {
@@ -2665,6 +2700,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const remoteData = snap.data();
           writeCachedSettings(remoteData);
           applyStudioSettingsToUI(remoteData);
+        } else {
+          writeCachedSettings(DEFAULT_SETTINGS);
+          applyStudioSettingsToUI(DEFAULT_SETTINGS);
         }
       } catch (err) {
         console.warn("Uso impostazioni in cache/predefinite:", err.message);
@@ -3974,7 +4012,27 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         if (user) {
           currentUserEmail = (user.email || "").trim().toLowerCase();
-          await loadStudioSettings();
+          let firstAdminInitialized = false;
+          try {
+            await loadStudioSettings(true);
+            firstAdminInitialized = await initializeFirstAdminIfNeeded(user);
+          } catch (err) {
+            isSigningOutUnauthorized = true;
+            currentUserRole = "none";
+            currentUserEmail = "";
+            if (emailEl) emailEl.textContent = "--";
+            if (uidEl) uidEl.textContent = "--";
+            closeNavMenu();
+            setStudioNavVisibility(false);
+            showView('login-view', { mode: "replace" });
+            showLoginError(
+              "Impossibile verificare o inizializzare l'Amministratore principale. Controlla le regole Firestore e riprova. " +
+              err.message
+            );
+            await signOut(auth);
+            return;
+          }
+
           currentUserRole = getUserRole(user);
           applyStudioSettingsToUI(studioSettings);
 
@@ -3998,6 +4056,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           setStudioNavVisibility(true);
           document.getElementById('staff-back-btn').classList.remove('hidden');
           showView('home-view', { mode: "replace" });
+          if (firstAdminInitialized) showFirstAdminBootstrapToast();
         } else {
           currentUserRole = "none";
           currentUserEmail = "";
