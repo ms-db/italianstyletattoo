@@ -204,7 +204,7 @@
 <body class="studio-page min-h-screen font-sans transition-colors duration-200 flex flex-col">
 
   <!-- NAVBAR A CONTRASTO CON MENU A TENDINA -->
-  <nav id="studio-nav" class="hidden border-b sticky top-0 z-50 studio-nav">
+  <nav id="studio-nav" class="hidden border-b studio-nav">
     <div class="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex justify-between items-center gap-2">
       <button type="button" onclick="showView('home-view')" class="flex items-center gap-2 text-left min-w-0 flex-1 px-2 py-1 rounded-xl studio-chip border studio-divider">
         <img id="nav-logo" src="" alt="Logo Studio" class="hidden h-7 w-7 sm:h-8 sm:w-8 object-contain rounded shrink-0">
@@ -2223,6 +2223,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (arrow) arrow.textContent = "▾";
     }
 
+    function setStudioNavVisibility(visible) {
+      const nav = document.getElementById("studio-nav");
+      if (!nav) return;
+      nav.classList.toggle("hidden", !visible);
+      document.body.classList.toggle("studio-nav-visible", visible);
+    }
+
     window.toggleNavMenu = (event) => {
       if (event) event.stopPropagation();
       const menu = document.getElementById("nav-dropdown-menu");
@@ -3862,7 +3869,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             if (emailEl) emailEl.textContent = "--";
             if (uidEl) uidEl.textContent = "--";
             closeNavMenu();
-            document.getElementById('studio-nav').classList.add('hidden');
+            setStudioNavVisibility(false);
             showView('login-view');
             showLoginError(`L'account ${user.email} non è autorizzato per questo studio.`);
             await signOut(auth);
@@ -3872,7 +3879,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           clearLoginError();
           if (emailEl) emailEl.textContent = user.email || "Account Google autenticato";
           if (uidEl) uidEl.textContent = `UID: ${user.uid}`;
-          document.getElementById('studio-nav').classList.remove('hidden');
+          setStudioNavVisibility(true);
           document.getElementById('staff-back-btn').classList.remove('hidden');
           showView('home-view');
         } else {
@@ -3881,7 +3888,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           if (emailEl) emailEl.textContent = "--";
           if (uidEl) uidEl.textContent = "--";
           closeNavMenu();
-          document.getElementById('studio-nav').classList.add('hidden');
+          setStudioNavVisibility(false);
           showView('login-view');
         }
       });
