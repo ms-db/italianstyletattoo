@@ -1,8 +1,10 @@
-const CACHE_NAME = 'tattoo-v3';
+const CACHE_NAME = 'tattoo-v4';
 const ASSETS = [
   './',
   './index.html',
+  './styles.css',
   './manifest.json',
+  './favicon.png',
   './logo.png',
   './apple-touch-icon.png',
   './icon-192.png',
