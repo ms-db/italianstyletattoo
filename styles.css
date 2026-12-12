@@ -1,3 +1,10 @@
+html,
+body {
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+  overflow-x: hidden;
+}
+
 html {
   min-height: 100%;
   background: #09090b;
@@ -43,6 +50,15 @@ input,
 select,
 textarea {
   max-width: 100%;
+}
+
+input,
+textarea,
+select,
+input:focus,
+textarea:focus,
+select:focus {
+  font-size: 16px !important;
 }
 
 #t-cliente,
@@ -140,12 +156,6 @@ textarea {
 
   #booking-form .booking-schedule {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
   }
 
   input,
