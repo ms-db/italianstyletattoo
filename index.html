@@ -933,29 +933,34 @@
         <div>
           <label class="block text-xs font-bold studio-muted mb-1">Testo Consenso Informato & GDPR</label>
           <textarea id="set-consenso-text" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <button type="button" onclick="restoreDefaultSettingsText('set-consenso-text')" class="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip border studio-divider">Ripristina testo campione</button>
         </div>
 
         <div>
           <label class="block text-xs font-bold studio-muted mb-1">Guida Cura del Tatuaggio (invio cliente)</label>
           <textarea id="set-care-guide" rows="5" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <button type="button" onclick="restoreDefaultSettingsText('set-care-guide')" class="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip border studio-divider">Ripristina testo campione</button>
           <p class="text-[11px] studio-faint mt-1">Variabili supportate: <code>{nome}</code>, <code>{tatuatore}</code>, <code>{studio}</code></p>
         </div>
 
         <div>
           <label class="block text-xs font-bold studio-muted mb-1">Modello Messaggio WhatsApp Appuntamento</label>
           <textarea id="set-wa-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <button type="button" onclick="restoreDefaultSettingsText('set-wa-template')" class="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip border studio-divider">Ripristina testo campione</button>
           <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{link}</code></p>
         </div>
 
         <div>
           <label class="block text-xs font-bold studio-muted mb-1">Messaggio "Ricorda Appuntamento" (Domani)</label>
           <textarea id="set-reminder-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <button type="button" onclick="restoreDefaultSettingsText('set-reminder-template')" class="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip border studio-divider">Ripristina testo campione</button>
           <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{studio}</code></p>
         </div>
 
         <div>
           <label class="block text-xs font-bold studio-muted mb-1">Messaggio Auguri Compleanno & Buono Sconto</label>
           <textarea id="set-birthday-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
+          <button type="button" onclick="restoreDefaultSettingsText('set-birthday-template')" class="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip border studio-divider">Ripristina testo campione</button>
           <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{studio}</code></p>
         </div>
       </div>
@@ -2478,6 +2483,25 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (setVersionCopy) setVersionCopy.value = merged.versioneCopyright || DEFAULT_VERSION_COPYRIGHT;
 
       applyRolePermissionsToUI();
+    }
+
+    function restoreDefaultSettingsText(fieldId) {
+      const defaults = {
+        "set-consenso-text": DEFAULT_SETTINGS.testoConsenso,
+        "set-care-guide": DEFAULT_CARE_GUIDE,
+        "set-wa-template": DEFAULT_SETTINGS.messaggioWhatsApp,
+        "set-reminder-template": DEFAULT_REMINDER_MESSAGE,
+        "set-birthday-template": DEFAULT_BIRTHDAY_MESSAGE
+      };
+      const field = document.getElementById(fieldId);
+      const defaultText = defaults[fieldId];
+      if (!field || defaultText === undefined) return;
+
+      if (field.value !== defaultText && !confirm("Vuoi ripristinare il testo campione? Le modifiche a questo campo verranno sovrascritte.")) return;
+
+      field.value = defaultText;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
     async function loadStudioSettings(forceRemote = false) {
