@@ -52,13 +52,13 @@
 
     html, body {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     .studio-page {
       background-color: var(--bg-page) !important;
       color: var(--text-main) !important;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     .studio-nav {
@@ -1017,13 +1017,6 @@
           <input type="text" id="set-tatuatori" placeholder="Lorenzo, Manu, Spada, Steve, assegnare" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
         </div>
 
-        <div class="border rounded-xl p-4 space-y-2.5 studio-soft">
-          <div>
-            <label for="set-version-copyright" class="block text-xs font-bold studio-strong">Versione App & Dicitura Copyright (Footer & Info App)</label>
-            <p class="text-[11px] studio-muted mt-0.5">Modificabile da Admin per aggiornamenti futuri e personalizzazione</p>
-          </div>
-          <input type="text" id="set-version-copyright" placeholder="Studio Desk - ms.creator ver. beta copyright 2026" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input">
-        </div>
       </div>
 
       <div id="settings-save-bar" class="border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
@@ -1040,7 +1033,7 @@
         <div class="flex items-start justify-between gap-2 border-b pb-3 studio-divider">
           <div class="min-w-0">
             <h2 id="info-app-title" class="text-lg sm:text-xl font-extrabold studio-strong leading-snug">Studio Desk</h2>
-            <p id="info-version-text" class="text-[10px] studio-faint mt-0.5">Studio Desk - ms.creator ver. beta copyright 2026</p>
+            <p id="info-version-text" class="text-[10px] studio-faint mt-0.5">Studio Desk - ms.creator ver.1 copyright 2026</p>
           </div>
           <button type="button" onclick="navigateBackToView('home-view')" class="text-xs px-3 py-1.5 rounded-xl studio-chip shrink-0 whitespace-nowrap">← Home</button>
         </div>
@@ -1305,7 +1298,9 @@
     const DEFAULT_BACKUP_REMINDER_DAYS = 30;
     const BACKUP_REMINDER_INTERVAL_OPTIONS = [15, 30, 60, 90];
     const SETTINGS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-    const DEFAULT_VERSION_COPYRIGHT = "Studio Desk - ms.creator ver. beta copyright 2026";
+    const APP_VERSION = "Studio Desk - ms.creator ver. beta";
+    const APP_COPYRIGHT = "copyright 2026";
+    const APP_VERSION_COPYRIGHT = `${APP_VERSION} ${APP_COPYRIGHT}`;
     const DEFAULT_HOME_SLOT_ORDER = ["compleanni", "oggi", "domani", "backup"];
     const SETTINGS_CACHE_KEY = "studiodesk_settings_cache_v1";
     const CLIENTS_CACHE_KEY = "studiodesk_clients_cache_v1";
@@ -1397,7 +1392,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       emailCollaboratore: "",
       tatuatoriCollaboratori: [],
       emailTatuatoriCollaboratori: [],
-      versioneCopyright: DEFAULT_VERSION_COPYRIGHT,
       backupReminderDays: DEFAULT_BACKUP_REMINDER_DAYS,
       ultimoBackupAt: ""
     };
@@ -1519,13 +1513,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       rebuildClientDirectory([record]);
     }
 
-    function applyVersionCopyrightText(rawText) {
-      const clean = (rawText && String(rawText).trim()) ? String(rawText).trim() : DEFAULT_VERSION_COPYRIGHT;
-      studioSettings.versioneCopyright = clean;
+    function applyVersionCopyrightText() {
       const footerEl = document.getElementById("footer-version-text");
       const infoEl = document.getElementById("info-version-text");
-      if (footerEl) footerEl.textContent = clean;
-      if (infoEl) infoEl.textContent = clean;
+      if (footerEl) footerEl.textContent = APP_VERSION_COPYRIGHT;
+      if (infoEl) infoEl.textContent = APP_VERSION_COPYRIGHT;
     }
 
     function normalizeSlotOrder(orderList) {
@@ -2559,6 +2551,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function applyStudioSettingsToUI(settings) {
       const merged = { ...DEFAULT_SETTINGS, ...settings };
+      delete merged.versioneCopyright;
       merged.backupReminderDays = normalizeBackupReminderDays(merged.backupReminderDays);
       if (!merged.logoUrl) merged.logoUrl = "";
       merged.ordineSlotHome = normalizeSlotOrder(merged.ordineSlotHome);
@@ -2574,7 +2567,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       studioSettings = merged;
       applyStudioBranding(merged.nomeStudio, merged.sottotitoloStudio);
-      applyVersionCopyrightText(merged.versioneCopyright);
+      applyVersionCopyrightText();
       applyThemeMode(merged.temaMode || "system");
       applyAccentColor(merged.coloreAccento, true);
       applyLogoSrc(merged.logoUrl);
@@ -2600,7 +2593,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const setCollabName = document.getElementById("set-collab-name");
       const setCollabEmail = document.getElementById("set-collab-email");
       const setTattooCollab = document.getElementById("set-tatuatori-collab");
-      const setVersionCopy = document.getElementById("set-version-copyright");
       const backupReminderSelect = document.getElementById("backup-reminder-days");
 
       if (setStudioName) setStudioName.value = merged.nomeStudio;
@@ -2614,7 +2606,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (setCollabName) setCollabName.value = merged.nomeCollaboratore || "";
       if (setCollabEmail) setCollabEmail.value = merged.emailCollaboratore || "";
       if (setTattooCollab) setTattooCollab.value = formatTattooCollaboratorsForInput(merged.tatuatoriCollaboratori);
-      if (setVersionCopy) setVersionCopy.value = merged.versioneCopyright || DEFAULT_VERSION_COPYRIGHT;
       if (backupReminderSelect) backupReminderSelect.value = String(merged.backupReminderDays);
 
       applyRolePermissionsToUI();
@@ -3207,8 +3198,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const emailTatuatoriCollaboratori = tatuatoriCollaboratori.map(c => c.email);
       const finalLogoUrl = pendingLogoDataUrl !== null ? pendingLogoDataUrl : (studioSettings.logoUrl || "");
       const finalSlotOrder = normalizeSlotOrder(draftSlotOrder);
-      const versionCopyrightVal = document.getElementById("set-version-copyright")?.value.trim() || DEFAULT_VERSION_COPYRIGHT;
-
       const payload = {
         nomeStudio: document.getElementById("set-studio-name")?.value.trim() || DEFAULT_SETTINGS.nomeStudio,
         sottotitoloStudio: document.getElementById("set-studio-subtitle")?.value.trim() || DEFAULT_SETTINGS.sottotitoloStudio,
@@ -3226,7 +3215,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         emailCollaboratore: document.getElementById("set-collab-email")?.value.trim().toLowerCase() || "",
         tatuatoriCollaboratori,
         emailTatuatoriCollaboratori,
-        versioneCopyright: versionCopyrightVal,
         backupReminderDays: normalizeBackupReminderDays(studioSettings.backupReminderDays),
         updatedAt: serverTimestamp()
       };
