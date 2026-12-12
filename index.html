@@ -1288,18 +1288,14 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, collection, addDoc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    // === CONFIGURAZIONE CLIENTE / FIREBASE ===
+    import {
+      firebaseConfig,
+      MAIN_ADMIN_EMAIL,
+      STUDIO_SETTINGS_COLLECTION,
+      STUDIO_CONFIG_DOC_ID
+    } from "./js/firebase-config.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBi03fdFCBpSUD8Lf5lBNw8Z-66Smse_q4",
-      authDomain: "italian-style-tattoo---card.firebaseapp.com",
-      projectId: "italian-style-tattoo---card",
-      storageBucket: "italian-style-tattoo---card.firebasestorage.app",
-      messagingSenderId: "1031758081233",
-      appId: "1:1031758081233:web:bb8448e9dc8e94813aa9f0",
-      measurementId: "G-FY4D63HYTF"
-    };
-
-    const MAIN_ADMIN_EMAIL = "";
     const DEFAULT_BACKUP_REMINDER_DAYS = 30;
     const BACKUP_REMINDER_INTERVAL_OPTIONS = [15, 30, 60, 90];
     const SETTINGS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -1742,7 +1738,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       const statusEl = document.getElementById("backup-reminder-status");
       try {
-        await setDoc(doc(db, "impostazioni", "studio_config"), { backupReminderDays: days }, { merge: true });
+        await setDoc(doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID), { backupReminderDays: days }, { merge: true });
         if (statusEl) {
           statusEl.textContent = `Cadenza salvata: ogni ${formatBackupReminderInterval(days)}.`;
           statusEl.classList.remove("hidden");
@@ -1768,7 +1764,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       let remoteRecordFailed = false;
       if (canAccessStudioConfig()) {
         try {
-          await setDoc(doc(db, "impostazioni", "studio_config"), { ultimoBackupAt: isoNow }, { merge: true });
+          await setDoc(doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID), { ultimoBackupAt: isoNow }, { merge: true });
         } catch (err) {
           remoteRecordFailed = true;
           console.error("Impossibile sincronizzare la data dell'ultimo backup:", err);
@@ -2663,7 +2659,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
 
       try {
-        const snap = await getDoc(doc(db, "impostazioni", "studio_config"));
+        const snap = await getDoc(doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID));
         hasFetchedSettingsThisSession = true;
         if (snap.exists()) {
           const remoteData = snap.data();
@@ -3225,7 +3221,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       };
 
       try {
-        await setDoc(doc(db, "impostazioni", "studio_config"), payload, { merge: true });
+        await setDoc(doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID), payload, { merge: true });
         pendingLogoDataUrl = null;
         const fileInput = document.getElementById("set-logo-file");
         if (fileInput) fileInput.value = "";

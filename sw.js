@@ -1,7 +1,8 @@
-const CACHE_NAME = 'tattoo-v5';
+const CACHE_NAME = 'tattoo-v6';
 const ASSETS = [
   './',
   './index.html',
+  './js/firebase-config.js',
   './styles.css',
   './manifest.json',
   './favicon.png',
