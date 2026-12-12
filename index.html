@@ -363,16 +363,16 @@
           <div id="home-tomorrow-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- AVVISO IN FONDO ALLA HOME SE > 3 MESI SENZA BACKUP -->
+        <!-- AVVISO IN FONDO ALLA HOME SE È SCADUTA LA CADENZA BACKUP -->
         <div id="home-slot-backup" data-slot-id="backup" class="hidden border border-amber-500/60 bg-amber-500/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 studio-card">
           <div class="flex items-start gap-3 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-amber-500 text-black font-black text-base flex items-center justify-center shrink-0">
               ⚠️
             </div>
             <div class="min-w-0">
-              <p class="text-xs font-extrabold studio-strong leading-snug">Promemoria Backup & Consensi (oltre 3 mesi)</p>
+              <p id="home-backup-alert-title" class="text-xs font-extrabold studio-strong leading-snug">Promemoria Backup & Consensi (oltre 1 mese)</p>
               <p id="home-backup-alert-text" class="text-[11px] studio-muted mt-0.5 leading-relaxed">
-                Sono trascorsi più di 3 mesi dall'ultimo salvataggio dell'archivio.
+                È trascorso più di 1 mese dall'ultimo salvataggio dell'archivio.
               </p>
             </div>
           </div>
@@ -1069,6 +1069,17 @@
           <p id="export-last-backup-info" class="text-xs studio-muted">--</p>
         </div>
 
+        <div class="border rounded-xl p-3.5 space-y-1.5 studio-elevated">
+          <label for="backup-reminder-days" class="block text-xs font-bold studio-strong">Promemoria backup ogni</label>
+          <select id="backup-reminder-days" onchange="saveBackupReminderInterval()" class="w-full border rounded-xl px-3 py-2.5 text-xs focus:outline-none studio-input">
+            <option value="15">15 giorni</option>
+            <option value="30">1 mese (30 giorni)</option>
+            <option value="60">2 mesi (60 giorni)</option>
+            <option value="90">3 mesi (90 giorni)</option>
+          </select>
+          <p id="backup-reminder-status" class="hidden text-[11px] studio-muted" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="export-period-select" class="block text-xs font-bold studio-muted mb-1">Periodo da scaricare</label>
@@ -1105,7 +1116,7 @@
           <ul class="text-[11px] studio-muted space-y-1 list-disc pl-4 leading-relaxed">
             <li><strong>Report HTML con firme:</strong> include i dati anagrafici, il documento, l'eventuale genitore/tutore e l'immagine della firma acquisita; puoi aprirlo nel browser, stamparlo o salvarlo in PDF.</li>
             <li><strong>CSV per fogli di calcolo:</strong> ideale per consultazione tabellare veloce in Excel/Numbers/Fogli (indica <code>SI</code> o <code>NO</code> nella colonna firma).</li>
-            <li><strong>Cadenza minima consigliata:</strong> almeno 1 backup mensile o comunque entro 3 mesi; oltre i 3 mesi compare un avviso <code>⚠️</code> in fondo alla Home.</li>
+            <li><strong>Cadenza backup:</strong> esegui il backup ogni <span id="backup-interval-guidance">1 mese</span>; l'avviso <code>⚠️</code> in Home appare quando scade l'intervallo.</li>
           </ul>
         </div>
       </div>
@@ -1291,7 +1302,8 @@
     };
 
     const MAIN_ADMIN_EMAIL = "";
-    const BACKUP_REMINDER_DAYS = 90;
+    const DEFAULT_BACKUP_REMINDER_DAYS = 30;
+    const BACKUP_REMINDER_INTERVAL_OPTIONS = [15, 30, 60, 90];
     const SETTINGS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const DEFAULT_VERSION_COPYRIGHT = "Studio Desk - ms.creator ver. beta copyright 2026";
     const DEFAULT_HOME_SLOT_ORDER = ["compleanni", "oggi", "domani", "backup"];
@@ -1301,7 +1313,7 @@
       compleanni: { title: "Oggi è il compleanno di…", desc: "Compleanni dei clienti registrati" },
       oggi: { title: "Oggi in Studio", desc: "Agenda appuntamenti della giornata" },
       domani: { title: "Appuntamenti di Domani", desc: "Promemoria sedute del giorno successivo" },
-      backup: { title: "Promemoria Backup", desc: "Avviso se mancano backup da oltre 3 mesi" }
+      backup: { title: "Promemoria Backup", desc: "Avviso alla scadenza della cadenza impostata" }
     };
 
     const app = initializeApp(firebaseConfig);
@@ -1386,6 +1398,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       tatuatoriCollaboratori: [],
       emailTatuatoriCollaboratori: [],
       versioneCopyright: DEFAULT_VERSION_COPYRIGHT,
+      backupReminderDays: DEFAULT_BACKUP_REMINDER_DAYS,
       ultimoBackupAt: ""
     };
 
@@ -1652,11 +1665,40 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return bestMs > 0 ? bestMs : null;
     }
 
+    function normalizeBackupReminderDays(value) {
+      const days = Number(value);
+      return BACKUP_REMINDER_INTERVAL_OPTIONS.includes(days)
+        ? days
+        : DEFAULT_BACKUP_REMINDER_DAYS;
+    }
+
+    function formatBackupReminderInterval(days) {
+      if (days % 30 === 0) {
+        const months = days / 30;
+        return `${months} ${months === 1 ? "mese" : "mesi"}`;
+      }
+      return `${days} giorni`;
+    }
+
     function updateBackupStatusUI() {
       const lastMs = getLastBackupTimestampMs();
       const infoEl = document.getElementById("export-last-backup-info");
       const alertEl = document.getElementById("home-slot-backup");
+      const alertTitleEl = document.getElementById("home-backup-alert-title");
       const alertTextEl = document.getElementById("home-backup-alert-text");
+      const intervalDays = normalizeBackupReminderDays(studioSettings.backupReminderDays);
+      const intervalLabel = formatBackupReminderInterval(intervalDays);
+      const guidanceEl = document.getElementById("backup-interval-guidance");
+
+      if (alertTitleEl) {
+        alertTitleEl.textContent = `Promemoria Backup & Consensi (oltre ${intervalLabel})`;
+      }
+      if (guidanceEl) guidanceEl.textContent = intervalLabel;
+
+      if (currentUserRole !== "admin") {
+        if (alertEl) alertEl.classList.add("hidden");
+        return;
+      }
 
       if (!lastMs) {
         if (infoEl) infoEl.textContent = "Nessun backup ancora registrato su questo dispositivo.";
@@ -1677,14 +1719,45 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         infoEl.textContent = `Ultimo backup: ${formatted} (${diffDays} giorn${diffDays === 1 ? 'o' : 'i'} fa)`;
       }
 
-      const isOverdue = diffDays > BACKUP_REMINDER_DAYS;
+      const isOverdue = diffDays >= intervalDays;
       if (alertEl) {
         alertEl.classList.toggle("hidden", !isOverdue);
         if (isOverdue && alertTextEl) {
-          alertTextEl.textContent = `Ultimo backup del ${formatted} (${diffDays} giorni fa, oltre i 3 mesi consigliati). Scarica una copia aggiornata.`;
+          alertTextEl.textContent = `Ultimo backup del ${formatted} (${diffDays} giorni fa, oltre la cadenza di ${intervalLabel}). Scarica una copia aggiornata.`;
         }
       }
     }
+
+    window.saveBackupReminderInterval = async () => {
+      if (!requireAdminForInfoExports()) return;
+
+      const select = document.getElementById("backup-reminder-days");
+      const days = Number(select?.value);
+      if (!BACKUP_REMINDER_INTERVAL_OPTIONS.includes(days)) {
+        alert("Seleziona una cadenza di backup valida.");
+        if (select) select.value = String(normalizeBackupReminderDays(studioSettings.backupReminderDays));
+        return;
+      }
+
+      studioSettings.backupReminderDays = days;
+      writeCachedSettings(studioSettings);
+      updateBackupStatusUI();
+
+      const statusEl = document.getElementById("backup-reminder-status");
+      try {
+        await setDoc(doc(db, "impostazioni", "studio_config"), { backupReminderDays: days }, { merge: true });
+        if (statusEl) {
+          statusEl.textContent = `Cadenza salvata: ogni ${formatBackupReminderInterval(days)}.`;
+          statusEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = "Cadenza aggiornata solo su questo dispositivo.";
+          statusEl.classList.remove("hidden");
+        }
+        alert("Impostazione aggiornata localmente, ma non sincronizzata: " + err.message);
+      }
+    };
 
     async function recordBackupCompleted(label) {
       const isoNow = new Date().toISOString();
@@ -1695,15 +1768,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       } catch (_) {}
       updateBackupStatusUI();
 
+      let remoteRecordFailed = false;
       if (canAccessStudioConfig()) {
         try {
           await setDoc(doc(db, "impostazioni", "studio_config"), { ultimoBackupAt: isoNow }, { merge: true });
-        } catch (_) {}
+        } catch (err) {
+          remoteRecordFailed = true;
+          console.error("Impossibile sincronizzare la data dell'ultimo backup:", err);
+        }
       }
 
       const statusEl = document.getElementById("export-archive-status");
       if (statusEl && label) {
-        statusEl.textContent = `✓ ${label} (backup registrato oggi).`;
+        statusEl.textContent = `✓ ${label} (backup registrato oggi)${remoteRecordFailed ? "; data salvata solo su questo dispositivo." : "."}`;
         statusEl.classList.remove("hidden");
       }
     }
@@ -1811,6 +1888,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.downloadConsentsCsv = async () => {
+      if (!requireAdminForInfoExports()) return;
       const btn = document.getElementById("btn-export-csv");
       const orig = btn.textContent;
       btn.disabled = true;
@@ -1879,6 +1957,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.downloadConsentsHtmlReport = async () => {
+      if (!requireAdminForInfoExports()) return;
       const btn = document.getElementById("btn-export-html");
       const orig = btn.textContent;
       btn.disabled = true;
@@ -1966,6 +2045,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.downloadFullArchiveJson = async () => {
+      if (!requireAdminForInfoExports()) return;
       const btn = document.getElementById("btn-export-archive");
       const orig = btn.textContent;
       btn.disabled = true;
@@ -2086,6 +2166,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return currentUserRole === "admin" || currentUserRole === "collab";
     }
 
+    function canAccessInfoExports() {
+      return currentUserRole === "admin";
+    }
+
+    function requireAdminForInfoExports() {
+      if (canAccessInfoExports()) return true;
+      alert("Esportazioni e promemoria backup sono riservati al profilo Admin/Titolare.");
+      return false;
+    }
+
     function canDeleteBookings() {
       return currentUserRole === "admin" || currentUserRole === "collab";
     }
@@ -2199,12 +2289,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         }
       }
 
+      const menuInfoBtn = document.querySelector('#nav-dropdown-menu button[onclick*="info"]');
+      if (menuInfoBtn) menuInfoBtn.classList.toggle("hidden", !canAccessInfoExports());
+      if (!canAccessInfoExports()) {
+        document.getElementById("info-view")?.classList.add("hidden");
+      }
+
       const subtabBar = document.getElementById("settings-subtab-bar");
       if (subtabBar) {
         subtabBar.classList.toggle("hidden", isTattooCollab);
       }
 
       syncSubtabVisibility(activeSettingsSubtab);
+      updateBackupStatusUI();
     }
 
     function showLoginError(message) {
@@ -2287,7 +2384,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         else openAdminSection("bookings");
       }
       else if (action === "settings") openSettingsView();
-      else if (action === "info") showView("info-view");
+      else if (action === "info" && canAccessInfoExports()) showView("info-view");
       else if (action === "logout") logoutAdmin();
     };
 
@@ -2462,6 +2559,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function applyStudioSettingsToUI(settings) {
       const merged = { ...DEFAULT_SETTINGS, ...settings };
+      merged.backupReminderDays = normalizeBackupReminderDays(merged.backupReminderDays);
       if (!merged.logoUrl) merged.logoUrl = "";
       merged.ordineSlotHome = normalizeSlotOrder(merged.ordineSlotHome);
       draftSlotOrder = [...merged.ordineSlotHome];
@@ -2503,6 +2601,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const setCollabEmail = document.getElementById("set-collab-email");
       const setTattooCollab = document.getElementById("set-tatuatori-collab");
       const setVersionCopy = document.getElementById("set-version-copyright");
+      const backupReminderSelect = document.getElementById("backup-reminder-days");
 
       if (setStudioName) setStudioName.value = merged.nomeStudio;
       if (setStudioSub) setStudioSub.value = merged.sottotitoloStudio;
@@ -2516,6 +2615,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (setCollabEmail) setCollabEmail.value = merged.emailCollaboratore || "";
       if (setTattooCollab) setTattooCollab.value = formatTattooCollaboratorsForInput(merged.tatuatoriCollaboratori);
       if (setVersionCopy) setVersionCopy.value = merged.versioneCopyright || DEFAULT_VERSION_COPYRIGHT;
+      if (backupReminderSelect) backupReminderSelect.value = String(merged.backupReminderDays);
 
       applyRolePermissionsToUI();
     }
@@ -3127,6 +3227,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         tatuatoriCollaboratori,
         emailTatuatoriCollaboratori,
         versioneCopyright: versionCopyrightVal,
+        backupReminderDays: normalizeBackupReminderDays(studioSettings.backupReminderDays),
         updatedAt: serverTimestamp()
       };
 
@@ -4047,6 +4148,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.showView = (viewId, navigation = {}) => {
+      if (viewId === "info-view" && !canAccessInfoExports()) {
+        const fallbackView = currentUserRole === "none" ? "login-view" : "home-view";
+        const backToHomeEntry = appViewHistoryEntries
+          .slice(0, appViewHistoryIndex + (navigation.mode === "pop" ? 0 : 1))
+          .reverse()
+          .find(entry => entry.viewId === "home-view");
+        viewId = fallbackView;
+        navigation = {
+          mode: navigation.mode === "pop" ? "restore" : "replace",
+          scrollY: fallbackView === "home-view" ? backToHomeEntry?.scrollY || 0 : 0
+        };
+      }
+
       const requestedMode = navigation.mode || "forward";
       const navigationMode = requestedMode === "forward" &&
         viewId === "ticket-view" && ticketIdParam && !auth.currentUser
