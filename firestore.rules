@@ -1,0 +1,87 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function studioSettingsPath() {
+      return /databases/$(database)/documents/impostazioni/studio_config;
+    }
+
+    function hasStudioSettings() {
+      return exists(studioSettingsPath());
+    }
+
+    function studioSettings() {
+      return get(studioSettingsPath()).data;
+    }
+
+    function signedInWithEmail() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+
+    function isStudioAdmin() {
+      return signedInWithEmail()
+        && hasStudioSettings()
+        && studioSettings().mainAdminEmail is string
+        && request.auth.token.email.lower() == studioSettings().mainAdminEmail.lower();
+    }
+
+    function isStudioStaff() {
+      return isStudioAdmin()
+        || (signedInWithEmail()
+          && hasStudioSettings()
+          && studioSettings().emailCollaboratore is string
+          && request.auth.token.email.lower() == studioSettings().emailCollaboratore.lower())
+        || (signedInWithEmail()
+          && hasStudioSettings()
+          && studioSettings().emailTatuatoriCollaboratori is list
+          && studioSettings().emailTatuatoriCollaboratori.hasAny([request.auth.token.email.lower()]));
+    }
+
+    function validPublicReminder(data) {
+      return data.keys().hasAll([
+          'studioName', 'logoUrl', 'data_ora', 'tatuatore', 'servizio', 'note',
+          'consensoFirmato', 'enabled', 'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'studioName', 'logoUrl', 'data_ora', 'tatuatore', 'servizio', 'note',
+          'consensoFirmato', 'enabled', 'expiresAt'
+        ])
+        && data.studioName is string
+        && data.logoUrl is string
+        && data.data_ora is string
+        && data.tatuatore is string
+        && data.servizio is string
+        && data.note is string
+        && data.consensoFirmato is bool
+        && data.enabled is bool
+        && data.expiresAt is timestamp;
+    }
+
+    function publicReminderIsAvailable(token) {
+      return token.matches('^[A-Za-z0-9_-]{43}$')
+        && validPublicReminder(resource.data)
+        && resource.data.enabled == true
+        && resource.data.expiresAt > request.time;
+    }
+
+    match /appuntamenti/{appointmentId} {
+      allow read, write: if isStudioStaff();
+    }
+
+    match /impostazioni/{settingsId} {
+      allow read: if isStudioStaff();
+      allow write: if isStudioAdmin();
+    }
+
+    match /promemoria_pubblici/{token} {
+      allow get: if publicReminderIsAvailable(token);
+      allow list: if isStudioStaff();
+      allow create, update: if isStudioStaff() && validPublicReminder(request.resource.data);
+      allow delete: if isStudioStaff();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

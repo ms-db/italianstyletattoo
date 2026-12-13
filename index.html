@@ -7,6 +7,14 @@
 <html lang="it" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    if (new URLSearchParams(window.location.search).has("ticket")) {
+      document.documentElement.classList.add("public-reminder-pending");
+      const style = document.createElement("style");
+      style.textContent = "html.public-reminder-pending body{visibility:hidden}html.public-reminder-pending body.public-reminder-mode{visibility:visible}";
+      document.head.append(style);
+    }
+  </script>
   <meta id="meta-viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Studio Desk - Prenotazioni & Consenso</title>
   <link rel="manifest" href="./manifest.json" />
@@ -1287,7 +1295,22 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where, orderBy, limit, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc as firebaseAddDoc,
+      getDoc as firebaseGetDoc,
+      getDocs as firebaseGetDocs,
+      setDoc as firebaseSetDoc,
+      updateDoc as firebaseUpdateDoc,
+      deleteDoc as firebaseDeleteDoc,
+      doc,
+      query,
+      where,
+      orderBy,
+      limit,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     // === CONFIGURAZIONE CLIENTE / FIREBASE ===
     import {
       firebaseConfig,
@@ -1355,6 +1378,46 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const ticketIdParam = urlParams.get('ticket');
+    const IS_PUBLIC_REMINDER_VIEW = urlParams.has('ticket');
+
+    function assertPrivateAppAccess() {
+      if (IS_PUBLIC_REMINDER_VIEW) {
+        throw new Error("Operazione non disponibile nella vista pubblica del promemoria.");
+      }
+    }
+
+    function getDoc(reference) {
+      if (IS_PUBLIC_REMINDER_VIEW &&
+        reference.path !== `promemoria_pubblici/${ticketIdParam}`) {
+        throw new Error("La vista pubblica può leggere solo il promemoria richiesto.");
+      }
+      return firebaseGetDoc(reference);
+    }
+
+    function getDocs(reference) {
+      assertPrivateAppAccess();
+      return firebaseGetDocs(reference);
+    }
+
+    function addDoc(...args) {
+      assertPrivateAppAccess();
+      return firebaseAddDoc(...args);
+    }
+
+    function setDoc(...args) {
+      assertPrivateAppAccess();
+      return firebaseSetDoc(...args);
+    }
+
+    function updateDoc(...args) {
+      assertPrivateAppAccess();
+      return firebaseUpdateDoc(...args);
+    }
+
+    function deleteDoc(...args) {
+      assertPrivateAppAccess();
+      return firebaseDeleteDoc(...args);
+    }
 
     const DEFAULT_CARE_GUIDE =
 `Ciao {nome}, ecco la guida aggiornata per la cura del tuo tatuaggio ({studio} - {tatuatore}):
@@ -2151,43 +2214,18 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return getUserRole(user) !== "none";
     }
 
-    async function initializeFirstAdminIfNeeded(user) {
-      if (String(MAIN_ADMIN_EMAIL || "").trim()) return false;
-
+    async function verifyAdminConfiguration(user) {
       const email = String(user?.email || "").trim().toLowerCase();
       if (!email) throw new Error("L'account Google non contiene un indirizzo email.");
       const signedInWithGoogle = Array.isArray(user.providerData) &&
         user.providerData.some(provider => provider.providerId === "google.com");
       if (!signedInWithGoogle) throw new Error("Il primo accesso Admin deve usare Google.");
 
-      const configRef = doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID);
-      const result = await runTransaction(db, async (transaction) => {
-        const snapshot = await transaction.get(configRef);
-        const settings = snapshot.exists() ? snapshot.data() : {};
-        const registeredAdminEmail = String(settings.mainAdminEmail || "").trim().toLowerCase();
-        if (registeredAdminEmail) {
-          return { email: registeredAdminEmail, initialized: false };
-        }
-
-        transaction.set(configRef, { mainAdminEmail: email }, { merge: true });
-        return { email, initialized: true };
-      });
-
-      studioSettings = { ...studioSettings, mainAdminEmail: result.email };
-      writeCachedSettings(studioSettings);
-      applyStudioSettingsToUI(studioSettings);
-      return result.initialized;
-    }
-
-    function showFirstAdminBootstrapToast() {
-      const toast = document.createElement("div");
-      toast.className = "fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 max-w-md rounded-xl border border-emerald-500 bg-zinc-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl";
-      toast.style.zIndex = "10000";
-      toast.setAttribute("role", "status");
-      toast.setAttribute("aria-live", "polite");
-      toast.textContent = "Account configurato come Amministratore principale dello studio.";
-      document.body.appendChild(toast);
-      window.setTimeout(() => toast.remove(), 7000);
+      const registeredAdminEmail = String(studioSettings.mainAdminEmail || "").trim().toLowerCase();
+      const configuredAdminEmail = String(MAIN_ADMIN_EMAIL || "").trim().toLowerCase();
+      if (!registeredAdminEmail || (configuredAdminEmail && configuredAdminEmail !== registeredAdminEmail)) {
+        throw new Error("L'Admin deve essere configurato in Firestore prima di consentire gli accessi.");
+      }
     }
 
     function canAccessStudioConfig() {
@@ -2358,6 +2396,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function setStudioNavVisibility(visible) {
       const nav = document.getElementById("studio-nav");
       if (!nav) return;
+      if (IS_PUBLIC_REMINDER_VIEW) {
+        nav.remove();
+        document.body.classList.remove("studio-nav-visible");
+        return;
+      }
       nav.classList.toggle("hidden", !visible);
       document.body.classList.toggle("studio-nav-visible", visible);
       if (visible) updateTopbarOffset();
@@ -3663,9 +3706,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       try {
         const targetId = reschedulingBookingId;
+        const existingBooking = findBookingById(targetId);
         await updateDoc(doc(db, "appuntamenti", targetId), {
           data_ora: newDateVal
         });
+        if (existingBooking?.publicReminderId) {
+          await ensurePublicReminder(targetId, { ...existingBooking, data_ora: newDateVal });
+        }
         loadedDayWindowKey = "";
         upsertBookingInMemory({ id: targetId, data_ora: newDateVal });
         closeRescheduleModal();
@@ -3991,14 +4038,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     window.loadHomeTomorrowBookings = () => loadHomeDayWindowBookings(false);
 
     (async () => {
+      if (IS_PUBLIC_REMINDER_VIEW) {
+        queueMicrotask(() => loadPublicReminder(ticketIdParam));
+        return;
+      }
+
       await loadStudioSettings();
       rebuildClientDirectory([]);
       updateBackupStatusUI();
-
-      if (ticketIdParam) {
-        loadPublicTicket(ticketIdParam);
-        return;
-      }
 
       onAuthStateChanged(auth, async (user) => {
         if (isSigningOutUnauthorized) {
@@ -4012,10 +4059,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         if (user) {
           currentUserEmail = (user.email || "").trim().toLowerCase();
-          let firstAdminInitialized = false;
           try {
             await loadStudioSettings(true);
-            firstAdminInitialized = await initializeFirstAdminIfNeeded(user);
+            await verifyAdminConfiguration(user);
           } catch (err) {
             isSigningOutUnauthorized = true;
             currentUserRole = "none";
@@ -4056,7 +4102,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           setStudioNavVisibility(true);
           document.getElementById('staff-back-btn').classList.remove('hidden');
           showView('home-view', { mode: "replace" });
-          if (firstAdminInitialized) showFirstAdminBootstrapToast();
         } else {
           currentUserRole = "none";
           currentUserEmail = "";
@@ -4101,6 +4146,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }, { passive: true });
 
       window.addEventListener("popstate", (event) => {
+        if (IS_PUBLIC_REMINDER_VIEW) return;
         const entry = event.state?.[APP_VIEW_HISTORY_KEY];
         if (!entry || !document.getElementById(entry.viewId)) return;
 
@@ -4170,6 +4216,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.navigateBackToView = (viewId) => {
+      if (IS_PUBLIC_REMINDER_VIEW) return;
+      if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
+        window.showView("login-view", { mode: "replace" });
+        return;
+      }
+
       let targetIndex = -1;
       for (let i = appViewHistoryIndex - 1; i >= 0; i--) {
         if (appViewHistoryEntries[i].viewId === viewId) {
@@ -4196,6 +4248,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.showView = (viewId, navigation = {}) => {
+      if (IS_PUBLIC_REMINDER_VIEW) return;
+      if (viewId !== "login-view" &&
+        (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser) || currentUserRole === "none")) {
+        window.showView("login-view", { mode: "replace" });
+        return;
+      }
+
       if (viewId === "info-view" && !canAccessInfoExports()) {
         const fallbackView = currentUserRole === "none" ? "login-view" : "home-view";
         const backToHomeEntry = appViewHistoryEntries
@@ -4288,6 +4347,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.goBackFromTicket = () => {
+      if (IS_PUBLIC_REMINDER_VIEW) return;
       const allowedReturnViews = ['admin-view', 'calendar-view', 'home-view', 'form-view', 'settings-view', 'info-view'];
       const target = allowedReturnViews.includes(previousViewId) && previousViewId !== 'ticket-view'
         ? previousViewId
@@ -4299,6 +4359,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
     window.loginWithGoogle = async () => {
+      if (IS_PUBLIC_REMINDER_VIEW) return;
       try {
         clearLoginError();
         await signInWithPopup(auth, googleProvider);
@@ -4308,6 +4369,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.logoutAdmin = () => {
+      if (IS_PUBLIC_REMINDER_VIEW) return;
       if (confirm("Vuoi davvero uscire dall'area riservata dello studio?")) {
         signOut(auth);
       }
@@ -4377,7 +4439,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           editingBookingRecord = null;
           loadedDayWindowKey = "";
           upsertBookingInMemory(updatedRecord);
-          renderTicket(targetId, updatedRecord);
+          await renderTicket(targetId, updatedRecord);
           showView('ticket-view');
         } else {
           const docRef = await addDoc(collection(db, "appuntamenti"), {
@@ -4410,7 +4472,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           toggleRemoteMode();
           clearSignature();
           updateRemainingBalancePreview();
-          renderTicket(docRef.id, bookingPayload);
+          await renderTicket(docRef.id, bookingPayload);
           showView('ticket-view');
         }
       } catch (err) {
@@ -4423,21 +4485,148 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     });
 
-    async function loadPublicTicket(id) {
+    function renderPublicReminderShell(message) {
+      document.title = "Promemoria appuntamento";
+      document.body.className = "studio-page public-reminder-mode";
+
+      const main = document.createElement("main");
+      main.id = "public-reminder-view";
+      main.className = "public-reminder-wrap";
+
+      const card = document.createElement("article");
+      card.className = "public-reminder-card studio-card";
+
+      if (message) {
+        const error = document.createElement("p");
+        error.className = "public-reminder-message studio-muted";
+        error.textContent = message;
+        card.append(error);
+      }
+
+      main.append(card);
+      document.body.replaceChildren(main);
+      document.documentElement.classList.remove("public-reminder-pending");
+      return card;
+    }
+
+    function createPublicReminderToken() {
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      let binary = "";
+      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+    }
+
+    function getReminderExpiry(data) {
+      const now = Date.now();
+      const oneYearFromNow = now + 365 * 24 * 60 * 60 * 1000;
+      const appointmentDate = new Date(data.data_ora || "");
+      const oneMonthAfterAppointment = Number.isNaN(appointmentDate.getTime())
+        ? now
+        : appointmentDate.getTime() + 30 * 24 * 60 * 60 * 1000;
+      return new Date(Math.max(oneYearFromNow, oneMonthAfterAppointment));
+    }
+
+    async function ensurePublicReminder(id, data) {
+      const existingToken = typeof data.publicReminderId === "string" &&
+        /^[A-Za-z0-9_-]{43}$/.test(data.publicReminderId)
+        ? data.publicReminderId
+        : "";
+      const token = existingToken || createPublicReminderToken();
+      const reminder = {
+        studioName: String(studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio),
+        logoUrl: typeof studioSettings.logoUrl === "string" ? studioSettings.logoUrl : "",
+        data_ora: typeof data.data_ora === "string" ? data.data_ora : "",
+        tatuatore: typeof data.tatuatore === "string" ? data.tatuatore : "",
+        servizio: typeof data.servizio === "string" ? data.servizio : "",
+        note: typeof data.note === "string" ? data.note : "",
+        consensoFirmato: isBookingCompleted(data),
+        enabled: true,
+        expiresAt: getReminderExpiry(data)
+      };
+
+      await setDoc(doc(db, "promemoria_pubblici", token), reminder);
+      if (token !== data.publicReminderId) {
+        await updateDoc(doc(db, "appuntamenti", id), { publicReminderId: token });
+      }
+      return token;
+    }
+
+    async function loadPublicReminder(token) {
+      const card = renderPublicReminderShell("Promemoria non disponibile o link non valido");
+      if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return;
+
       try {
-        const snap = await getDoc(doc(db, "appuntamenti", id));
-        if (snap.exists()) {
-          renderTicket(id, snap.data());
-          showView('ticket-view');
-        } else {
-          document.body.innerHTML = "<div class='p-10 text-center studio-muted'>Biglietto non trovato.</div>";
+        const snap = await getDoc(doc(db, "promemoria_pubblici", token));
+        if (!snap.exists()) return;
+
+        const reminder = snap.data();
+        const expiresAt = reminder.expiresAt?.toDate?.();
+        if (reminder.enabled !== true || !(expiresAt instanceof Date) ||
+          Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) return;
+
+        card.replaceChildren();
+        const header = document.createElement("header");
+        header.className = "public-reminder-header";
+
+        if (typeof reminder.logoUrl === "string" && reminder.logoUrl) {
+          const logo = document.createElement("img");
+          logo.className = "public-reminder-logo";
+          logo.alt = "";
+          logo.src = reminder.logoUrl;
+          header.append(logo);
         }
+
+        const studioName = document.createElement("h1");
+        studioName.className = "public-reminder-studio studio-strong";
+        studioName.textContent = typeof reminder.studioName === "string" && reminder.studioName
+          ? reminder.studioName
+          : DEFAULT_SETTINGS.nomeStudio;
+        header.append(studioName);
+
+        const title = document.createElement("h2");
+        title.className = "public-reminder-title studio-accent-text";
+        title.textContent = "Promemoria Appuntamento Cliente";
+
+        const details = document.createElement("dl");
+        details.className = "public-reminder-details";
+        const date = reminder.data_ora ? new Date(reminder.data_ora) : null;
+        const formattedDate = date && !Number.isNaN(date.getTime())
+          ? date.toLocaleString("it-IT", {
+              weekday: "long", day: "2-digit", month: "long", year: "numeric",
+              hour: "2-digit", minute: "2-digit"
+            })
+          : "Data da definire";
+        const detailRows = [
+          ["Data e ora", formattedDate],
+          ["Tatuatore", reminder.tatuatore],
+          ["Servizio", reminder.servizio],
+          ["Note", reminder.note]
+        ].filter(([, value]) => typeof value === "string" && value.trim());
+
+        detailRows.forEach(([label, value]) => {
+          const row = document.createElement("div");
+          const term = document.createElement("dt");
+          term.textContent = label;
+          const description = document.createElement("dd");
+          description.textContent = value;
+          row.append(term, description);
+          details.append(row);
+        });
+
+        const consent = document.createElement("p");
+        consent.className = "public-reminder-consent";
+        consent.textContent = reminder.consensoFirmato === true
+          ? "Consenso già compilato e firmato"
+          : "Consenso da compilare";
+        card.append(header, title, details, consent);
       } catch (err) {
-        document.body.innerHTML = "<div class='p-10 text-center text-red-500'>Errore di caricamento.</div>";
+        console.error("Impossibile caricare il promemoria pubblico:", err);
       }
     }
 
-    function renderTicket(id, data) {
+    async function renderTicket(id, data) {
+      const publicToken = await ensurePublicReminder(id, data);
       const formattedDate = data.data_ora
         ? new Date(data.data_ora).toLocaleString('it-IT', {
             weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -4490,7 +4679,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         sigBox.classList.add('hidden');
       }
 
-      const ticketUrl = `${window.location.origin}${window.location.pathname}?ticket=${id}`;
+      const ticketUrl = `${window.location.origin}${window.location.pathname}?ticket=${publicToken}`;
       document.getElementById('t-link').value = ticketUrl;
 
       const qrContainer = document.getElementById('qrcode');
@@ -4778,7 +4967,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         } catch (_) {}
       }
       if (found) {
-        renderTicket(id, found);
+        await renderTicket(id, found);
         showView('ticket-view');
       }
     };
@@ -4789,7 +4978,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         return;
       }
       if (confirm("Eliminare appuntamento e consenso?")) {
-        await deleteDoc(doc(db, "appuntamenti", id));
+        const bookingRef = doc(db, "appuntamenti", id);
+        const bookingSnapshot = await getDoc(bookingRef);
+        const publicReminderId = bookingSnapshot.exists()
+          ? bookingSnapshot.data().publicReminderId
+          : "";
+        if (typeof publicReminderId === "string" && /^[A-Za-z0-9_-]{43}$/.test(publicReminderId)) {
+          await deleteDoc(doc(db, "promemoria_pubblici", publicReminderId));
+        }
+        await deleteDoc(bookingRef);
         loadedDayWindowKey = "";
         removeBookingFromCaches(id);
         applyAdminFilters();
