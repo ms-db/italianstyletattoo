@@ -7,15 +7,6 @@
 <html lang="it" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <script>
-    const startupParams = new URLSearchParams(window.location.search);
-    if (startupParams.has("ticket") || startupParams.has("promemoria")) {
-      document.documentElement.classList.add("public-reminder-pending");
-      const style = document.createElement("style");
-      style.textContent = "html.public-reminder-pending body{visibility:hidden}html.public-reminder-pending body.public-reminder-mode{visibility:visible}";
-      document.head.append(style);
-    }
-  </script>
   <meta id="meta-viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Studio Desk - Prenotazioni & Consenso</title>
   <link rel="manifest" href="./manifest.json" />
@@ -650,7 +641,6 @@
         </div>
 
         <div class="text-center pt-0.5">
-          <img id="reminder-logo" src="" alt="Logo Studio" class="hidden h-14 max-w-[140px] mx-auto mb-1.5 object-contain">
           <h2 id="t-cliente" class="text-lg sm:text-xl font-extrabold studio-strong">Nome Cognome</h2>
         </div>
 
@@ -663,13 +653,9 @@
             <p class="text-[10px] uppercase tracking-wider studio-faint">Tatuatore</p>
             <p id="t-tatuatore" class="font-bold text-xs studio-accent-text mt-0.5">--</p>
           </div>
-          <div id="reminder-service-row" class="hidden">
+          <div>
             <p class="text-[10px] uppercase tracking-wider studio-faint">Servizio</p>
             <p id="t-servizio" class="font-bold text-xs mt-0.5">--</p>
-          </div>
-          <div id="reminder-note-row" class="hidden">
-            <p class="text-[10px] uppercase tracking-wider studio-faint">Note</p>
-            <p id="t-note" class="font-bold text-xs mt-0.5 whitespace-pre-line">--</p>
           </div>
         </div>
 
@@ -677,10 +663,6 @@
           <span class="text-[10px] uppercase tracking-wider studio-faint">Stato Consenso</span>
           <p id="t-consenso-status" class="font-bold text-xs text-emerald-500">✓ Firmato digitalmente</p>
         </div>
-
-        <a id="t-link" href="#" target="_blank" rel="noopener noreferrer" class="block text-center text-xs studio-accent-text underline break-all">
-          Apri promemoria cliente
-        </a>
 
         <div class="flex flex-col items-center text-center pt-0.5">
           <a id="wa-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition text-center">
@@ -945,7 +927,7 @@
           <label class="block text-xs font-bold studio-muted mb-1">Modello Messaggio WhatsApp Appuntamento</label>
           <textarea id="set-wa-template" rows="4" class="w-full border rounded-xl px-3.5 py-2.5 text-xs leading-relaxed focus:outline-none studio-input"></textarea>
           <button type="button" data-restore-default-settings-text="set-wa-template" class="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-chip border studio-divider">Ripristina testo campione</button>
-          <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{link}</code></p>
+          <p class="text-[11px] studio-faint mt-1">Variabili disponibili: <code>{nome}</code>, <code>{cognome}</code>, <code>{data}</code>, <code>{tatuatore}</code>, <code>{acconto}</code>, <code>{studio}</code></p>
         </div>
 
         <div>
@@ -1252,10 +1234,10 @@
     import {
       getFirestore,
       collection,
-      getDoc as firebaseGetDoc,
-      getDocs as firebaseGetDocs,
-      setDoc as firebaseSetDoc,
-      updateDoc as firebaseUpdateDoc,
+      getDoc,
+      getDocs,
+      setDoc,
+      updateDoc,
       doc,
       query,
       where,
@@ -1329,39 +1311,6 @@
     let calMonth = nowInit.getMonth();
     let calSelectedDateStr = toLocalDateStr(nowInit);
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const reminderIdParam = urlParams.get('promemoria') || urlParams.get('ticket');
-    const IS_PUBLIC_REMINDER_VIEW = urlParams.has('promemoria') || urlParams.has('ticket');
-
-    function assertPrivateAppAccess() {
-      if (IS_PUBLIC_REMINDER_VIEW) {
-        throw new Error("Operazione non disponibile nella vista pubblica del promemoria.");
-      }
-    }
-
-    function getDoc(reference) {
-      if (IS_PUBLIC_REMINDER_VIEW &&
-        reference.path !== `promemoria/${reminderIdParam}`) {
-        throw new Error("La vista pubblica può leggere solo il promemoria richiesto.");
-      }
-      return firebaseGetDoc(reference);
-    }
-
-    function getDocs(reference) {
-      assertPrivateAppAccess();
-      return firebaseGetDocs(reference);
-    }
-
-    function setDoc(...args) {
-      assertPrivateAppAccess();
-      return firebaseSetDoc(...args);
-    }
-
-    function updateDoc(...args) {
-      assertPrivateAppAccess();
-      return firebaseUpdateDoc(...args);
-    }
-
     const DEFAULT_CARE_GUIDE =
 `Ciao {nome}, ecco la guida aggiornata per la cura del tuo tatuaggio ({studio} - {tatuatore}):
 1. Mantieni la pellicola/protezione indicata in studio per il tempo suggerito, poi lavala delicatamente con acqua tiepida e detergente neutro senza strofinare.
@@ -1392,7 +1341,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       tatuatori: ["Lorenzo", "Manu", "Spada", "Steve", "assegnare"],
       testoConsenso: "Il sottoscritto (o in qualità di genitore/tutore del minore) dichiara di essere maggiorenne ed autorizzato, di non essere affetto da patologie incompatibili con l'esecuzione del tatuaggio e di sollevare lo studio da reazioni allergiche imprevedibili ai pigmenti. Autorizza inoltre il trattamento dei dati personali ai sensi del GDPR.",
       guidaCuraTatuaggio: DEFAULT_CARE_GUIDE,
-      messaggioWhatsApp: "Ciao {nome}! Ecco il promemoria e consenso del tuo appuntamento:\n📅 {data}\n🖋️ Tatuatore: {tatuatore}\n💶 Acconto: €{acconto}\n\n🔗 {link}",
+      messaggioWhatsApp: "Ciao {nome}! Ecco il promemoria del tuo appuntamento:\n📅 {data}\n🖋️ Tatuatore: {tatuatore}\n💶 Acconto: €{acconto}",
       messaggioPromemoria: DEFAULT_REMINDER_MESSAGE,
       messaggioCompleanno: DEFAULT_BIRTHDAY_MESSAGE,
       nomeCollaboratore: "",
@@ -2339,11 +2288,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function setStudioNavVisibility(visible) {
       const nav = document.getElementById("studio-nav");
       if (!nav) return;
-      if (IS_PUBLIC_REMINDER_VIEW) {
-        nav.remove();
-        document.body.classList.remove("studio-nav-visible");
-        return;
-      }
       nav.classList.toggle("hidden", !visible);
       document.body.classList.toggle("studio-nav-visible", visible);
       if (visible) updateTopbarOffset();
@@ -2479,7 +2423,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function applyLogoSrc(url) {
       const src = (url && String(url).trim()) ? String(url).trim() : "";
       studioSettings.logoUrl = src;
-      ["nav-logo", "login-logo", "home-logo", "reminder-logo", "sheet-logo", "preview-logo-settings"].forEach(id => {
+      ["nav-logo", "login-logo", "home-logo", "sheet-logo", "preview-logo-settings"].forEach(id => {
         const img = document.getElementById(id);
         if (!img) return;
         if (src) {
@@ -3649,16 +3593,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       try {
         const targetId = reschedulingBookingId;
-        const existingBooking = findBookingById(targetId);
-        if (existingBooking) {
-          const updatedBooking = { ...existingBooking, data_ora: newDateVal };
-          const batch = writeBatch(db);
-          batch.update(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
-          batch.set(doc(db, "promemoria", targetId), buildPublicReminderData(updatedBooking));
-          await batch.commit();
-        } else {
-          await updateDoc(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
-        }
+        await updateDoc(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
         loadedDayWindowKey = "";
         upsertBookingInMemory({ id: targetId, data_ora: newDateVal });
         closeRescheduleModal();
@@ -3679,8 +3614,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     });
 
-    function buildReminderMessage(booking, reminderUrl) {
-      const tpl = studioSettings.messaggioPromemoria || DEFAULT_REMINDER_MESSAGE;
+    function buildReminderMessage(
+      booking,
+      tpl = studioSettings.messaggioPromemoria || DEFAULT_REMINDER_MESSAGE
+    ) {
+      const studioName = studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio;
       const formattedDate = booking.data_ora
         ? new Date(booking.data_ora).toLocaleString('it-IT', {
             weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -3693,11 +3631,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         .replaceAll("{data}", formattedDate)
         .replaceAll("{tatuatore}", booking.tatuatore || "lo studio")
         .replaceAll("{acconto}", acc !== null ? acc.toFixed(2) : "0.00")
-        .replaceAll("{studio}", studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio)
-        .replaceAll("{link}", reminderUrl || "");
-      return reminderUrl && !tpl.includes("{link}")
-        ? `${message}\n\n🔗 ${reminderUrl}`
-        : message;
+        .replaceAll("{studio}", studioName)
+        .replaceAll("{link}", "")
+        .split(/\r?\n/)
+        .filter(line => !/(https?:\/\/|www\.)/i.test(line))
+        .filter(line => !/^\s*🔗?\s*$/.test(line))
+        .join("\n")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      return `${message}\n\nA presto,\n${studioName}`;
     }
 
     function getPeriodBounds(period, customFromId = 'filter-date-from', customToId = 'filter-date-to') {
@@ -3971,15 +3914,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     window.loadHomeTomorrowBookings = () => loadHomeDayWindowBookings(false);
 
     (async () => {
-      if (IS_PUBLIC_REMINDER_VIEW) {
-        queueMicrotask(() => loadPublicReminder(reminderIdParam));
-        return;
-      }
-
-      await loadStudioSettings();
-      rebuildClientDirectory([]);
-      updateBackupStatusUI();
-
       onAuthStateChanged(auth, async (user) => {
         if (isSigningOutUnauthorized) {
           isSigningOutUnauthorized = false;
@@ -4078,7 +4012,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }, { passive: true });
 
       window.addEventListener("popstate", (event) => {
-        if (IS_PUBLIC_REMINDER_VIEW) return;
         const entry = event.state?.[APP_VIEW_HISTORY_KEY];
         if (!entry || !document.getElementById(entry.viewId)) return;
 
@@ -4147,7 +4080,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.navigateBackToView = (viewId) => {
-      if (IS_PUBLIC_REMINDER_VIEW) return;
       if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
         window.showView("login-view", { mode: "replace" });
         return;
@@ -4179,7 +4111,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     window.showView = (viewId, navigation = {}) => {
-      if (IS_PUBLIC_REMINDER_VIEW) return;
       if (viewId !== "login-view" &&
         (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser) || currentUserRole === "none")) {
         window.showView("login-view", { mode: "replace" });
@@ -4262,7 +4193,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.closeReminderSheet = () => {
-      if (IS_PUBLIC_REMINDER_VIEW) return;
       const target = previousViewId !== 'reminder-sheet-view'
         ? previousViewId
         : (auth.currentUser ? 'admin-view' : 'login-view');
@@ -4273,7 +4203,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
     window.loginWithGoogle = async () => {
-      if (IS_PUBLIC_REMINDER_VIEW) return;
       try {
         clearLoginError();
         await signInWithPopup(auth, googleProvider);
@@ -4283,7 +4212,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.logoutAdmin = () => {
-      if (IS_PUBLIC_REMINDER_VIEW) return;
       if (confirm("Vuoi davvero uscire dall'area riservata dello studio?")) {
         signOut(auth);
       }
@@ -4349,14 +4277,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             ...bookingPayload,
             updatedAt: serverTimestamp()
           });
-          batch.set(doc(db, "promemoria", targetId), buildPublicReminderData(bookingPayload));
           await batch.commit();
           const updatedRecord = { ...(editingBookingRecord || {}), ...bookingPayload, id: targetId };
           editingBookingId = null;
           editingBookingRecord = null;
           loadedDayWindowKey = "";
           upsertBookingInMemory(updatedRecord);
-          await renderReminderSheet(targetId, updatedRecord, true);
+          renderReminderSheet(updatedRecord);
           showView('reminder-sheet-view');
         } else {
           const docRef = doc(collection(db, "appuntamenti"));
@@ -4365,7 +4292,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             ...bookingPayload,
             createdAt: serverTimestamp()
           });
-          batch.set(doc(db, "promemoria", docRef.id), buildPublicReminderData(bookingPayload));
           await batch.commit();
           const createdRecord = { id: docRef.id, ...bookingPayload };
           loadedDayWindowKey = "";
@@ -4393,7 +4319,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           toggleRemoteMode();
           clearSignature();
           updateRemainingBalancePreview();
-          await renderReminderSheet(docRef.id, bookingPayload, true);
+          renderReminderSheet(bookingPayload);
           showView('reminder-sheet-view');
         }
       } catch (err) {
@@ -4406,157 +4332,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     });
 
-    function renderPublicReminderShell(message) {
-      document.title = "Promemoria appuntamento";
-      document.body.className = "studio-page public-reminder-mode";
-
-      const main = document.createElement("main");
-      main.id = "public-reminder-view";
-      main.className = "public-reminder-wrap";
-
-      const card = document.createElement("article");
-      card.className = "public-reminder-card studio-card";
-
-      if (message) {
-        const error = document.createElement("p");
-        error.className = "public-reminder-message studio-muted";
-        error.textContent = message;
-        card.append(error);
-      }
-
-      main.append(card);
-      document.body.replaceChildren(main);
-      document.documentElement.classList.remove("public-reminder-pending");
-      return card;
-    }
-
-    function getReminderExpiry(data) {
-      const now = Date.now();
-      const oneYearFromNow = now + 365 * 24 * 60 * 60 * 1000;
-      const appointmentDate = new Date(data.data_ora || "");
-      const oneMonthAfterAppointment = Number.isNaN(appointmentDate.getTime())
-        ? now
-        : appointmentDate.getTime() + 30 * 24 * 60 * 60 * 1000;
-      return new Date(Math.max(oneYearFromNow, oneMonthAfterAppointment));
-    }
-
-    async function ensurePublicReminder(id, data) {
-      if (typeof id !== "string" || !/^[A-Za-z0-9]{20}$/.test(id)) {
-        throw new Error("ID appuntamento non valido per creare il promemoria.");
-      }
-      const reminderRef = doc(db, "promemoria", id);
-      const reminder = buildPublicReminderData(data);
-      const snapshot = await getDoc(reminderRef);
-      if (snapshot.exists()) {
-        const existing = snapshot.data();
-        const expiresAt = existing.expiresAt?.toDate?.();
-        const keysMatch = Object.keys(existing).length === Object.keys(reminder).length &&
-          Object.keys(reminder).every(field => Object.prototype.hasOwnProperty.call(existing, field));
-        const fieldsMatch = [
-          "studioName", "logoUrl", "data_ora", "tatuatore", "servizio", "note",
-          "consensoFirmato", "enabled"
-        ].every(field => existing[field] === reminder[field]);
-        if (keysMatch && fieldsMatch && expiresAt instanceof Date && expiresAt > new Date()) return id;
-      }
-      await setDoc(reminderRef, reminder);
-      return id;
-    }
-
-    function buildPublicReminderData(data) {
-      return {
-        studioName: String(studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio),
-        logoUrl: typeof studioSettings.logoUrl === "string" ? studioSettings.logoUrl : "",
-        data_ora: typeof data.data_ora === "string" ? data.data_ora : "",
-        tatuatore: typeof data.tatuatore === "string" ? data.tatuatore : "",
-        servizio: typeof data.servizio === "string"
-          ? data.servizio
-          : (typeof data.servizio_previsto === "string" ? data.servizio_previsto : ""),
-        note: typeof data.note === "string" ? data.note : "",
-        consensoFirmato: isBookingCompleted(data),
-        enabled: true,
-        expiresAt: getReminderExpiry(data)
-      };
-    }
-
-    async function loadPublicReminder(token) {
-      const card = renderPublicReminderShell("Promemoria non disponibile o link non valido");
-      if (typeof token !== "string" || !/^[A-Za-z0-9]{20}$/.test(token)) return;
-
-      try {
-        const snap = await getDoc(doc(db, "promemoria", token));
-        if (!snap.exists()) return;
-
-        const reminder = snap.data();
-        const expiresAt = reminder.expiresAt?.toDate?.();
-        if (reminder.enabled !== true || !(expiresAt instanceof Date) ||
-          Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) return;
-
-        card.replaceChildren();
-        const header = document.createElement("header");
-        header.className = "public-reminder-header";
-
-        if (typeof reminder.logoUrl === "string" && reminder.logoUrl) {
-          const logo = document.createElement("img");
-          logo.className = "public-reminder-logo";
-          logo.alt = "";
-          logo.src = reminder.logoUrl;
-          header.append(logo);
-        }
-
-        const studioName = document.createElement("h1");
-        studioName.className = "public-reminder-studio studio-strong";
-        studioName.textContent = typeof reminder.studioName === "string" && reminder.studioName
-          ? reminder.studioName
-          : DEFAULT_SETTINGS.nomeStudio;
-        header.append(studioName);
-
-        const title = document.createElement("h2");
-        title.className = "public-reminder-title studio-accent-text";
-        title.textContent = "Promemoria Appuntamento Cliente";
-
-        const details = document.createElement("dl");
-        details.className = "public-reminder-details";
-        const date = reminder.data_ora ? new Date(reminder.data_ora) : null;
-        const formattedDate = date && !Number.isNaN(date.getTime())
-          ? date.toLocaleString("it-IT", {
-              weekday: "long", day: "2-digit", month: "long", year: "numeric",
-              hour: "2-digit", minute: "2-digit"
-            })
-          : "Data da definire";
-        const detailRows = [
-          ["Data e ora", formattedDate],
-          ["Tatuatore", reminder.tatuatore],
-          ["Servizio", reminder.servizio],
-          ["Note", reminder.note]
-        ].filter(([, value]) => typeof value === "string" && value.trim());
-
-        detailRows.forEach(([label, value]) => {
-          const row = document.createElement("div");
-          const term = document.createElement("dt");
-          term.textContent = label;
-          const description = document.createElement("dd");
-          description.textContent = value;
-          row.append(term, description);
-          details.append(row);
-        });
-
-        const consent = document.createElement("p");
-        consent.className = "public-reminder-consent";
-        consent.textContent = reminder.consensoFirmato === true
-          ? "Consenso già compilato e firmato"
-          : "Consenso da compilare";
-        card.append(header, title, details, consent);
-      } catch (err) {
-        console.error("Impossibile caricare il promemoria pubblico:", err);
-      }
-    }
-
-    function buildPublicReminderUrl(id) {
-      return `${window.location.origin}${window.location.pathname}?promemoria=${encodeURIComponent(id)}`;
-    }
-
-    async function renderReminderSheet(id, data, reminderAlreadySaved = false) {
-      if (!reminderAlreadySaved) await ensurePublicReminder(id, data);
+    function renderReminderSheet(data) {
       const formattedDate = data.data_ora
         ? new Date(data.data_ora).toLocaleString('it-IT', {
             weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -4567,20 +4343,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('t-data').textContent = formattedDate;
       document.getElementById('t-tatuatore').textContent = data.tatuatore || "Da assegnare";
       const service = String(data.servizio || data.servizio_previsto || "").trim();
-      const note = String(data.note || "").trim();
-      document.getElementById('reminder-service-row').classList.toggle("hidden", !service);
-      document.getElementById('t-servizio').textContent = service;
-      document.getElementById('reminder-note-row').classList.toggle("hidden", !note);
-      document.getElementById('t-note').textContent = note;
-
-      const logo = document.getElementById('reminder-logo');
-      if (studioSettings.logoUrl) {
-        logo.src = studioSettings.logoUrl;
-        logo.classList.remove("hidden");
-      } else {
-        logo.removeAttribute("src");
-        logo.classList.add("hidden");
-      }
+      document.getElementById('t-servizio').textContent = service || "Non specificato";
 
       document.getElementById('t-badge').textContent = completed
         ? "Promemoria • Consenso firmato"
@@ -4593,51 +4356,32 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         ? "font-bold text-xs text-emerald-500"
         : "font-bold text-xs text-amber-500";
 
-      const reminderUrl = buildPublicReminderUrl(id);
-      const link = document.getElementById('t-link');
-      link.href = reminderUrl;
-      link.textContent = "Apri promemoria cliente";
-
       const cleanPhone = (data.whatsapp || "").replace(/[^0-9]/g, '');
-      const template = studioSettings.messaggioWhatsApp || DEFAULT_SETTINGS.messaggioWhatsApp;
-      let message = template
-        .replaceAll("{nome}", data.nome)
-        .replaceAll("{data}", formattedDate)
-        .replaceAll("{tatuatore}", data.tatuatore)
-        .replaceAll("{acconto}", parseOptionalAmount(data.acconto)?.toFixed(2) || "0.00")
-        .replaceAll("{link}", reminderUrl);
-      if (!template.includes("{link}")) message += `\n\n🔗 ${reminderUrl}`;
-      document.getElementById('wa-share-btn').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+      const waButton = document.getElementById('wa-share-btn');
+      waButton.href = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+            buildReminderMessage(data, studioSettings.messaggioWhatsApp || DEFAULT_SETTINGS.messaggioWhatsApp)
+          )}`
+        : "#";
     }
 
-    window.sendReminderOnWhatsApp = async (id) => {
+    window.sendReminderOnWhatsApp = (id) => {
+      if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
+        window.showView("login-view", { mode: "replace" });
+        return;
+      }
       const booking = findBookingById(id);
       if (!booking) {
         alert("Appuntamento non trovato.");
         return;
       }
 
-      const whatsappWindow = window.open("about:blank", "_blank");
-      if (!whatsappWindow) {
-        alert("Consenti l'apertura della scheda WhatsApp per continuare.");
+      const cleanPhone = String(booking.whatsapp || "").replace(/[^0-9]/g, "");
+      if (!cleanPhone) {
+        alert("Numero WhatsApp non disponibile per questo appuntamento.");
         return;
       }
-      whatsappWindow.opener = null;
-
-      try {
-        await ensurePublicReminder(id, booking);
-        const cleanPhone = String(booking.whatsapp || "").replace(/[^0-9]/g, "");
-        if (!cleanPhone) {
-          whatsappWindow.close();
-          alert("Numero WhatsApp non disponibile per questo appuntamento.");
-          return;
-        }
-        const message = buildReminderMessage(booking, buildPublicReminderUrl(id));
-        whatsappWindow.location.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-      } catch (err) {
-        whatsappWindow.close();
-        alert("Impossibile preparare il promemoria: " + err.message);
-      }
+      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(buildReminderMessage(booking))}`, "_blank", "noopener");
     };
 
     window.handlePeriodFilterChange = () => {
@@ -4892,6 +4636,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.openReminderSheetById = async (id) => {
+      if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
+        window.showView("login-view", { mode: "replace" });
+        return;
+      }
       let found = findBookingById(id);
       if (!found) {
         try {
@@ -4910,7 +4658,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         }
       }
       try {
-        await renderReminderSheet(id, found);
+        renderReminderSheet(found);
         showView('reminder-sheet-view');
       } catch (err) {
         alert("Impossibile preparare la scheda promemoria: " + err.message);
@@ -4925,7 +4673,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (confirm("Eliminare appuntamento e consenso?")) {
         const bookingRef = doc(db, "appuntamenti", id);
         const batch = writeBatch(db);
-        batch.delete(doc(db, "promemoria", id));
         batch.delete(bookingRef);
         await batch.commit();
         loadedDayWindowKey = "";
