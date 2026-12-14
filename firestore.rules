@@ -41,33 +41,6 @@ service cloud.firestore {
           && studioSettings().emailTatuatoriCollaboratori.hasAny([request.auth.token.email.lower()]));
     }
 
-    function validPublicReminder(data) {
-      return data.keys().hasAll([
-          'studioName', 'logoUrl', 'data_ora', 'tatuatore', 'servizio', 'note',
-          'consensoFirmato', 'enabled', 'expiresAt'
-        ])
-        && data.keys().hasOnly([
-          'studioName', 'logoUrl', 'data_ora', 'tatuatore', 'servizio', 'note',
-          'consensoFirmato', 'enabled', 'expiresAt'
-        ])
-        && data.studioName is string
-        && data.logoUrl is string
-        && data.data_ora is string
-        && data.tatuatore is string
-        && data.servizio is string
-        && data.note is string
-        && data.consensoFirmato is bool
-        && data.enabled is bool
-        && data.expiresAt is timestamp;
-    }
-
-    function publicReminderIsAvailable(appointmentId) {
-      return appointmentId.matches('^[A-Za-z0-9]{20}$')
-        && validPublicReminder(resource.data)
-        && resource.data.enabled == true
-        && resource.data.expiresAt > request.time;
-    }
-
     match /appuntamenti/{appointmentId} {
       allow read, write: if isStudioStaff();
     }
@@ -81,18 +54,12 @@ service cloud.firestore {
     }
 
     match /promemoria/{reminderId} {
-      allow read, write: if isStudioStaff();
+      allow get: if true;
+      allow list, create, update, delete: if isStudioStaff();
     }
 
     match /schede_promemoria/{reminderId} {
       allow read, write: if isStudioStaff();
-    }
-
-    match /promemoria_pubblici/{appointmentId} {
-      allow get: if isStudioStaff() || publicReminderIsAvailable(appointmentId);
-      allow list: if isStudioStaff();
-      allow create, update: if isStudioStaff() && validPublicReminder(request.resource.data);
-      allow delete: if isStudioStaff();
     }
 
     match /impostazioni/{settingsId} {

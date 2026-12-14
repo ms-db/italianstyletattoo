@@ -1341,7 +1341,7 @@
 
     function getDoc(reference) {
       if (IS_PUBLIC_REMINDER_VIEW &&
-        reference.path !== `promemoria_pubblici/${reminderIdParam}`) {
+        reference.path !== `promemoria/${reminderIdParam}`) {
         throw new Error("La vista pubblica può leggere solo il promemoria richiesto.");
       }
       return firebaseGetDoc(reference);
@@ -3654,7 +3654,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           const updatedBooking = { ...existingBooking, data_ora: newDateVal };
           const batch = writeBatch(db);
           batch.update(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
-          batch.set(doc(db, "promemoria_pubblici", targetId), buildPublicReminderData(updatedBooking));
+          batch.set(doc(db, "promemoria", targetId), buildPublicReminderData(updatedBooking));
           await batch.commit();
         } else {
           await updateDoc(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
@@ -4349,7 +4349,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             ...bookingPayload,
             updatedAt: serverTimestamp()
           });
-          batch.set(doc(db, "promemoria_pubblici", targetId), buildPublicReminderData(bookingPayload));
+          batch.set(doc(db, "promemoria", targetId), buildPublicReminderData(bookingPayload));
           await batch.commit();
           const updatedRecord = { ...(editingBookingRecord || {}), ...bookingPayload, id: targetId };
           editingBookingId = null;
@@ -4365,7 +4365,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             ...bookingPayload,
             createdAt: serverTimestamp()
           });
-          batch.set(doc(db, "promemoria_pubblici", docRef.id), buildPublicReminderData(bookingPayload));
+          batch.set(doc(db, "promemoria", docRef.id), buildPublicReminderData(bookingPayload));
           await batch.commit();
           const createdRecord = { id: docRef.id, ...bookingPayload };
           loadedDayWindowKey = "";
@@ -4444,7 +4444,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (typeof id !== "string" || !/^[A-Za-z0-9]{20}$/.test(id)) {
         throw new Error("ID appuntamento non valido per creare il promemoria.");
       }
-      const reminderRef = doc(db, "promemoria_pubblici", id);
+      const reminderRef = doc(db, "promemoria", id);
       const reminder = buildPublicReminderData(data);
       const snapshot = await getDoc(reminderRef);
       if (snapshot.exists()) {
@@ -4483,7 +4483,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (typeof token !== "string" || !/^[A-Za-z0-9]{20}$/.test(token)) return;
 
       try {
-        const snap = await getDoc(doc(db, "promemoria_pubblici", token));
+        const snap = await getDoc(doc(db, "promemoria", token));
         if (!snap.exists()) return;
 
         const reminder = snap.data();
@@ -4924,16 +4924,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       if (confirm("Eliminare appuntamento e consenso?")) {
         const bookingRef = doc(db, "appuntamenti", id);
-        const bookingSnapshot = await getDoc(bookingRef);
-        const publicReminderId = bookingSnapshot.exists()
-          ? bookingSnapshot.data().publicReminderId
-          : "";
         const batch = writeBatch(db);
-        batch.delete(doc(db, "promemoria_pubblici", id));
-        if (typeof publicReminderId === "string" && /^[A-Za-z0-9_-]{43}$/.test(publicReminderId) &&
-          publicReminderId !== id) {
-          batch.delete(doc(db, "promemoria_pubblici", publicReminderId));
-        }
+        batch.delete(doc(db, "promemoria", id));
         batch.delete(bookingRef);
         await batch.commit();
         loadedDayWindowKey = "";
