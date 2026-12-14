@@ -8,7 +8,8 @@
 <head>
   <meta charset="UTF-8" />
   <script>
-    if (new URLSearchParams(window.location.search).has("ticket")) {
+    const startupParams = new URLSearchParams(window.location.search);
+    if (startupParams.has("ticket") || startupParams.has("promemoria")) {
       document.documentElement.classList.add("public-reminder-pending");
       const style = document.createElement("style");
       style.textContent = "html.public-reminder-pending body{visibility:hidden}html.public-reminder-pending body.public-reminder-mode{visibility:visible}";
@@ -29,7 +30,6 @@
   <meta id="meta-theme-color" name="theme-color" content="#09090b" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --studio-accent: #f59e0b;
@@ -186,7 +186,7 @@
         background-color: #ffffff !important;
         color: #000000 !important;
       }
-      #studio-nav, footer, main > section, #modal-compleanno, #modal-promemoria, #modal-cambio-data, #modal-cliente, #modal-consenso > div > :not(#print-consent-sheet) {
+      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #modal-consenso > div > :not(#print-consent-sheet) {
         display: none !important;
       }
       #modal-consenso {
@@ -632,29 +632,29 @@
         </div>
 
         <button type="submit" id="submit-btn" class="w-full font-bold py-3.5 rounded-xl transition shadow-lg studio-accent-btn">
-          Salva e Genera Biglietto con QR
+          Salva e genera modulo
         </button>
       </form>
     </section>
 
-    <!-- 3. BIGLIETTO & QR (COMPATTO COME IL MODULO CONSENSO) -->
-    <section id="ticket-view" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
+    <!-- 3. SCHEDA PROMEMORIA APPUNTAMENTO -->
+    <section id="reminder-sheet-view" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="reminder-sheet-card border rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
         <div class="flex justify-between items-center gap-2 border-b pb-2.5 studio-divider">
           <span id="t-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider studio-accent-badge">
-            Memorandum & Consenso Firmato
+            Scheda promemoria
           </span>
-          <button type="button" id="ticket-close-x-btn" onclick="goBackFromTicket()" class="text-xs px-2.5 py-1 rounded-lg studio-chip shrink-0">
+          <button type="button" id="reminder-close-btn" onclick="closeReminderSheet()" class="text-xs px-2.5 py-1 rounded-lg studio-chip shrink-0">
             ✕ Chiudi
           </button>
         </div>
 
         <div class="text-center pt-0.5">
-          <img id="ticket-logo" src="" alt="Logo Studio" class="hidden h-14 max-w-[140px] mx-auto mb-1.5 object-contain">
+          <img id="reminder-logo" src="" alt="Logo Studio" class="hidden h-14 max-w-[140px] mx-auto mb-1.5 object-contain">
           <h2 id="t-cliente" class="text-lg sm:text-xl font-extrabold studio-strong">Nome Cognome</h2>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 p-3 rounded-2xl border text-xs studio-soft">
+        <div class="grid grid-cols-1 gap-2.5 p-3 rounded-2xl border text-xs studio-soft">
           <div>
             <p class="text-[10px] uppercase tracking-wider studio-faint">Data e Ora</p>
             <p id="t-data" class="font-bold text-xs mt-0.5">--</p>
@@ -663,13 +663,13 @@
             <p class="text-[10px] uppercase tracking-wider studio-faint">Tatuatore</p>
             <p id="t-tatuatore" class="font-bold text-xs studio-accent-text mt-0.5">--</p>
           </div>
-          <div>
-            <p class="text-[10px] uppercase tracking-wider studio-faint">Caparra / Acconto</p>
-            <p id="t-acconto" class="font-bold text-xs text-emerald-500 mt-0.5">€ 0.00</p>
+          <div id="reminder-service-row" class="hidden">
+            <p class="text-[10px] uppercase tracking-wider studio-faint">Servizio</p>
+            <p id="t-servizio" class="font-bold text-xs mt-0.5">--</p>
           </div>
-          <div>
-            <p class="text-[10px] uppercase tracking-wider studio-faint">Prezzo & Residuo</p>
-            <p id="t-prezzo-residuo" class="font-bold text-[11px] studio-strong mt-0.5">--</p>
+          <div id="reminder-note-row" class="hidden">
+            <p class="text-[10px] uppercase tracking-wider studio-faint">Note</p>
+            <p id="t-note" class="font-bold text-xs mt-0.5 whitespace-pre-line">--</p>
           </div>
         </div>
 
@@ -678,35 +678,14 @@
           <p id="t-consenso-status" class="font-bold text-xs text-emerald-500">✓ Firmato digitalmente</p>
         </div>
 
-        <div id="ticket-complete-box" class="hidden border border-amber-500/40 bg-amber-500/10 rounded-xl p-3 space-y-1.5 text-center">
-          <p class="text-xs font-bold studio-strong">Appuntamento da completare in studio</p>
-          <button type="button" id="t-complete-btn" class="w-full py-2 px-3 rounded-xl text-xs font-bold studio-accent-btn transition">
-            Completa Dati, Documento & Firma
-          </button>
-        </div>
-
-        <div id="ticket-signature-box" class="border p-2 rounded-xl text-center hidden studio-elevated">
-          <p id="t-sig-title" class="text-[10px] studio-faint uppercase tracking-wider mb-1">Firma acquisita</p>
-          <img id="t-sig-img" src="" alt="Firma" class="max-h-14 mx-auto bg-white rounded p-1 object-contain">
-        </div>
+        <a id="t-link" href="#" target="_blank" rel="noopener noreferrer" class="block text-center text-xs studio-accent-text underline break-all">
+          Apri promemoria cliente
+        </a>
 
         <div class="flex flex-col items-center text-center pt-0.5">
-          <p class="text-[11px] studio-muted mb-2">Inquadra il QR Code per aprire o completare il promemoria</p>
-          <div id="qrcode" class="bg-white p-2.5 rounded-xl shadow-inner border studio-divider"></div>
-
-          <div class="w-full mt-2.5 flex items-center gap-1.5 border rounded-xl p-1.5 studio-elevated">
-            <input type="text" id="t-link" readonly class="bg-transparent text-[11px] studio-muted w-full min-w-0 px-1.5 focus:outline-none">
-            <button type="button" onclick="copyTicketLink()" class="px-2.5 py-1 text-[11px] font-medium rounded-lg shrink-0 studio-chip">Copia</button>
-          </div>
-
-          <a id="wa-share-btn" href="#" target="_blank" class="mt-2.5 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition text-center">
-            <span>Invia promemoria su WhatsApp</span>
+          <a id="wa-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition text-center">
+            <span>Invia su WhatsApp</span>
           </a>
-        </div>
-
-        <div id="staff-back-btn" class="hidden pt-1 flex justify-center gap-4 border-t studio-divider">
-          <button type="button" onclick="goBackFromTicket()" class="text-[11px] studio-muted hover:underline">← Chiudi</button>
-          <button type="button" onclick="openNewBookingForm()" class="text-[11px] studio-accent-text hover:underline">+ Nuovo cliente</button>
         </div>
       </div>
     </section>
@@ -1180,31 +1159,6 @@
       </div>
     </div>
 
-    <!-- MODALE RICORDA APPUNTAMENTO -->
-    <div id="modal-promemoria" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
-        <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
-          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">⏰ Ricorda Appuntamento</h3>
-          <button type="button" onclick="closeReminderModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
-        </div>
-
-        <div class="border rounded-2xl p-4 space-y-1.5 studio-elevated">
-          <p id="rem-client-name" class="text-base font-extrabold studio-strong">--</p>
-          <p id="rem-client-info" class="text-xs studio-muted">--</p>
-          <p id="rem-client-phone" class="text-xs studio-faint">--</p>
-        </div>
-
-        <div class="border rounded-2xl p-3.5 space-y-1.5 studio-soft">
-          <p class="text-[11px] font-bold uppercase tracking-wider studio-accent-text">Anteprima Messaggio</p>
-          <p id="rem-message-preview" class="text-xs studio-muted whitespace-pre-line leading-relaxed">--</p>
-        </div>
-
-        <a id="rem-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs transition text-center">
-          <span>Ricorda appuntamento su WhatsApp</span>
-        </a>
-      </div>
-    </div>
-
     <!-- MODALE COMPLEANNO & BUONO SCONTO -->
     <div id="modal-compleanno" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
       <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
@@ -1298,17 +1252,16 @@
     import {
       getFirestore,
       collection,
-      addDoc as firebaseAddDoc,
       getDoc as firebaseGetDoc,
       getDocs as firebaseGetDocs,
       setDoc as firebaseSetDoc,
       updateDoc as firebaseUpdateDoc,
-      deleteDoc as firebaseDeleteDoc,
       doc,
       query,
       where,
       orderBy,
       limit,
+      writeBatch,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     // === CONFIGURAZIONE CLIENTE / FIREBASE ===
@@ -1377,8 +1330,8 @@
     let calSelectedDateStr = toLocalDateStr(nowInit);
 
     const urlParams = new URLSearchParams(window.location.search);
-    const ticketIdParam = urlParams.get('ticket');
-    const IS_PUBLIC_REMINDER_VIEW = urlParams.has('ticket');
+    const reminderIdParam = urlParams.get('promemoria') || urlParams.get('ticket');
+    const IS_PUBLIC_REMINDER_VIEW = urlParams.has('promemoria') || urlParams.has('ticket');
 
     function assertPrivateAppAccess() {
       if (IS_PUBLIC_REMINDER_VIEW) {
@@ -1388,7 +1341,7 @@
 
     function getDoc(reference) {
       if (IS_PUBLIC_REMINDER_VIEW &&
-        reference.path !== `promemoria_pubblici/${ticketIdParam}`) {
+        reference.path !== `promemoria_pubblici/${reminderIdParam}`) {
         throw new Error("La vista pubblica può leggere solo il promemoria richiesto.");
       }
       return firebaseGetDoc(reference);
@@ -1399,11 +1352,6 @@
       return firebaseGetDocs(reference);
     }
 
-    function addDoc(...args) {
-      assertPrivateAppAccess();
-      return firebaseAddDoc(...args);
-    }
-
     function setDoc(...args) {
       assertPrivateAppAccess();
       return firebaseSetDoc(...args);
@@ -1412,11 +1360,6 @@
     function updateDoc(...args) {
       assertPrivateAppAccess();
       return firebaseUpdateDoc(...args);
-    }
-
-    function deleteDoc(...args) {
-      assertPrivateAppAccess();
-      return firebaseDeleteDoc(...args);
     }
 
     const DEFAULT_CARE_GUIDE =
@@ -2536,7 +2479,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function applyLogoSrc(url) {
       const src = (url && String(url).trim()) ? String(url).trim() : "";
       studioSettings.logoUrl = src;
-      ["nav-logo", "login-logo", "home-logo", "ticket-logo", "sheet-logo", "preview-logo-settings"].forEach(id => {
+      ["nav-logo", "login-logo", "home-logo", "reminder-logo", "sheet-logo", "preview-logo-settings"].forEach(id => {
         const img = document.getElementById(id);
         if (!img) return;
         if (src) {
@@ -3003,7 +2946,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               <div class="flex flex-wrap gap-1.5 pt-1">
                 ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
                 ${s.signature ? `<button type="button" onclick="viewConsensoById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
-                <button type="button" onclick="closeClientProfileModal(); openTicketById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">QR / Info</button>
+                <button type="button" onclick="closeClientProfileModal(); openReminderSheetById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Info</button>
               </div>
             ` : ''}
           </div>
@@ -3187,7 +3130,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             <div class="flex flex-wrap gap-1.5 shrink-0">
               ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn">Completa</button>` : ''}
               ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
-              <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip">QR</button>
+              <button type="button" onclick="openReminderSheetById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip">Info</button>
             </div>
           </div>
         `;
@@ -3369,7 +3312,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       } else {
         submitBtn.textContent = isRemote
           ? "Salva Appuntamento Remoto & Genera Link"
-          : "Salva e Genera Biglietto con QR";
+          : "Salva e genera modulo";
       }
 
       toggleMinoreFields();
@@ -3505,7 +3448,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       editingBookingId = null;
       editingBookingRecord = null;
       if (wasEditingId) {
-        openTicketById(wasEditingId);
+        openReminderSheetById(wasEditingId);
         return;
       }
       if (auth.currentUser) {
@@ -3707,11 +3650,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         const targetId = reschedulingBookingId;
         const existingBooking = findBookingById(targetId);
-        await updateDoc(doc(db, "appuntamenti", targetId), {
-          data_ora: newDateVal
-        });
-        if (existingBooking?.publicReminderId) {
-          await ensurePublicReminder(targetId, { ...existingBooking, data_ora: newDateVal });
+        if (existingBooking) {
+          const updatedBooking = { ...existingBooking, data_ora: newDateVal };
+          const batch = writeBatch(db);
+          batch.update(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
+          batch.set(doc(db, "promemoria_pubblici", targetId), buildPublicReminderData(updatedBooking));
+          await batch.commit();
+        } else {
+          await updateDoc(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
         }
         loadedDayWindowKey = "";
         upsertBookingInMemory({ id: targetId, data_ora: newDateVal });
@@ -3733,7 +3679,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     });
 
-    function buildReminderMessage(booking) {
+    function buildReminderMessage(booking, reminderUrl) {
       const tpl = studioSettings.messaggioPromemoria || DEFAULT_REMINDER_MESSAGE;
       const formattedDate = booking.data_ora
         ? new Date(booking.data_ora).toLocaleString('it-IT', {
@@ -3741,33 +3687,18 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           })
         : "--";
       const acc = parseOptionalAmount(booking.acconto);
-      return tpl
+      const message = tpl
         .replaceAll("{nome}", booking.nome || "Cliente")
         .replaceAll("{cognome}", booking.cognome || "")
         .replaceAll("{data}", formattedDate)
         .replaceAll("{tatuatore}", booking.tatuatore || "lo studio")
         .replaceAll("{acconto}", acc !== null ? acc.toFixed(2) : "0.00")
-        .replaceAll("{studio}", studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio);
+        .replaceAll("{studio}", studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio)
+        .replaceAll("{link}", reminderUrl || "");
+      return reminderUrl && !tpl.includes("{link}")
+        ? `${message}\n\n🔗 ${reminderUrl}`
+        : message;
     }
-
-    window.openReminderModalById = (id) => {
-      const found = tomorrowBookings.find(b => b.id === id) || findBookingById(id);
-      if (!found) return;
-      const msg = buildReminderMessage(found);
-      const cleanPhone = (found.whatsapp || "").replace(/[^0-9]/g, '');
-      const dateStr = formatBookingDateTime(found.data_ora);
-
-      document.getElementById('rem-client-name').textContent = `${found.nome} ${found.cognome}`;
-      document.getElementById('rem-client-info').textContent = `Appuntamento: ${dateStr} • Tatuatore: ${found.tatuatore}`;
-      document.getElementById('rem-client-phone').textContent = `WhatsApp: ${found.whatsapp || 'Non indicato'}`;
-      document.getElementById('rem-message-preview').textContent = msg;
-      document.getElementById('rem-wa-btn').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-      document.getElementById('modal-promemoria').classList.remove('hidden');
-    };
-
-    window.closeReminderModal = () => {
-      document.getElementById('modal-promemoria').classList.add('hidden');
-    };
 
     function getPeriodBounds(period, customFromId = 'filter-date-from', customToId = 'filter-date-to') {
       const now = new Date();
@@ -3937,7 +3868,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             <div class="flex flex-wrap gap-1.5 shrink-0">
               ${isRemotePending ? `<button onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
               ${item.signature ? `<button onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-              <button onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">QR</button>
+              <button type="button" onclick="openReminderSheetById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] studio-chip whitespace-nowrap">Info</button>
+              <button type="button" onclick="sendReminderOnWhatsApp('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-emerald-600 whitespace-nowrap">WhatsApp</button>
             </div>
           </div>
         `;
@@ -3973,9 +3905,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               </div>
               <p class="text-[11px] studio-muted mt-0.5">${item.tatuatore} • ${formatBookingAmountsSummary(item)}</p>
             </div>
-            <button type="button" onclick="openReminderModalById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-accent-badge shrink-0 whitespace-nowrap self-end sm:self-center">
-              Ricorda
-            </button>
+            <div class="flex gap-1.5 shrink-0 self-end sm:self-center">
+              <button type="button" onclick="openReminderSheetById('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold studio-chip whitespace-nowrap">Info</button>
+              <button type="button" onclick="sendReminderOnWhatsApp('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 whitespace-nowrap">WhatsApp</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -4039,7 +3972,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     (async () => {
       if (IS_PUBLIC_REMINDER_VIEW) {
-        queueMicrotask(() => loadPublicReminder(ticketIdParam));
+        queueMicrotask(() => loadPublicReminder(reminderIdParam));
         return;
       }
 
@@ -4100,7 +4033,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           if (emailEl) emailEl.textContent = user.email || "Account Google autenticato";
           if (uidEl) uidEl.textContent = `UID: ${user.uid}`;
           setStudioNavVisibility(true);
-          document.getElementById('staff-back-btn').classList.remove('hidden');
           showView('home-view', { mode: "replace" });
         } else {
           currentUserRole = "none";
@@ -4161,8 +4093,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           nextAppViewHistoryId = Math.max(nextAppViewHistoryId, entry.id + 1);
         }
 
-        if (hasResolvedAuthState && !auth.currentUser && entry.viewId !== "login-view" &&
-          !(ticketIdParam && entry.viewId === "ticket-view")) {
+        if (hasResolvedAuthState && !auth.currentUser && entry.viewId !== "login-view") {
           window.showView("login-view", { mode: "replace" });
           return;
         }
@@ -4243,7 +4174,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     initializeAppViewHistory();
 
     function closeOverlaysForViewNavigation() {
-      ["modal-cliente", "modal-cambio-data", "modal-promemoria", "modal-compleanno", "modal-consenso"]
+      ["modal-cliente", "modal-cambio-data", "modal-compleanno", "modal-consenso"]
         .forEach(id => document.getElementById(id)?.classList.add("hidden"));
     }
 
@@ -4269,10 +4200,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
 
       const requestedMode = navigation.mode || "forward";
-      const navigationMode = requestedMode === "forward" &&
-        viewId === "ticket-view" && ticketIdParam && !auth.currentUser
-        ? "replace"
-        : requestedMode;
+      const navigationMode = requestedMode;
       const viewChanged = viewId !== currentVisibleViewId;
 
       if (navigationMode === "forward" && viewChanged) {
@@ -4290,24 +4218,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (viewChanged || viewId === "home-view") closeOverlaysForViewNavigation();
       currentVisibleViewId = viewId;
 
-      ['login-view', 'home-view', 'calendar-view', 'form-view', 'ticket-view', 'admin-view', 'settings-view', 'info-view'].forEach(id => {
-        if (viewId === 'ticket-view' && id === previousViewId && auth.currentUser) return;
+      ['login-view', 'home-view', 'calendar-view', 'form-view', 'reminder-sheet-view', 'admin-view', 'settings-view', 'info-view'].forEach(id => {
+        if (viewId === 'reminder-sheet-view' && id === previousViewId && auth.currentUser) return;
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
-
-      if (viewId === 'ticket-view') {
-        const ticketEl = document.getElementById('ticket-view');
-        const isPublicLink = Boolean(ticketIdParam) && !auth.currentUser;
-        document.getElementById('ticket-close-x-btn')?.classList.toggle('hidden', isPublicLink);
-        if (isPublicLink) {
-          ticketEl.classList.remove('fixed', 'inset-0', 'z-50', 'bg-black/75', 'backdrop-blur-sm');
-          ticketEl.classList.add('mx-auto', 'py-4');
-        } else {
-          ticketEl.classList.add('fixed', 'inset-0', 'z-50', 'bg-black/75', 'backdrop-blur-sm');
-          ticketEl.classList.remove('mx-auto', 'py-4');
-        }
-      }
       if (viewId === 'home-view') {
         applyHomeSlotOrderToDOM(studioSettings.ordineSlotHome);
         updateBackupStatusUI();
@@ -4346,12 +4261,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.goBackFromTicket = () => {
+    window.closeReminderSheet = () => {
       if (IS_PUBLIC_REMINDER_VIEW) return;
-      const allowedReturnViews = ['admin-view', 'calendar-view', 'home-view', 'form-view', 'settings-view', 'info-view'];
-      const target = allowedReturnViews.includes(previousViewId) && previousViewId !== 'ticket-view'
+      const target = previousViewId !== 'reminder-sheet-view'
         ? previousViewId
-        : (auth.currentUser ? 'admin-view' : 'home-view');
+        : (auth.currentUser ? 'admin-view' : 'login-view');
       window.navigateBackToView(target);
     };
 
@@ -4430,22 +4344,29 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         if (editingBookingId) {
           const targetId = editingBookingId;
-          await updateDoc(doc(db, "appuntamenti", targetId), {
+          const batch = writeBatch(db);
+          batch.update(doc(db, "appuntamenti", targetId), {
             ...bookingPayload,
             updatedAt: serverTimestamp()
           });
+          batch.set(doc(db, "promemoria_pubblici", targetId), buildPublicReminderData(bookingPayload));
+          await batch.commit();
           const updatedRecord = { ...(editingBookingRecord || {}), ...bookingPayload, id: targetId };
           editingBookingId = null;
           editingBookingRecord = null;
           loadedDayWindowKey = "";
           upsertBookingInMemory(updatedRecord);
-          await renderTicket(targetId, updatedRecord);
-          showView('ticket-view');
+          await renderReminderSheet(targetId, updatedRecord, true);
+          showView('reminder-sheet-view');
         } else {
-          const docRef = await addDoc(collection(db, "appuntamenti"), {
+          const docRef = doc(collection(db, "appuntamenti"));
+          const batch = writeBatch(db);
+          batch.set(docRef, {
             ...bookingPayload,
             createdAt: serverTimestamp()
           });
+          batch.set(doc(db, "promemoria_pubblici", docRef.id), buildPublicReminderData(bookingPayload));
+          await batch.commit();
           const createdRecord = { id: docRef.id, ...bookingPayload };
           loadedDayWindowKey = "";
           loadedBookings = [createdRecord, ...loadedBookings];
@@ -4472,8 +4393,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           toggleRemoteMode();
           clearSignature();
           updateRemainingBalancePreview();
-          await renderTicket(docRef.id, bookingPayload);
-          showView('ticket-view');
+          await renderReminderSheet(docRef.id, bookingPayload, true);
+          showView('reminder-sheet-view');
         }
       } catch (err) {
         alert("Errore: " + err.message);
@@ -4481,7 +4402,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         btn.disabled = false;
         btn.textContent = editingBookingId
           ? "Aggiorna Appuntamento, Documento & Firma"
-          : "Salva e Genera Biglietto con QR";
+          : "Salva e genera modulo";
       }
     });
 
@@ -4509,14 +4430,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return card;
     }
 
-    function createPublicReminderToken() {
-      const bytes = new Uint8Array(32);
-      crypto.getRandomValues(bytes);
-      let binary = "";
-      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
-      return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-    }
-
     function getReminderExpiry(data) {
       const now = Date.now();
       const oneYearFromNow = now + 365 * 24 * 60 * 60 * 1000;
@@ -4528,33 +4441,46 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     async function ensurePublicReminder(id, data) {
-      const existingToken = typeof data.publicReminderId === "string" &&
-        /^[A-Za-z0-9_-]{43}$/.test(data.publicReminderId)
-        ? data.publicReminderId
-        : "";
-      const token = existingToken || createPublicReminderToken();
-      const reminder = {
+      if (typeof id !== "string" || !/^[A-Za-z0-9]{20}$/.test(id)) {
+        throw new Error("ID appuntamento non valido per creare il promemoria.");
+      }
+      const reminderRef = doc(db, "promemoria_pubblici", id);
+      const reminder = buildPublicReminderData(data);
+      const snapshot = await getDoc(reminderRef);
+      if (snapshot.exists()) {
+        const existing = snapshot.data();
+        const expiresAt = existing.expiresAt?.toDate?.();
+        const keysMatch = Object.keys(existing).length === Object.keys(reminder).length &&
+          Object.keys(reminder).every(field => Object.prototype.hasOwnProperty.call(existing, field));
+        const fieldsMatch = [
+          "studioName", "logoUrl", "data_ora", "tatuatore", "servizio", "note",
+          "consensoFirmato", "enabled"
+        ].every(field => existing[field] === reminder[field]);
+        if (keysMatch && fieldsMatch && expiresAt instanceof Date && expiresAt > new Date()) return id;
+      }
+      await setDoc(reminderRef, reminder);
+      return id;
+    }
+
+    function buildPublicReminderData(data) {
+      return {
         studioName: String(studioSettings.nomeStudio || DEFAULT_SETTINGS.nomeStudio),
         logoUrl: typeof studioSettings.logoUrl === "string" ? studioSettings.logoUrl : "",
         data_ora: typeof data.data_ora === "string" ? data.data_ora : "",
         tatuatore: typeof data.tatuatore === "string" ? data.tatuatore : "",
-        servizio: typeof data.servizio === "string" ? data.servizio : "",
+        servizio: typeof data.servizio === "string"
+          ? data.servizio
+          : (typeof data.servizio_previsto === "string" ? data.servizio_previsto : ""),
         note: typeof data.note === "string" ? data.note : "",
         consensoFirmato: isBookingCompleted(data),
         enabled: true,
         expiresAt: getReminderExpiry(data)
       };
-
-      await setDoc(doc(db, "promemoria_pubblici", token), reminder);
-      if (token !== data.publicReminderId) {
-        await updateDoc(doc(db, "appuntamenti", id), { publicReminderId: token });
-      }
-      return token;
     }
 
     async function loadPublicReminder(token) {
       const card = renderPublicReminderShell("Promemoria non disponibile o link non valido");
-      if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return;
+      if (typeof token !== "string" || !/^[A-Za-z0-9]{20}$/.test(token)) return;
 
       try {
         const snap = await getDoc(doc(db, "promemoria_pubblici", token));
@@ -4625,83 +4551,93 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     }
 
-    async function renderTicket(id, data) {
-      const publicToken = await ensurePublicReminder(id, data);
+    function buildPublicReminderUrl(id) {
+      return `${window.location.origin}${window.location.pathname}?promemoria=${encodeURIComponent(id)}`;
+    }
+
+    async function renderReminderSheet(id, data, reminderAlreadySaved = false) {
+      if (!reminderAlreadySaved) await ensurePublicReminder(id, data);
       const formattedDate = data.data_ora
         ? new Date(data.data_ora).toLocaleString('it-IT', {
             weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
           })
         : "Data da definire";
-
       const completed = isBookingCompleted(data);
-      const acc = parseOptionalAmount(data.acconto);
-      const tot = parseOptionalAmount(data.prezzo_finale);
-      const rem = computeRemainingBalance(acc, tot);
-
       document.getElementById('t-cliente').textContent = `${data.nome} ${data.cognome}`;
       document.getElementById('t-data').textContent = formattedDate;
-      document.getElementById('t-tatuatore').textContent = data.tatuatore;
-      document.getElementById('t-acconto').textContent = acc !== null ? `€ ${acc.toFixed(2)}` : "Non indicato";
+      document.getElementById('t-tatuatore').textContent = data.tatuatore || "Da assegnare";
+      const service = String(data.servizio || data.servizio_previsto || "").trim();
+      const note = String(data.note || "").trim();
+      document.getElementById('reminder-service-row').classList.toggle("hidden", !service);
+      document.getElementById('t-servizio').textContent = service;
+      document.getElementById('reminder-note-row').classList.toggle("hidden", !note);
+      document.getElementById('t-note').textContent = note;
 
-      const residuoEl = document.getElementById('t-prezzo-residuo');
-      if (tot !== null && rem !== null) {
-        residuoEl.textContent = `Totale € ${tot.toFixed(2)} • Residuo € ${rem.toFixed(2)}`;
-      } else if (tot !== null) {
-        residuoEl.textContent = `Totale € ${tot.toFixed(2)}`;
+      const logo = document.getElementById('reminder-logo');
+      if (studioSettings.logoUrl) {
+        logo.src = studioSettings.logoUrl;
+        logo.classList.remove("hidden");
       } else {
-        residuoEl.textContent = "Prezzo finale non indicato";
+        logo.removeAttribute("src");
+        logo.classList.add("hidden");
       }
 
-      const badgeEl = document.getElementById('t-badge');
+      document.getElementById('t-badge').textContent = completed
+        ? "Promemoria • Consenso firmato"
+        : "Promemoria appuntamento";
       const statusEl = document.getElementById('t-consenso-status');
-      const completeBox = document.getElementById('ticket-complete-box');
-      const completeBtn = document.getElementById('t-complete-btn');
-      const sigBox = document.getElementById('ticket-signature-box');
+      statusEl.textContent = completed
+        ? "Consenso già compilato e firmato"
+        : "Consenso da compilare";
+      statusEl.className = completed
+        ? "font-bold text-xs text-emerald-500"
+        : "font-bold text-xs text-amber-500";
 
-      if (completed) {
-        badgeEl.textContent = "Memorandum & Consenso Firmato";
-        statusEl.textContent = "✓ Firmato digitalmente";
-        statusEl.className = "font-bold text-xs text-emerald-500";
-        completeBox.classList.add('hidden');
-      } else {
-        badgeEl.textContent = "Appuntamento da Remoto • Da Completare";
-        statusEl.textContent = "⏳ Da firmare in studio";
-        statusEl.className = "font-bold text-xs text-amber-500";
-        completeBox.classList.remove('hidden');
-        completeBtn.onclick = () => openCompleteRemoteBookingById(id);
-      }
-
-      if (data.signature) {
-        sigBox.classList.remove('hidden');
-        document.getElementById('t-sig-title').textContent = data.isMinorenne ? "Firma Genitore (Minorenne)" : "Firma Cliente";
-        document.getElementById('t-sig-img').src = data.signature;
-      } else {
-        sigBox.classList.add('hidden');
-      }
-
-      const ticketUrl = `${window.location.origin}${window.location.pathname}?ticket=${publicToken}`;
-      document.getElementById('t-link').value = ticketUrl;
-
-      const qrContainer = document.getElementById('qrcode');
-      qrContainer.innerHTML = "";
-      new QRCode(qrContainer, { text: ticketUrl, width: 135, height: 135 });
+      const reminderUrl = buildPublicReminderUrl(id);
+      const link = document.getElementById('t-link');
+      link.href = reminderUrl;
+      link.textContent = "Apri promemoria cliente";
 
       const cleanPhone = (data.whatsapp || "").replace(/[^0-9]/g, '');
       const template = studioSettings.messaggioWhatsApp || DEFAULT_SETTINGS.messaggioWhatsApp;
-      const message = template
+      let message = template
         .replaceAll("{nome}", data.nome)
         .replaceAll("{data}", formattedDate)
         .replaceAll("{tatuatore}", data.tatuatore)
-        .replaceAll("{acconto}", acc !== null ? acc.toFixed(2) : "0.00")
-        .replaceAll("{link}", ticketUrl);
+        .replaceAll("{acconto}", parseOptionalAmount(data.acconto)?.toFixed(2) || "0.00")
+        .replaceAll("{link}", reminderUrl);
+      if (!template.includes("{link}")) message += `\n\n🔗 ${reminderUrl}`;
       document.getElementById('wa-share-btn').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     }
 
-    window.copyTicketLink = () => {
-      const input = document.getElementById('t-link');
-      input.select();
-      navigator.clipboard.writeText(input.value);
-      alert("Link copiato!");
+    window.sendReminderOnWhatsApp = async (id) => {
+      const booking = findBookingById(id);
+      if (!booking) {
+        alert("Appuntamento non trovato.");
+        return;
+      }
+
+      const whatsappWindow = window.open("about:blank", "_blank");
+      if (!whatsappWindow) {
+        alert("Consenti l'apertura della scheda WhatsApp per continuare.");
+        return;
+      }
+      whatsappWindow.opener = null;
+
+      try {
+        await ensurePublicReminder(id, booking);
+        const cleanPhone = String(booking.whatsapp || "").replace(/[^0-9]/g, "");
+        if (!cleanPhone) {
+          whatsappWindow.close();
+          alert("Numero WhatsApp non disponibile per questo appuntamento.");
+          return;
+        }
+        const message = buildReminderMessage(booking, buildPublicReminderUrl(id));
+        whatsappWindow.location.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+      } catch (err) {
+        whatsappWindow.close();
+        alert("Impossibile preparare il promemoria: " + err.message);
+      }
     };
 
     window.handlePeriodFilterChange = () => {
@@ -4851,7 +4787,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                 ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
                 <button type="button" onclick="openRescheduleModalById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
                 ${item.signature ? `<button type="button" onclick="viewConsensoById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-                <button type="button" onclick="openTicketById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">QR / Info</button>
+                <button type="button" onclick="openReminderSheetById('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">Info</button>
               </div>
             </div>
             ${deleteFooterHtml}
@@ -4955,7 +4891,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('modal-consenso').classList.add('hidden');
     };
 
-    window.openTicketById = async (id) => {
+    window.openReminderSheetById = async (id) => {
       let found = findBookingById(id);
       if (!found) {
         try {
@@ -4964,11 +4900,20 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             found = { id: snap.id, ...snap.data() };
             upsertBookingInMemory(found);
           }
-        } catch (_) {}
+          if (!found) {
+            alert("Appuntamento non trovato.");
+            return;
+          }
+        } catch (err) {
+          alert("Impossibile caricare l'appuntamento: " + err.message);
+          return;
+        }
       }
-      if (found) {
-        await renderTicket(id, found);
-        showView('ticket-view');
+      try {
+        await renderReminderSheet(id, found);
+        showView('reminder-sheet-view');
+      } catch (err) {
+        alert("Impossibile preparare la scheda promemoria: " + err.message);
       }
     };
 
@@ -4983,10 +4928,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const publicReminderId = bookingSnapshot.exists()
           ? bookingSnapshot.data().publicReminderId
           : "";
-        if (typeof publicReminderId === "string" && /^[A-Za-z0-9_-]{43}$/.test(publicReminderId)) {
-          await deleteDoc(doc(db, "promemoria_pubblici", publicReminderId));
+        const batch = writeBatch(db);
+        batch.delete(doc(db, "promemoria_pubblici", id));
+        if (typeof publicReminderId === "string" && /^[A-Za-z0-9_-]{43}$/.test(publicReminderId) &&
+          publicReminderId !== id) {
+          batch.delete(doc(db, "promemoria_pubblici", publicReminderId));
         }
-        await deleteDoc(bookingRef);
+        batch.delete(bookingRef);
+        await batch.commit();
         loadedDayWindowKey = "";
         removeBookingFromCaches(id);
         applyAdminFilters();

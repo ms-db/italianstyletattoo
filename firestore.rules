@@ -25,12 +25,16 @@ service cloud.firestore {
         && request.auth.token.email.lower() == studioSettings().mainAdminEmail.lower();
     }
 
-    function isStudioStaff() {
+    function isStudioConfigManager() {
       return isStudioAdmin()
         || (signedInWithEmail()
           && hasStudioSettings()
           && studioSettings().emailCollaboratore is string
-          && request.auth.token.email.lower() == studioSettings().emailCollaboratore.lower())
+          && request.auth.token.email.lower() == studioSettings().emailCollaboratore.lower());
+    }
+
+    function isStudioStaff() {
+      return isStudioConfigManager()
         || (signedInWithEmail()
           && hasStudioSettings()
           && studioSettings().emailTatuatoriCollaboratori is list
@@ -57,8 +61,8 @@ service cloud.firestore {
         && data.expiresAt is timestamp;
     }
 
-    function publicReminderIsAvailable(token) {
-      return token.matches('^[A-Za-z0-9_-]{43}$')
+    function publicReminderIsAvailable(appointmentId) {
+      return appointmentId.matches('^[A-Za-z0-9]{20}$')
         && validPublicReminder(resource.data)
         && resource.data.enabled == true
         && resource.data.expiresAt > request.time;
@@ -68,16 +72,32 @@ service cloud.firestore {
       allow read, write: if isStudioStaff();
     }
 
-    match /impostazioni/{settingsId} {
-      allow read: if isStudioStaff();
-      allow write: if isStudioAdmin();
+    match /clienti/{clientId} {
+      allow read, write: if isStudioStaff();
     }
 
-    match /promemoria_pubblici/{token} {
-      allow get: if publicReminderIsAvailable(token);
+    match /consensi/{consentId} {
+      allow read, write: if isStudioStaff();
+    }
+
+    match /promemoria/{reminderId} {
+      allow read, write: if isStudioStaff();
+    }
+
+    match /schede_promemoria/{reminderId} {
+      allow read, write: if isStudioStaff();
+    }
+
+    match /promemoria_pubblici/{appointmentId} {
+      allow get: if isStudioStaff() || publicReminderIsAvailable(appointmentId);
       allow list: if isStudioStaff();
       allow create, update: if isStudioStaff() && validPublicReminder(request.resource.data);
       allow delete: if isStudioStaff();
+    }
+
+    match /impostazioni/{settingsId} {
+      allow read: if isStudioStaff();
+      allow write: if isStudioConfigManager();
     }
 
     match /{document=**} {

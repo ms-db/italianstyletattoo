@@ -135,10 +135,9 @@ body.studio-nav-visible > main {
 
 body.studio-nav-visible #modal-cliente,
 body.studio-nav-visible #modal-cambio-data,
-body.studio-nav-visible #modal-promemoria,
 body.studio-nav-visible #modal-compleanno,
 body.studio-nav-visible #modal-consenso,
-body.studio-nav-visible #ticket-view {
+body.studio-nav-visible #reminder-sheet-view {
   align-items: flex-start;
   padding-top: calc(var(--topbar-offset, 4rem) + 1rem) !important;
   padding-bottom: 1rem !important;
@@ -146,10 +145,9 @@ body.studio-nav-visible #ticket-view {
 
 body.studio-nav-visible #modal-cliente > :first-child,
 body.studio-nav-visible #modal-cambio-data > :first-child,
-body.studio-nav-visible #modal-promemoria > :first-child,
 body.studio-nav-visible #modal-compleanno > :first-child,
 body.studio-nav-visible #modal-consenso > :first-child,
-body.studio-nav-visible #ticket-view > :first-child {
+body.studio-nav-visible #reminder-sheet-view > :first-child {
   max-height: calc(100vh - var(--topbar-offset, 4rem) - 2rem) !important;
   max-height: calc(100dvh - var(--topbar-offset, 4rem) - 2rem) !important;
   overflow-y: auto;
@@ -215,16 +213,6 @@ select,
   overflow-wrap: anywhere;
 }
 
-#qrcode {
-  max-width: 100%;
-}
-
-#qrcode img,
-#qrcode canvas {
-  max-width: 100%;
-  height: auto;
-}
-
 @media (max-width: 639px), (max-height: 500px) and (pointer: coarse) {
   #studio-nav {
     padding-top: env(safe-area-inset-top, 0px);
@@ -263,8 +251,7 @@ select,
   #login-view,
   #form-view,
   #admin-view,
-  #ticket-view .ticket-content,
-  #ticket-view .ticket-card > :first-child {
+  #reminder-sheet-view .reminder-sheet-card {
     padding: 24px max(16px, env(safe-area-inset-right, 0px))
       max(24px, env(safe-area-inset-bottom, 0px))
       max(16px, env(safe-area-inset-left, 0px));
@@ -272,7 +259,7 @@ select,
 
   #login-view,
   #form-view,
-  #ticket-view .ticket-card {
+  #reminder-sheet-view .reminder-sheet-card {
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -281,24 +268,17 @@ select,
 
   #login-view,
   #studio-nav.hidden + main > #form-view,
-  #studio-nav.hidden + main > #ticket-view > .ticket-card > :first-child {
+  #studio-nav.hidden + main > #reminder-sheet-view > .reminder-sheet-card {
     padding-top: max(24px, env(safe-area-inset-top, 0px));
   }
 
-  #ticket-view:not(.hidden),
-  #ticket-view .ticket-card {
+  #reminder-sheet-view .reminder-sheet-card {
     display: flex;
     flex-direction: column;
   }
 
-  #ticket-view .ticket-card,
-  #ticket-view .ticket-content {
+  #reminder-sheet-view .reminder-sheet-card {
     flex: 1;
-  }
-
-  #staff-back-btn {
-    margin: 0;
-    padding: 8px 16px max(16px, env(safe-area-inset-bottom, 0px));
   }
 
   #booking-form .booking-schedule {
