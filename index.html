@@ -172,6 +172,38 @@
       border-color: #cbd5e1 !important;
     }
 
+    .app-loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-page);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 240ms ease, visibility 240ms ease;
+    }
+
+    .app-loading-screen.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .app-loading-dots span {
+      display: inline-block;
+      animation: loading-dot-pulse 1.1s ease-in-out infinite;
+    }
+
+    .app-loading-dots span:nth-child(2) { animation-delay: 160ms; }
+    .app-loading-dots span:nth-child(3) { animation-delay: 320ms; }
+
+    @keyframes loading-dot-pulse {
+      0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+      30% { opacity: 1; transform: translateY(-2px); }
+    }
+
     @media print {
       body, html {
         background-color: #ffffff !important;
@@ -206,6 +238,14 @@
   </style>
 </head>
 <body class="studio-page min-h-screen font-sans transition-colors duration-200 flex flex-col">
+  <div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite">
+    <div class="text-center">
+      <h1 class="text-2xl sm:text-3xl font-extrabold studio-strong">Studio Desk</h1>
+      <p class="mt-2 text-sm studio-muted">
+        Caricamento<span class="app-loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+      </p>
+    </div>
+  </div>
 
   <!-- NAVBAR A CONTRASTO CON MENU A TENDINA -->
   <nav id="studio-nav" class="hidden border-b studio-nav">
@@ -1336,6 +1376,7 @@
     let birthdayCandidates = [];
     let clientDirectory = [];
     let currentModalBooking = null;
+    let reminderReturnContext = null;
     let reschedulingBookingId = null;
     let reschedulingClientProfile = null;
     let reschedulingSourceRecord = null;
@@ -1365,6 +1406,13 @@
     let loadedDayWindowKey = "";
     let hasLoadedAdminOnce = false;
     let hasFetchedSettingsThisSession = false;
+
+    function hideAppLoadingScreen() {
+      const loadingScreen = document.getElementById("app-loading-screen");
+      if (!loadingScreen) return;
+      loadingScreen.classList.add("is-hidden");
+      window.setTimeout(() => loadingScreen.remove(), 300);
+    }
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -1520,12 +1568,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function removeBookingFromCaches(bookingId) {
       if (!bookingId) return;
-      loadedBookings = loadedBookings.filter(b => b.id !== bookingId);
-      todayBookings = todayBookings.filter(b => b.id !== bookingId);
-      tomorrowBookings = tomorrowBookings.filter(b => b.id !== bookingId);
-      calendarMonthBookings = calendarMonthBookings.filter(b => b.id !== bookingId);
+      const keepOtherDocument = booking => booking.id !== bookingId && booking.documentId !== bookingId;
+      loadedBookings = loadedBookings.filter(keepOtherDocument);
+      todayBookings = todayBookings.filter(keepOtherDocument);
+      tomorrowBookings = tomorrowBookings.filter(keepOtherDocument);
+      birthdayCandidates = birthdayCandidates.filter(keepOtherDocument);
+      calendarMonthBookings = calendarMonthBookings.filter(keepOtherDocument);
       calendarMonthCache.forEach((arr, key) => {
-        calendarMonthCache.set(key, arr.filter(b => b.id !== bookingId));
+        calendarMonthCache.set(key, arr.filter(keepOtherDocument));
       });
     }
 
@@ -2877,6 +2927,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         .replace(/[\u0300-\u036f]/g, "")
         .trim()
         .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
         .replace(/\s+/g, " ");
     }
 
@@ -2921,7 +2972,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function getClientIdentityTokens(data) {
       const tokens = [];
       if (data?.clientId) tokens.push(`id:${String(data.clientId).trim()}`);
-      if (data?.clientKey) tokens.push(`key:${String(data.clientKey).trim().toLowerCase()}`);
+      const clientKey = String(data?.clientKey || "").trim().toLowerCase();
+      if (clientKey && !clientKey.startsWith("name:")) tokens.push(`key:${clientKey}`);
       const phone = normalizeClientPhone(data?.clientPhoneNormalized || data?.whatsapp);
       if (phone) tokens.push(`phone:${phone}`);
       const email = normalizeClientEmail(data?.clientEmailNormalized || data?.email);
@@ -2948,6 +3000,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (Number.isFinite(createdTime)) return createdTime;
       const appointmentTime = new Date(record?.data_ora || "").getTime();
       return Number.isFinite(appointmentTime) ? appointmentTime : Number.MAX_SAFE_INTEGER;
+    }
+
+    function getClientContactSignals(record) {
+      return {
+        phone: normalizeClientPhone(record?.clientPhoneNormalized || record?.whatsapp || record?.telefono),
+        email: normalizeClientEmail(record?.clientEmailNormalized || record?.email),
+        tax: normalizeClientTaxCode(record)
+      };
     }
 
     function getClientSessionSnapshot(record) {
@@ -3326,7 +3386,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     function historySessionSlotKey(session) {
       const normalized = normalizeHistoryDateTime(session);
       return normalized.date && normalized.time
-        ? `${normalized.date}|${normalized.time}`
+        ? `${normalized.date}|${normalized.time}|${normalizeClientText(session?.tatuatore)}`
         : "";
     }
 
@@ -3535,22 +3595,56 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function groupClientRecords(records) {
       const parents = records.map((_, index) => index);
+      const contactsByRoot = records.map(getClientContactSignals);
       const findRoot = index => {
         if (parents[index] !== index) parents[index] = findRoot(parents[index]);
         return parents[index];
       };
-      const union = (left, right) => {
+      const union = (left, right, allowContactConflicts = false) => {
         const leftRoot = findRoot(left);
         const rightRoot = findRoot(right);
-        if (leftRoot !== rightRoot) parents[rightRoot] = leftRoot;
+        if (leftRoot === rightRoot) return true;
+        if (!allowContactConflicts && ["phone", "email", "tax"].some(field => {
+          const leftValues = contactsByRoot[leftRoot][field]
+            ? new Set(contactsByRoot[leftRoot][field].split("|"))
+            : new Set();
+          const rightValues = contactsByRoot[rightRoot][field]
+            ? new Set(contactsByRoot[rightRoot][field].split("|"))
+            : new Set();
+          return leftValues.size && rightValues.size &&
+            !Array.from(leftValues).some(value => rightValues.has(value));
+        })) return false;
+        parents[rightRoot] = leftRoot;
+        ["phone", "email", "tax"].forEach(field => {
+          contactsByRoot[leftRoot][field] = Array.from(new Set([
+            ...contactsByRoot[leftRoot][field].split("|").filter(Boolean),
+            ...contactsByRoot[rightRoot][field].split("|").filter(Boolean)
+          ])).join("|");
+        });
+        return true;
       };
       const tokenOwners = new Map();
+      const nameOwners = new Map();
 
       records.forEach((record, index) => {
-        getClientIdentityTokens(record).forEach(token => {
+        const tokens = getClientIdentityTokens(record);
+        tokens.filter(token => !token.startsWith("name:")).forEach(token => {
           if (tokenOwners.has(token)) union(index, tokenOwners.get(token));
           else tokenOwners.set(token, index);
         });
+        const name = normalizeClientName(record);
+        if (name !== "|") {
+          if (!nameOwners.has(name)) nameOwners.set(name, []);
+          nameOwners.get(name).push(index);
+        }
+      });
+
+      nameOwners.forEach(indices => {
+        for (let left = 0; left < indices.length; left += 1) {
+          for (let right = left + 1; right < indices.length; right += 1) {
+            union(indices[left], indices[right]);
+          }
+        }
       });
 
       const groups = new Map();
@@ -3597,6 +3691,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         return {
           clientId,
           clientKey: clientId,
+          primaryId: String(primaryRecord?.id || ""),
           legacyKeys: Array.from(legacyKeys),
           latest,
           sessions: orderedSessions
@@ -3607,6 +3702,189 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           "it"
         )
       );
+    }
+
+    function buildClientConsolidationPlan(profile, sourceRecords) {
+      const sortedRecords = [...sourceRecords].sort((a, b) =>
+        getClientRecordCompleteness(b) - getClientRecordCompleteness(a) ||
+        getClientRecordAge(a) - getClientRecordAge(b) ||
+        String(a.id || "").localeCompare(String(b.id || ""))
+      );
+      const primary = sortedRecords.find(record => record.id === profile.primaryId) || sortedRecords[0];
+      const orderedRecords = [primary, ...sortedRecords.filter(record => record.id !== primary.id)];
+      const canonicalDocumentId = String(primary.id);
+      const canonicalClientId = canonicalDocumentId;
+      const duplicateDocumentIds = new Set(sourceRecords.map(record => String(record.id)));
+      const sourceById = new Map(sourceRecords.map(record => [String(record.id), record]));
+      let masterSignature = "";
+      let signatureSource = null;
+      orderedRecords.some(record => {
+        const signature = getMasterSignature(record);
+        if (!signature) return false;
+        masterSignature = signature;
+        signatureSource = record;
+        return true;
+      });
+
+      let sedute = [];
+      let sessionsBeforeDeduplication = 0;
+      const archivedSignatureSessions = new Map();
+      orderedRecords.forEach(record => {
+        const sourceSignature = getMasterSignature(record);
+        const entries = getClientSeduteForWrite(record);
+        sessionsBeforeDeduplication += entries.length;
+        entries.forEach(entry => {
+          const session = { ...entry };
+          const reference = String(session.signatureRef || "");
+          const refersToSourceMaster = sourceSignature &&
+            (reference === String(record.id) || (!reference && session.consensoFirmato === true));
+          let archivedSignature = "";
+
+          if (refersToSourceMaster) {
+            session.ereditatoDaFirmaMaster = true;
+            session.firmaEreditata = true;
+            if (sourceSignature === masterSignature) {
+              session.signatureRef = canonicalDocumentId;
+              delete session.signature;
+            } else {
+              const keeperSessionId = archivedSignatureSessions.get(sourceSignature);
+              if (keeperSessionId) {
+                session.signatureRef = `session:${keeperSessionId}`;
+                delete session.signature;
+              } else {
+                session.signature = sourceSignature;
+                delete session.signatureRef;
+                archivedSignature = sourceSignature;
+              }
+            }
+          }
+
+          const beforeLength = sedute.length;
+          sedute = appendImmutableHistorySession(sedute, session, Boolean(session.signature));
+          if (archivedSignature) {
+            const resolvedSession = sedute.find(item => item.sessionId === session.sessionId) ||
+              sedute.find(item => historySessionSlotKey(item) === historySessionSlotKey(session));
+            if (!resolvedSession) {
+              throw new Error("Impossibile collegare una firma storica durante il consolidamento.");
+            }
+            archivedSignatureSessions.set(archivedSignature, resolvedSession.sessionId);
+          }
+          if (sedute.length < beforeLength) {
+            throw new Error("Impossibile consolidare lo storico del cliente.");
+          }
+        });
+      });
+
+      sedute = sedute.map(session => {
+        const reference = String(session.signatureRef || "");
+        if (!duplicateDocumentIds.has(reference) || reference === canonicalDocumentId) return session;
+        const sourceSignature = getMasterSignature(sourceById.get(reference));
+        if (!sourceSignature) {
+          throw new Error(`Firma collegata alla scheda ${reference} non disponibile; schede non eliminate.`);
+        }
+        if (sourceSignature === masterSignature) {
+          return { ...session, signatureRef: canonicalDocumentId };
+        }
+        const keeperSessionId = archivedSignatureSessions.get(sourceSignature);
+        if (!keeperSessionId) {
+          throw new Error(`Firma storica della scheda ${reference} non consolidabile; schede non eliminate.`);
+        }
+        return { ...session, signatureRef: `session:${keeperSessionId}` };
+      });
+
+      const mergedRoot = { ...primary };
+      const sessionFields = new Set([
+        "id", "data", "ora", "data_ora", "tatuatore", "servizio", "servizio_previsto",
+        "descrizione", "note", "acconto", "prezzo_finale", "differenza_rimanente", "stato",
+        "sessionId", "sedute", "sessionHistory", "signature", "firmaCliente", "signatureRef",
+        "consensoFirmato", "dataFirma", "requiresNewConsent", "prossimoAppuntamento",
+        "ultimoAppuntamento", "updatedAt", "clientId", "clientKey", "clientPhoneNormalized",
+        "clientNameNormalized", "clientEmailNormalized", "clientTaxCodeNormalized"
+      ]);
+      orderedRecords.slice(1).forEach(record => {
+        Object.entries(record).forEach(([field, value]) => {
+          if (sessionFields.has(field)) return;
+          const currentValue = mergedRoot[field];
+          const currentEmpty = currentValue === undefined || currentValue === null ||
+            currentValue === "" || (Array.isArray(currentValue) && currentValue.length === 0);
+          const sourceEmpty = value === undefined || value === null ||
+            value === "" || (Array.isArray(value) && value.length === 0);
+          if (currentEmpty && !sourceEmpty) mergedRoot[field] = value;
+        });
+      });
+
+      const appointmentSummary = getClientAppointmentSummary(sedute);
+      const phone = normalizeClientPhone(mergedRoot.whatsapp || mergedRoot.telefono);
+      const name = normalizeClientName(mergedRoot);
+      const signedHistoryExists = sedute.some(session =>
+        session.statoConsenso === "firmato" || session.consensoFirmato === true || session.signature
+      );
+      let rootSignatureReference = masterSignature
+        ? canonicalDocumentId
+        : String(mergedRoot.signatureRef || "");
+      if (duplicateDocumentIds.has(rootSignatureReference) && rootSignatureReference !== canonicalDocumentId) {
+        const sourceSignature = getMasterSignature(sourceById.get(rootSignatureReference));
+        if (!sourceSignature) {
+          throw new Error(`Riferimento firma della scheda ${rootSignatureReference} non disponibile; schede non eliminate.`);
+        }
+        if (sourceSignature === masterSignature) {
+          rootSignatureReference = canonicalDocumentId;
+        } else {
+          const keeperSessionId = archivedSignatureSessions.get(sourceSignature);
+          if (!keeperSessionId) {
+            throw new Error(`Riferimento firma della scheda ${rootSignatureReference} non consolidabile; schede non eliminate.`);
+          }
+          rootSignatureReference = `session:${keeperSessionId}`;
+        }
+      }
+      const changes = {
+        ...appointmentSummary,
+        ...Object.fromEntries(Object.entries(mergedRoot).filter(([field]) => !sessionFields.has(field))),
+        sedute,
+        sessionHistory: deleteField(),
+        signature: deleteField(),
+        clientId: canonicalClientId,
+        clientKey: canonicalClientId,
+        clientPhoneNormalized: phone,
+        clientNameNormalized: name,
+        clientEmailNormalized: normalizeClientEmail(mergedRoot.email),
+        clientTaxCodeNormalized: normalizeClientTaxCode(mergedRoot),
+        firmaCliente: masterSignature || "",
+        signatureRef: rootSignatureReference,
+        consensoFirmato: Boolean(masterSignature || signedHistoryExists),
+        dataFirma: mergedRoot.dataFirma || signatureSource?.dataFirma || "",
+        requiresNewConsent: false,
+        updatedAt: serverTimestamp()
+      };
+      const localRecord = {
+        ...mergedRoot,
+        ...appointmentSummary,
+        id: canonicalDocumentId,
+        clientId: canonicalClientId,
+        clientKey: canonicalClientId,
+        clientPhoneNormalized: phone,
+        clientNameNormalized: name,
+        clientEmailNormalized: normalizeClientEmail(mergedRoot.email),
+        clientTaxCodeNormalized: normalizeClientTaxCode(mergedRoot),
+        sedute,
+        firmaCliente: masterSignature || "",
+        consensoFirmato: Boolean(masterSignature || signedHistoryExists),
+        signatureRef: rootSignatureReference,
+        dataFirma: mergedRoot.dataFirma || signatureSource?.dataFirma || "",
+        requiresNewConsent: false
+      };
+      delete localRecord.signature;
+      delete localRecord.sessionHistory;
+      return {
+        canonicalDocumentId,
+        duplicateDocumentIds: sourceRecords
+          .map(record => String(record.id))
+          .filter(id => id !== canonicalDocumentId),
+        changes,
+        localRecord,
+        sessionsBeforeDeduplication,
+        sessionsAfterDeduplication: sedute.length
+      };
     }
 
     function getClientProfileByKey(key) {
@@ -3652,7 +3930,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         alert("L'unione delle schede cliente è riservata al profilo Admin.");
         return;
       }
-      if (!confirm("Vuoi unire le schede duplicate? Saranno ricollegate le sedute per telefono o nome e cognome; appuntamenti e consensi resteranno intatti.")) {
+      if (!confirm("Vuoi consolidare le schede cliente duplicate? Tutte le sedute e i dati valorizzati verranno conservati nella scheda principale; i documenti duplicati verranno eliminati.")) {
         return;
       }
 
@@ -3671,68 +3949,82 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         const snapshot = await getDocs(collection(db, "appuntamenti"));
         const records = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-        const profiles = groupClientRecords(records);
-        const updates = [];
-        let duplicateProfiles = 0;
-
+        const firestoreRecordsById = new Map(records.map(record => [String(record.id), record]));
+        const recordsForMatching = new Map(firestoreRecordsById);
+        readCachedClients().forEach(record => {
+          if (record?.id && !recordsForMatching.has(String(record.id))) {
+            recordsForMatching.set(String(record.id), record);
+          }
+        });
+        const profiles = groupClientRecords(Array.from(recordsForMatching.values()));
+        const plans = [];
         profiles.forEach(profile => {
-          const legacyIds = new Set(profile.sessions
-            .map(session => session.clientId || session.clientKey || buildClientKey(session))
-            .filter(Boolean)
-            .map(String));
-          duplicateProfiles += Math.max(0, legacyIds.size - 1);
-          const canonicalId = profile.clientId;
-          const source = profile.latest;
-          const phone = normalizeClientPhone(source.whatsapp);
-          const name = normalizeClientName(source);
-          const sharedFields = [
-            "nome", "cognome", "data_nascita", "whatsapp", "email",
-            "codiceFiscale", "codice_fiscale"
-          ];
-
-          profile.sessions.forEach(session => {
-            const changes = {
-              clientId: canonicalId,
-              clientKey: session.clientKey || buildClientKey(session),
-              clientPhoneNormalized: phone,
-              clientNameNormalized: name,
-              clientEmailNormalized: normalizeClientEmail(source.email),
-              clientTaxCodeNormalized: normalizeClientTaxCode(source)
-            };
-            sharedFields.forEach(field => {
-              if (!String(session[field] || "").trim() && String(source[field] || "").trim()) {
-                changes[field] = source[field];
-              }
-            });
-            const changed = Object.entries(changes).some(([field, value]) => session[field] !== value);
-            if (changed) updates.push({ id: session.id, changes });
+          const actualRecordsById = new Map();
+          profile.sessions.forEach(record => {
+            const actualRecord = firestoreRecordsById.get(String(record.id || ""));
+            if (actualRecord) actualRecordsById.set(actualRecord.id, actualRecord);
           });
+          const actualRecords = Array.from(actualRecordsById.values());
+          if (actualRecords.length < 2) return;
+          plans.push(buildClientConsolidationPlan(profile, actualRecords));
         });
 
-        for (let offset = 0; offset < updates.length; offset += 450) {
+        const operations = plans.flatMap(plan => [
+          { type: "update", id: plan.canonicalDocumentId, data: plan.changes },
+          ...plan.duplicateDocumentIds.map(id => ({ type: "delete", id }))
+        ]);
+        for (let offset = 0; offset < operations.length; offset += 450) {
           const batch = writeBatch(db);
-          updates.slice(offset, offset + 450).forEach(({ id, changes }) => {
-            batch.update(doc(db, "appuntamenti", id), changes);
+          operations.slice(offset, offset + 450).forEach(operation => {
+            const reference = doc(db, "appuntamenti", operation.id);
+            if (operation.type === "update") batch.update(reference, operation.data);
+            else batch.delete(reference);
           });
           await batch.commit();
         }
 
-        const changesById = new Map(updates.map(update => [update.id, update.changes]));
-        const updatedRecords = records.map(record =>
-          changesById.has(record.id) ? { ...record, ...changesById.get(record.id) } : record
-        );
+        const deletedIds = new Set(plans.flatMap(plan => plan.duplicateDocumentIds));
+        const mergedRecordsById = new Map(plans.map(plan => [
+          plan.canonicalDocumentId,
+          plan.localRecord
+        ]));
+        deletedIds.forEach(removeBookingFromCaches);
         try {
           localStorage.removeItem(CLIENTS_CACHE_KEY);
         } catch (err) {
           console.warn("Impossibile aggiornare la cache locale delle schede cliente:", err.message);
         }
-        updatedRecords.forEach(upsertBookingInMemory);
+        mergedRecordsById.forEach(upsertBookingInMemory);
+        const updatedRecords = records
+          .filter(record => !deletedIds.has(String(record.id)))
+          .map(record => mergedRecordsById.get(String(record.id)) || record);
         persistClientsCache(updatedRecords);
         rebuildClientDirectory(updatedRecords);
+        const duplicateDocumentsMerged = plans.reduce(
+          (total, plan) => total + plan.duplicateDocumentIds.length,
+          0
+        );
+        const sessionsConsolidated = plans.reduce(
+          (total, plan) => total + Math.max(
+            0,
+            plan.sessionsBeforeDeduplication - plan.sessionsAfterDeduplication
+          ),
+          0
+        );
+        loadedDayWindowKey = "";
+        if (!document.getElementById("home-view")?.classList.contains("hidden")) {
+          await loadHomeDayWindowBookings(true);
+        }
+        if (!document.getElementById("calendar-view")?.classList.contains("hidden")) {
+          await loadCalendarMonth(true);
+        }
+        if (!document.getElementById("admin-view")?.classList.contains("hidden")) {
+          await loadAdminBookings(true);
+        }
         if (status) {
-          status.textContent =
-            `Unite ${duplicateProfiles} schede duplicate in ${profiles.length} clienti unici. ` +
-            `${updates.length} sedute aggiornate; appuntamenti e consensi individuali conservati.`;
+          status.textContent = duplicateDocumentsMerged
+            ? `Unite ${duplicateDocumentsMerged} schede duplicate in ${plans.length} clienti; consolidate ${sessionsConsolidated} sedute.`
+            : "Nessuna scheda duplicata trovata.";
         }
       } catch (err) {
         if (status) {
@@ -4179,7 +4471,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               <div class="flex flex-wrap gap-1.5 pt-1">
                 ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
                 ${(s.signature || (s.consensoFirmato && s.signatureRef)) ? `<button type="button" onclick="viewConsensoById('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
-                <button type="button" onclick="closeClientProfileModal(); openReminderSheetById('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Info</button>
+                <button type="button" onclick="openReminderSheetFromClientHistory('${appointmentActionId(s)}', '${encodeURIComponent(profile.clientId || profile.clientKey || "")}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Info</button>
               </div>
             ` : ''}
             ${isAuthorizedStaffUser(auth.currentUser) && s.documentId ? `
@@ -5553,6 +5845,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       onAuthStateChanged(auth, async (user) => {
         if (isSigningOutUnauthorized) {
           isSigningOutUnauthorized = false;
+          hideAppLoadingScreen();
           return;
         }
         hasResolvedAuthState = true;
@@ -5578,6 +5871,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               "Impossibile verificare o inizializzare l'Amministratore principale. Controlla le regole Firestore e riprova. " +
               err.message
             );
+            hideAppLoadingScreen();
             await signOut(auth);
             return;
           }
@@ -5595,6 +5889,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             setStudioNavVisibility(false);
             showView('login-view', { mode: "replace" });
             showLoginError(`L'account ${user.email} non è autorizzato per questo studio.`);
+            hideAppLoadingScreen();
             await signOut(auth);
             return;
           }
@@ -5604,6 +5899,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           if (uidEl) uidEl.textContent = `UID: ${user.uid}`;
           setStudioNavVisibility(true);
           showView('home-view', { mode: "replace" });
+          hideAppLoadingScreen();
         } else {
           currentUserRole = "none";
           currentUserEmail = "";
@@ -5612,6 +5908,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           closeNavMenu();
           setStudioNavVisibility(false);
           showView('login-view', { mode: "replace" });
+          hideAppLoadingScreen();
         }
       });
     })();
@@ -5828,7 +6125,21 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.closeReminderSheet = () => {
+    window.closeReminderSheet = async () => {
+      const returnContext = reminderReturnContext;
+      reminderReturnContext = null;
+      if (returnContext?.clientKey) {
+        const validViews = [
+          "home-view", "calendar-view", "form-view", "admin-view",
+          "settings-view", "info-view"
+        ];
+        const returnView = validViews.includes(returnContext.viewId)
+          ? returnContext.viewId
+          : "home-view";
+        window.showView(returnView, { mode: "restore" });
+        await window.openClientProfileModal(returnContext.clientKey);
+        return;
+      }
       const target = previousViewId !== 'reminder-sheet-view'
         ? previousViewId
         : (auth.currentUser ? 'admin-view' : 'login-view');
@@ -6558,8 +6869,23 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('modal-consenso').classList.add('hidden');
     };
 
-    window.openReminderSheetById = async (id) => {
+    window.openReminderSheetFromClientHistory = (id, encodedClientKey) => {
+      closeClientProfileModal();
+      return window.openReminderSheetById(id, {
+        clientKey: encodedClientKey,
+        viewId: currentVisibleViewId
+      });
+    };
+
+    window.openReminderSheetById = async (id, returnContext = null) => {
+      reminderReturnContext = returnContext?.clientKey
+        ? {
+          clientKey: decodeURIComponent(String(returnContext.clientKey)),
+          viewId: returnContext.viewId
+        }
+        : null;
       if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
+        reminderReturnContext = null;
         window.showView("login-view", { mode: "replace" });
         return;
       }
@@ -6568,10 +6894,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         try {
           found = await fetchBookingByActionId(id);
           if (!found) {
+            reminderReturnContext = null;
             alert("Appuntamento non trovato.");
             return;
           }
         } catch (err) {
+          reminderReturnContext = null;
           alert("Impossibile caricare l'appuntamento: " + err.message);
           return;
         }
@@ -6580,6 +6908,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         renderReminderSheet(found);
         showView('reminder-sheet-view');
       } catch (err) {
+        reminderReturnContext = null;
         alert("Impossibile preparare la scheda promemoria: " + err.message);
       }
     };
