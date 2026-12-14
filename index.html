@@ -2898,7 +2898,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const fields = [
         "data_ora", "tatuatore", "servizio", "servizio_previsto", "note",
         "acconto", "prezzo_finale", "differenza_rimanente", "stato",
-        "consensoFirmato", "signature", "doc_tipo", "doc_numero"
+        "consensoFirmato", "signature", "doc_tipo", "doc_numero", "sessionId"
       ];
       const snapshot = fields.reduce((snapshot, field) => {
         if (record?.[field] !== undefined) snapshot[field] = record[field];
@@ -2911,18 +2911,46 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       snapshot.ora = String(record?.ora || timePart || "");
       snapshot.descrizione = String(record?.descrizione || record?.servizio || record?.servizio_previsto || record?.note || "");
       snapshot.consenso = Boolean(record?.consensoFirmato === true || record?.signature || record?.consenso);
+      snapshot.sessionId = String(record?.sessionId || "").trim();
       return snapshot;
+    }
+
+    function normalizeHistoryDateTime(session) {
+      let date = String(session?.data || "").trim();
+      let time = String(session?.ora || "").trim();
+      const dateOra = String(session?.data_ora || "").trim();
+      if ((!date || !time) && dateOra) {
+        const match = dateOra.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+        if (match) {
+          date = date || match[1];
+          time = time || match[2];
+        }
+      }
+      time = time.replace(/(\d{2}:\d{2}).*/, "$1");
+      return { date, time };
     }
 
     function historySessionKey(session) {
       if (!session) return "";
-      return [
-        String(session.data_ora || ((session.data && session.ora) ? `${session.data}T${session.ora}` : session.data || "")),
-        String(session.ora || ""),
-        String(session.tatuatore || ""),
-        String(session.descrizione || session.servizio || session.servizio_previsto || session.note || ""),
-        String(Boolean(session.consensoFirmato === true || session.signature || session.consenso))
-      ].join("|");
+      const normalized = normalizeHistoryDateTime(session);
+      const artist = normalizeClientText(session.tatuatore);
+      return `${normalized.date}|${normalized.time}|${artist}`;
+    }
+
+    function historySessionCompleteness(session) {
+      return (
+        (Boolean(session?.consensoFirmato === true || session?.signature || session?.consenso) ? 8 : 0) +
+        (String(session?.descrizione || session?.servizio || session?.servizio_previsto || "").trim() ? 4 : 0) +
+        (String(session?.note || "").trim() ? 2 : 0) +
+        (String(session?.tatuatore || "").trim() ? 1 : 0)
+      );
+    }
+
+    function createHistorySessionId(record) {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+      return `session-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
 
     function appendImmutableHistorySession(history, record) {
@@ -2931,11 +2959,56 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         .map(session => ({ ...session }));
       const snapshot = getClientSessionSnapshot(record);
       if (!snapshot.data_ora && !snapshot.data) return nextHistory;
-      const key = historySessionKey(snapshot);
-      if (!nextHistory.some(session => historySessionKey(session) === key)) {
+      const incomingId = String(snapshot.sessionId || "").trim();
+      const incomingKey = historySessionKey(snapshot);
+      const existingIndex = nextHistory.findIndex(session => {
+        const sessionId = String(session.sessionId || session.id || "").trim();
+        return (incomingId && sessionId === incomingId) || Boolean(incomingKey && historySessionKey(session) === incomingKey);
+      });
+      if (!incomingId) snapshot.sessionId = createHistorySessionId(snapshot);
+      if (existingIndex >= 0) {
+        const existing = nextHistory[existingIndex];
+        nextHistory[existingIndex] = Object.freeze({
+          ...existing,
+          ...snapshot,
+          sessionId: String(existing.sessionId || existing.id || snapshot.sessionId || "").trim()
+        });
+      } else {
         nextHistory.push(Object.freeze({ ...snapshot }));
       }
-      return nextHistory;
+      return nextHistory.filter((session, index, list) => {
+        const sessionId = String(session.sessionId || session.id || "").trim();
+        const key = historySessionKey(session);
+        return list.findIndex(other => {
+          const otherId = String(other.sessionId || other.id || "").trim();
+          return (sessionId && otherId === sessionId) || (key && historySessionKey(other) === key);
+        }) === index;
+      });
+    }
+
+    function replaceLatestImmutableHistorySession(history, record) {
+      let nextHistory = (Array.isArray(history) ? history : [])
+        .filter(session => session && typeof session === "object")
+        .map(session => ({ ...session }));
+      const snapshot = getClientSessionSnapshot(record);
+      if (!snapshot.data_ora && !snapshot.data) return nextHistory;
+      if (nextHistory.length > 0) {
+        const latest = nextHistory[nextHistory.length - 1];
+        const sessionId = String(latest.sessionId || latest.id || snapshot.sessionId || createHistorySessionId(snapshot)).trim();
+        nextHistory[nextHistory.length - 1] = Object.freeze({
+          ...latest,
+          ...snapshot,
+          sessionId
+        });
+      } else {
+        snapshot.sessionId = String(snapshot.sessionId || createHistorySessionId(snapshot));
+        nextHistory.push(Object.freeze({ ...snapshot }));
+      }
+      let deduplicated = [];
+      nextHistory.forEach(entry => {
+        deduplicated = appendImmutableHistorySession(deduplicated, entry);
+      });
+      return deduplicated;
     }
 
     function bookingMatchesClientProfile(record, profile) {
@@ -3030,27 +3103,62 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     }
 
     function getClientHistoryForNewAppointment(profile) {
-      return (profile?.sessions || []).flatMap(record => {
-        const history = Array.isArray(record.sessionHistory)
+      let history = [];
+      (profile?.sessions || []).forEach(record => {
+        const entries = Array.isArray(record.sessionHistory) && record.sessionHistory.length
           ? record.sessionHistory
-          : [getClientSessionSnapshot(record)];
-        return history.filter(session => session.data_ora || session.signature || session.servizio || session.note);
+          : [record];
+        entries.forEach(entry => {
+          history = appendImmutableHistorySession(history, entry);
+        });
       });
+      return history;
     }
 
     function getClientHistorySessions(records) {
-      return (records || []).flatMap(record => {
+      const combined = [];
+      (records || []).forEach(record => {
         const history = Array.isArray(record.sessionHistory) ? record.sessionHistory : [];
-        if (history.length === 0) return [record];
-        return history.map((entry, index) => ({
-          ...record,
-          ...entry,
-          id: record.id,
-          isHistorySnapshot: true,
-          isLatestHistoryEntry: index === history.length - 1
-        }));
-      }).sort((a, b) =>
-        String(b.data_ora || "").localeCompare(String(a.data_ora || ""))
+        const entries = history.length ? history : [record];
+        entries.forEach((entry, index) => {
+          const snapshot = getClientSessionSnapshot(entry);
+          if (!snapshot.data_ora && !snapshot.data) return;
+          if (!snapshot.sessionId) snapshot.sessionId = `legacy:${record.id}:${historySessionKey(snapshot)}`;
+          combined.push({
+            ...record,
+            ...snapshot,
+            id: record.id,
+            sessionId: snapshot.sessionId,
+            documentId: record.id,
+            isHistorySnapshot: history.length > 0,
+            isLatestHistoryEntry: index === entries.length - 1
+          });
+        });
+      });
+
+      const deduplicated = [];
+      combined.forEach(session => {
+        const key = historySessionKey(session);
+        const existingIndex = deduplicated.findIndex(existing =>
+          (session.sessionId && String(existing.sessionId) === String(session.sessionId)) ||
+          (key && historySessionKey(existing) === key)
+        );
+        if (existingIndex < 0) {
+          deduplicated.push(session);
+          return;
+        }
+        const existing = deduplicated[existingIndex];
+        if (historySessionCompleteness(session) > historySessionCompleteness(existing)) {
+          deduplicated[existingIndex] = {
+            ...existing,
+            ...session,
+            sessionId: existing.sessionId || session.sessionId
+          };
+        }
+      });
+      return deduplicated.sort((a, b) =>
+        String(b.data_ora || (b.data && b.ora ? `${b.data}T${b.ora}` : b.data || ""))
+          .localeCompare(String(a.data_ora || (a.data && a.ora ? `${a.data}T${a.ora}` : a.data || "")))
       );
     }
 
@@ -3686,6 +3794,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
                 <button type="button" onclick="closeClientProfileModal(); openReminderSheetById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Info</button>
               </div>
             ` : ''}
+            ${isAuthorizedStaffUser(auth.currentUser) && s.documentId ? `
+              <div class="pt-1">
+                <button type="button" onclick="deleteClientHistorySession('${encodeURIComponent(s.documentId)}','${encodeURIComponent(s.sessionId || '')}','${encodeURIComponent(historySessionKey(s))}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-medium border studio-divider studio-chip">Elimina</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -3698,6 +3812,98 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.closeClientProfileModal = () => {
       document.getElementById('modal-cliente').classList.add('hidden');
+    };
+
+    window.deleteClientHistorySession = async (encodedDocumentId, encodedSessionId, encodedSessionKey) => {
+      if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
+        alert("Solo gli utenti autorizzati dello staff possono eliminare le sedute dello storico.");
+        return;
+      }
+      if (!confirm("Vuoi eliminare questa seduta dallo storico del cliente?")) return;
+
+      let documentId;
+      let targetSessionId;
+      let targetKey;
+      try {
+        documentId = decodeURIComponent(encodedDocumentId);
+        targetSessionId = decodeURIComponent(encodedSessionId || "");
+        targetKey = decodeURIComponent(encodedSessionKey || "");
+      } catch (_) {
+        alert("Impossibile identificare la seduta da eliminare.");
+        return;
+      }
+      if (!documentId) return;
+
+      try {
+        const bookingRef = doc(db, "appuntamenti", documentId);
+        const snapshot = await getDoc(bookingRef);
+        if (!snapshot.exists()) {
+          alert("La scheda cliente non esiste più.");
+          return;
+        }
+        const data = snapshot.data();
+        const originalHistory = Array.isArray(data.sessionHistory) && data.sessionHistory.length
+          ? data.sessionHistory
+          : [getClientSessionSnapshot(data)];
+
+        const remaining = originalHistory.filter(entry => {
+          const entryId = String(entry?.sessionId || entry?.id || "").trim();
+          if (targetSessionId && !targetSessionId.startsWith("legacy:")) {
+            return entryId !== targetSessionId;
+          }
+          if (targetKey && historySessionKey(entry) === targetKey) return false;
+          return true;
+        }).map(entry => ({ ...entry }));
+
+        let deduplicated = [];
+        remaining.forEach(entry => {
+          deduplicated = appendImmutableHistorySession(deduplicated, entry);
+        });
+
+        const latest = deduplicated
+          .filter(entry => entry && (entry.data_ora || entry.data))
+          .sort((a, b) => {
+            const aDate = normalizeHistoryDateTime(a);
+            const bDate = normalizeHistoryDateTime(b);
+            return `${bDate.date}T${bDate.time}`.localeCompare(`${aDate.date}T${aDate.time}`);
+          })[0] || null;
+
+        const changes = {
+          sessionHistory: deduplicated,
+          updatedAt: serverTimestamp()
+        };
+        if (latest) {
+          const latestDate = normalizeHistoryDateTime(latest);
+          changes.data_ora = latest.data_ora || (latestDate.date
+            ? `${latestDate.date}${latestDate.time ? `T${latestDate.time}` : ""}`
+            : "");
+          changes.tatuatore = latest.tatuatore || "";
+          changes.servizio = latest.descrizione || latest.servizio || latest.servizio_previsto || "";
+          changes.note = latest.note || "";
+          changes.stato = latest.stato || "";
+          changes.consensoFirmato = Boolean(latest.consensoFirmato === true || latest.signature || latest.consenso);
+          changes.signature = latest.signature || "";
+        } else {
+          changes.data_ora = "";
+          changes.tatuatore = "";
+          changes.servizio = "";
+          changes.note = "";
+          changes.stato = "";
+          changes.consensoFirmato = false;
+          changes.signature = "";
+        }
+
+        await updateDoc(bookingRef, changes);
+        const updatedRecord = { ...data, ...changes, id: documentId };
+        delete updatedRecord.updatedAt;
+        upsertBookingInMemory(updatedRecord);
+        loadedDayWindowKey = "";
+        persistClientsCache(Array.isArray(loadedBookings) ? loadedBookings : []);
+
+        await openClientProfileModal(String(updatedRecord.clientId || updatedRecord.clientKey || documentId));
+      } catch (err) {
+        alert("Errore durante l'eliminazione della seduta: " + err.message);
+      }
     };
 
     function getMonthBounds(year, monthIndex0) {
@@ -4444,6 +4650,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           servizio: document.getElementById('resched-servizio').value.trim(),
           note: document.getElementById('resched-note').value.trim()
         };
+        updatedSession.sessionId = createHistorySessionId(updatedSession);
         updatedSession.consensoFirmato = false;
         updatedSession.signature = "";
         updatedSession.stato = "remoto";
@@ -4495,12 +4702,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           delete localChanges.updatedAt;
           localRecord = { ...currentBooking, ...localChanges, id: targetId };
         } else {
-          const sessionHistory = getClientHistoryForNewAppointment(profile);
+          let sessionHistory = getClientHistoryForNewAppointment(profile);
           if (sessionHistory.length === 0) {
             const previousSession = getClientSessionSnapshot(sourceRecord);
-            if (previousSession.data_ora || previousSession.signature) sessionHistory.push(previousSession);
+            if (previousSession.data_ora || previousSession.signature) {
+              sessionHistory = appendImmutableHistorySession(sessionHistory, previousSession);
+            }
           }
-          sessionHistory.push(updatedSession);
+          sessionHistory = appendImmutableHistorySession(sessionHistory, updatedSession);
 
           let documentId = !clientId.includes("/") ? clientId : "";
           if (documentId) {
@@ -5264,11 +5473,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           };
           if (Array.isArray(editingBookingRecord?.sessionHistory) && editingBookingRecord.sessionHistory.length) {
             let sessionHistory = appendImmutableHistorySession(editingBookingRecord.sessionHistory, editingBookingRecord);
-            sessionHistory = appendImmutableHistorySession(sessionHistory, bookingPayload);
+            sessionHistory = replaceLatestImmutableHistorySession(sessionHistory, bookingPayload);
             bookingPayload.sessionHistory = sessionHistory;
           } else {
-            let sessionHistory = appendImmutableHistorySession([], editingBookingRecord);
-            sessionHistory = appendImmutableHistorySession(sessionHistory, bookingPayload);
+            const previousHistory = appendImmutableHistorySession([], editingBookingRecord);
+            const sessionHistory = replaceLatestImmutableHistorySession(previousHistory, bookingPayload);
             bookingPayload.sessionHistory = sessionHistory;
           }
           const batch = writeBatch(db);
