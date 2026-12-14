@@ -485,6 +485,7 @@
           <input type="text" id="returning-client-search" oninput="filterReturningClientResults(this.value)" onfocus="filterReturningClientResults(this.value)" placeholder="Ricerca cliente per nome..." autocomplete="off" class="w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none studio-input">
           <div id="returning-client-results" class="hidden border rounded-xl max-h-44 overflow-y-auto divide-y studio-divider studio-soft"></div>
           <p id="returning-client-selected-badge" class="hidden text-[11px] font-semibold text-emerald-500"></p>
+          <div id="client-match-hint" class="hidden text-[11px] studio-muted leading-relaxed" role="status" aria-live="polite"></div>
           <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Cerca un cliente già in archivio per precompilare dati e aggiornare documento, data, tatuatore, importi e nuova firma; se è un cliente nuovo puoi proseguire direttamente alla compilazione qui sotto.</p>
         </div>
 
@@ -499,11 +500,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs studio-muted mb-1">Nome *</label>
-            <input type="text" id="nome" required placeholder="Mario" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            <input type="text" id="nome" required oninput="suggestExistingClient()" placeholder="Mario" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
           <div>
             <label class="block text-xs studio-muted mb-1">Cognome *</label>
-            <input type="text" id="cognome" required placeholder="Rossi" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            <input type="text" id="cognome" required oninput="suggestExistingClient()" placeholder="Rossi" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
         </div>
 
@@ -514,7 +515,18 @@
           </div>
           <div>
             <label class="block text-xs studio-muted mb-1">WhatsApp *</label>
-            <input type="tel" id="whatsapp" required value="+39 " class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            <input type="tel" id="whatsapp" required oninput="suggestExistingClient()" value="+39 " class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="email" class="block text-xs studio-muted mb-1">Email (opzionale)</label>
+            <input type="email" id="email" oninput="suggestExistingClient()" autocomplete="email" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+          </div>
+          <div>
+            <label for="codice_fiscale" class="block text-xs studio-muted mb-1">Codice Fiscale (opzionale)</label>
+            <input type="text" id="codice_fiscale" oninput="suggestExistingClient()" maxlength="16" autocomplete="off" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none uppercase studio-input">
           </div>
         </div>
 
@@ -1087,6 +1099,17 @@
           </ul>
         </div>
       </div>
+
+      <div id="client-merge-admin-panel" class="hidden border rounded-3xl p-4 sm:p-5 space-y-3 studio-card">
+        <div>
+          <h3 class="text-sm font-bold studio-accent-text">Manutenzione archivio clienti</h3>
+          <p class="text-xs studio-muted mt-1">Raggruppa le sedute duplicate per telefono o nome e cognome, mantenendo intatti appuntamenti e consensi individuali.</p>
+        </div>
+        <button type="button" id="merge-clients-btn" onclick="mergeDuplicateClients()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold studio-chip border studio-divider transition">
+          Unisci schede duplicate
+        </button>
+        <p id="merge-clients-status" class="hidden text-xs studio-muted" role="status" aria-live="polite"></p>
+      </div>
     </section>
 
     <!-- MODALE SCHEDA CLIENTE & STORICO SEDUTE -->
@@ -1289,6 +1312,8 @@
     let currentUserRole = "none";
     let currentUserEmail = "";
     let hasResolvedAuthState = false;
+    let clientSuggestTimer = null;
+    let clientSuggestVersion = 0;
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
     let draftSlotOrder = [...DEFAULT_HOME_SLOT_ORDER];
@@ -1385,11 +1410,18 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!item) return null;
       return {
         id: item.id || "",
+        clientId: item.clientId || "",
         clientKey: buildClientKey(item),
+        clientPhoneNormalized: item.clientPhoneNormalized || normalizeClientPhone(item.whatsapp),
+        clientNameNormalized: item.clientNameNormalized || normalizeClientName(item),
+        clientEmailNormalized: item.clientEmailNormalized || normalizeClientEmail(item.email),
+        clientTaxCodeNormalized: item.clientTaxCodeNormalized || normalizeClientTaxCode(item),
         nome: item.nome || "",
         cognome: item.cognome || "",
         data_nascita: item.data_nascita || "",
         whatsapp: item.whatsapp || "",
+        email: item.email || "",
+        codiceFiscale: item.codiceFiscale || item.codice_fiscale || "",
         doc_tipo: item.doc_tipo || "",
         doc_numero: item.doc_numero || "",
         isMinorenne: Boolean(item.isMinorenne),
@@ -1420,15 +1452,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const existing = readCachedClients();
         const byKey = new Map();
         existing.forEach(c => {
-          const k = c.clientKey || buildClientKey(c);
+          const k = c.clientId || c.clientKey || buildClientKey(c);
           if (k && k !== "||") byKey.set(k, { ...c, clientKey: k });
         });
         (items || []).forEach(item => {
           const entry = toLightweightClientEntry(item);
           if (!entry || !entry.clientKey || entry.clientKey === "||") return;
-          const prev = byKey.get(entry.clientKey);
+          const cacheKey = entry.clientId || entry.clientKey;
+          const prev = byKey.get(cacheKey);
           if (!prev || String(entry.data_ora || "") >= String(prev.data_ora || "")) {
-            byKey.set(entry.clientKey, entry);
+            byKey.set(cacheKey, entry);
           }
         });
         const trimmed = Array.from(byKey.values())
@@ -2249,6 +2282,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       const menuInfoBtn = document.querySelector('#nav-dropdown-menu button[onclick*="info"]');
       if (menuInfoBtn) menuInfoBtn.classList.toggle("hidden", !canAccessInfoExports());
+      document.getElementById("client-merge-admin-panel")?.classList.toggle("hidden", !canAccessInfoExports());
       if (!canAccessInfoExports()) {
         document.getElementById("info-view")?.classList.add("hidden");
       }
@@ -2639,17 +2673,301 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     }
 
-    function buildClientKey(data) {
-      if (data?.clientKey) return String(data.clientKey).trim().toLowerCase();
-      const n = String(data?.nome || "").trim().toLowerCase();
-      const c = String(data?.cognome || "").trim().toLowerCase();
-      const birth = String(data?.data_nascita || "").trim();
-      const phone = String(data?.whatsapp || "").replace(/[^0-9]/g, '');
-      return `${n}|${c}|${birth || phone}`;
+    function normalizeClientText(value) {
+      return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
     }
 
+    function normalizeClientPhone(value) {
+      let digits = String(value || "").replace(/\D/g, "");
+      if (digits.startsWith("0039")) digits = digits.slice(4);
+      else if (digits.startsWith("39") && digits.length > 10) digits = digits.slice(2);
+      return digits;
+    }
+
+    function normalizeClientName(data) {
+      return `${normalizeClientText(data?.nome)}|${normalizeClientText(data?.cognome)}`;
+    }
+
+    function normalizeClientEmail(value) {
+      return String(value || "").trim().toLowerCase();
+    }
+
+    function normalizeClientTaxCode(data) {
+      return normalizeClientText(
+        data?.codiceFiscale ||
+        data?.codice_fiscale ||
+        (normalizeClientText(data?.doc_tipo).includes("codice fiscale") ? data?.doc_numero : "")
+      ).replace(/[\s-]/g, "");
+    }
+
+    function buildClientKey(data) {
+      if (data?.clientId) return String(data.clientId).trim();
+      if (data?.clientKey) return String(data.clientKey).trim().toLowerCase();
+      const phone = normalizeClientPhone(data?.clientPhoneNormalized || data?.whatsapp);
+      if (phone) return `phone:${phone}`;
+      const email = normalizeClientEmail(data?.clientEmailNormalized || data?.email);
+      if (email) return `email:${email}`;
+      const taxCode = normalizeClientText(data?.clientTaxCodeNormalized || normalizeClientTaxCode(data));
+      if (taxCode) return `tax:${taxCode}`;
+      const name = normalizeClientName(data) !== "|"
+        ? normalizeClientName(data)
+        : String(data?.clientNameNormalized || "");
+      return name !== "|" ? `name:${name}` : "||";
+    }
+
+    function getClientIdentityTokens(data) {
+      const tokens = [];
+      if (data?.clientId) tokens.push(`id:${String(data.clientId).trim()}`);
+      if (data?.clientKey) tokens.push(`key:${String(data.clientKey).trim().toLowerCase()}`);
+      const phone = normalizeClientPhone(data?.clientPhoneNormalized || data?.whatsapp);
+      if (phone) tokens.push(`phone:${phone}`);
+      const email = normalizeClientEmail(data?.clientEmailNormalized || data?.email);
+      if (email) tokens.push(`email:${email}`);
+      const taxCode = normalizeClientText(data?.clientTaxCodeNormalized || normalizeClientTaxCode(data));
+      if (taxCode) tokens.push(`tax:${taxCode}`);
+      const name = normalizeClientName(data) !== "|"
+        ? normalizeClientName(data)
+        : String(data?.clientNameNormalized || "");
+      if (name !== "|") tokens.push(`name:${name}`);
+      return tokens;
+    }
+
+    function getClientRecordCompleteness(record) {
+      return ["nome", "cognome", "data_nascita", "whatsapp", "email", "codiceFiscale", "codice_fiscale"]
+        .reduce((score, field) => score + (String(record?.[field] || "").trim() ? 1 : 0), 0);
+    }
+
+    function getClientRecordAge(record) {
+      const createdAt = record?.createdAt;
+      const createdTime = typeof createdAt?.toMillis === "function"
+        ? createdAt.toMillis()
+        : new Date(createdAt || "").getTime();
+      if (Number.isFinite(createdTime)) return createdTime;
+      const appointmentTime = new Date(record?.data_ora || "").getTime();
+      return Number.isFinite(appointmentTime) ? appointmentTime : Number.MAX_SAFE_INTEGER;
+    }
+
+    function groupClientRecords(records) {
+      const parents = records.map((_, index) => index);
+      const findRoot = index => {
+        if (parents[index] !== index) parents[index] = findRoot(parents[index]);
+        return parents[index];
+      };
+      const union = (left, right) => {
+        const leftRoot = findRoot(left);
+        const rightRoot = findRoot(right);
+        if (leftRoot !== rightRoot) parents[rightRoot] = leftRoot;
+      };
+      const tokenOwners = new Map();
+
+      records.forEach((record, index) => {
+        getClientIdentityTokens(record).forEach(token => {
+          if (tokenOwners.has(token)) union(index, tokenOwners.get(token));
+          else tokenOwners.set(token, index);
+        });
+      });
+
+      const groups = new Map();
+      records.forEach((record, index) => {
+        const root = findRoot(index);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(record);
+      });
+
+      return Array.from(groups.values()).map(sessions => {
+        const byQuality = [...sessions].sort((a, b) =>
+          getClientRecordCompleteness(b) - getClientRecordCompleteness(a) ||
+          getClientRecordAge(a) - getClientRecordAge(b) ||
+          String(a.id || "").localeCompare(String(b.id || ""))
+        );
+        const existingIds = byQuality.filter(record => record.clientId);
+        const primaryRecord = existingIds[0] || [...sessions].sort((a, b) =>
+          getClientRecordAge(a) - getClientRecordAge(b) ||
+          getClientRecordCompleteness(b) - getClientRecordCompleteness(a) ||
+          String(a.id || "").localeCompare(String(b.id || ""))
+        )[0];
+        const clientId = String(
+          primaryRecord?.clientId ||
+          primaryRecord?.id ||
+          buildClientKey(primaryRecord)
+        );
+        const orderedSessions = [...sessions].sort((a, b) =>
+          String(b.data_ora || "").localeCompare(String(a.data_ora || ""))
+        );
+        const latest = { ...orderedSessions[0], clientId, clientKey: clientId };
+        ["nome", "cognome", "data_nascita", "whatsapp", "email", "codiceFiscale", "codice_fiscale"]
+          .forEach(field => {
+            if (!String(latest[field] || "").trim()) {
+              const value = byQuality.find(record => String(record[field] || "").trim())?.[field];
+              if (value) latest[field] = value;
+            }
+          });
+        const legacyKeys = new Set(
+          sessions.flatMap(record => [record.clientId, record.clientKey, buildClientKey(record)])
+            .filter(Boolean)
+            .map(String)
+        );
+
+        return {
+          clientId,
+          clientKey: clientId,
+          legacyKeys: Array.from(legacyKeys),
+          latest,
+          sessions: orderedSessions
+        };
+      }).sort((a, b) =>
+        `${a.latest.cognome || ""} ${a.latest.nome || ""}`.localeCompare(
+          `${b.latest.cognome || ""} ${b.latest.nome || ""}`,
+          "it"
+        )
+      );
+    }
+
+    function getClientProfileByKey(key) {
+      if (!key) return null;
+      return clientDirectory.find(profile =>
+        profile.clientId === key ||
+        profile.clientKey === key ||
+        profile.legacyKeys.includes(key)
+      ) || null;
+    }
+
+    function findMatchingClientProfile(data) {
+      const sessions = profile => profile.sessions || [profile.latest];
+      const matchesBy = predicate => clientDirectory.filter(profile =>
+        sessions(profile).some(predicate)
+      );
+      const phone = normalizeClientPhone(data?.whatsapp);
+      if (phone) {
+        const matches = matchesBy(record =>
+          normalizeClientPhone(record.clientPhoneNormalized || record.whatsapp) === phone
+        );
+        if (matches.length) return matches[0];
+      }
+
+      const email = normalizeClientEmail(data?.clientEmailNormalized || data?.email);
+      const taxCode = normalizeClientText(data?.clientTaxCodeNormalized || normalizeClientTaxCode(data));
+      if (email || taxCode) {
+        const matches = matchesBy(record =>
+          (email && normalizeClientEmail(record.clientEmailNormalized || record.email) === email) ||
+          (taxCode && normalizeClientText(record.clientTaxCodeNormalized || normalizeClientTaxCode(record)) === taxCode)
+        );
+        if (matches.length) return matches[0];
+      }
+
+      const name = normalizeClientName(data);
+      if (name === "|") return null;
+      const matches = matchesBy(record => normalizeClientName(record) === name);
+      return matches.length === 1 ? matches[0] : null;
+    }
+
+    window.mergeDuplicateClients = async () => {
+      if (!auth.currentUser || currentUserRole !== "admin" || !isAuthorizedStaffUser(auth.currentUser)) {
+        alert("L'unione delle schede cliente è riservata al profilo Admin.");
+        return;
+      }
+      if (!confirm("Vuoi unire le schede duplicate? Saranno ricollegate le sedute per telefono o nome e cognome; appuntamenti e consensi resteranno intatti.")) {
+        return;
+      }
+
+      const button = document.getElementById("merge-clients-btn");
+      const status = document.getElementById("merge-clients-status");
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Unione in corso...";
+      }
+      if (status) {
+        status.textContent = "Lettura e confronto delle sedute...";
+        status.classList.remove("hidden");
+        status.classList.remove("text-red-500");
+      }
+
+      try {
+        const snapshot = await getDocs(collection(db, "appuntamenti"));
+        const records = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+        const profiles = groupClientRecords(records);
+        const updates = [];
+        let duplicateProfiles = 0;
+
+        profiles.forEach(profile => {
+          const legacyIds = new Set(profile.sessions
+            .map(session => session.clientId || session.clientKey || buildClientKey(session))
+            .filter(Boolean)
+            .map(String));
+          duplicateProfiles += Math.max(0, legacyIds.size - 1);
+          const canonicalId = profile.clientId;
+          const source = profile.latest;
+          const phone = normalizeClientPhone(source.whatsapp);
+          const name = normalizeClientName(source);
+          const sharedFields = [
+            "nome", "cognome", "data_nascita", "whatsapp", "email",
+            "codiceFiscale", "codice_fiscale"
+          ];
+
+          profile.sessions.forEach(session => {
+            const changes = {
+              clientId: canonicalId,
+              clientKey: session.clientKey || buildClientKey(session),
+              clientPhoneNormalized: phone,
+              clientNameNormalized: name,
+              clientEmailNormalized: normalizeClientEmail(source.email),
+              clientTaxCodeNormalized: normalizeClientTaxCode(source)
+            };
+            sharedFields.forEach(field => {
+              if (!String(session[field] || "").trim() && String(source[field] || "").trim()) {
+                changes[field] = source[field];
+              }
+            });
+            const changed = Object.entries(changes).some(([field, value]) => session[field] !== value);
+            if (changed) updates.push({ id: session.id, changes });
+          });
+        });
+
+        for (let offset = 0; offset < updates.length; offset += 450) {
+          const batch = writeBatch(db);
+          updates.slice(offset, offset + 450).forEach(({ id, changes }) => {
+            batch.update(doc(db, "appuntamenti", id), changes);
+          });
+          await batch.commit();
+        }
+
+        const changesById = new Map(updates.map(update => [update.id, update.changes]));
+        const updatedRecords = records.map(record =>
+          changesById.has(record.id) ? { ...record, ...changesById.get(record.id) } : record
+        );
+        try {
+          localStorage.removeItem(CLIENTS_CACHE_KEY);
+        } catch (err) {
+          console.warn("Impossibile aggiornare la cache locale delle schede cliente:", err.message);
+        }
+        updatedRecords.forEach(upsertBookingInMemory);
+        persistClientsCache(updatedRecords);
+        rebuildClientDirectory(updatedRecords);
+        if (status) {
+          status.textContent =
+            `Unite ${duplicateProfiles} schede duplicate in ${profiles.length} clienti unici. ` +
+            `${updates.length} sedute aggiornate; appuntamenti e consensi individuali conservati.`;
+        }
+      } catch (err) {
+        if (status) {
+          status.textContent = `Unione interrotta: ${err.message}. Puoi riprovare per completare le sedute rimanenti.`;
+          status.classList.add("text-red-500");
+        }
+        alert("Impossibile completare l'unione delle schede cliente: " + err.message);
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.textContent = "Unisci schede duplicate";
+        }
+      }
+    };
+
     function rebuildClientDirectory(bookingsList) {
-      const map = new Map();
       const cachedClients = readCachedClients();
       const allKnown = [
         ...cachedClients,
@@ -2672,27 +2990,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const sorted = Array.from(uniqueById.values()).sort((a, b) =>
         String(b.data_ora || "").localeCompare(String(a.data_ora || ""))
       );
-
-      sorted.forEach(item => {
-        const key = buildClientKey(item);
-        if (!key || key === "||") return;
-        if (!map.has(key)) {
-          map.set(key, {
-            clientKey: key,
-            latest: item,
-            sessions: []
-          });
-        }
-        map.get(key).sessions.push(item);
-      });
-
-      clientDirectory = Array.from(map.values()).sort((a, b) =>
-        `${a.latest.cognome || ""} ${a.latest.nome || ""}`.localeCompare(
-          `${b.latest.cognome || ""} ${b.latest.nome || ""}`,
-          "it"
-        )
-      );
-
+      clientDirectory = groupClientRecords(sorted);
       populateReturningClientDropdown();
     }
 
@@ -2704,7 +3002,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       const current = selectedKey || hiddenInput.value || "";
       if (current) {
-        const match = clientDirectory.find(c => c.clientKey === current);
+        const match = getClientProfileByKey(current);
         if (match) {
           hiddenInput.value = match.clientKey;
           if (searchInput) searchInput.value = `${match.latest.nome || ""} ${match.latest.cognome || ""}`.trim();
@@ -2728,7 +3026,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         rebuildClientDirectory([]);
       }
 
-      const term = String(rawTerm || "").trim().toLowerCase();
+      const term = normalizeClientText(rawTerm);
+      const phoneTerm = normalizeClientPhone(rawTerm);
       if (!term) {
         resultsBox.classList.add("hidden");
         resultsBox.innerHTML = "";
@@ -2736,9 +3035,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
 
       const matches = clientDirectory.filter(c => {
-        const full1 = `${c.latest.nome || ""} ${c.latest.cognome || ""}`.toLowerCase();
-        const full2 = `${c.latest.cognome || ""} ${c.latest.nome || ""}`.toLowerCase();
-        return full1.includes(term) || full2.includes(term);
+        const full1 = normalizeClientText(`${c.latest.nome || ""} ${c.latest.cognome || ""}`);
+        const full2 = normalizeClientText(`${c.latest.cognome || ""} ${c.latest.nome || ""}`);
+        const phoneMatch = phoneTerm && c.sessions.some(session =>
+          normalizeClientPhone(session.whatsapp).includes(phoneTerm)
+        );
+        return full1.includes(term) || full2.includes(term) || phoneMatch;
       }).slice(0, 12);
 
       if (matches.length === 0) {
@@ -2769,6 +3071,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('cognome').value = record.cognome || "";
       document.getElementById('data_nascita').value = record.data_nascita || "";
       document.getElementById('whatsapp').value = record.whatsapp || "+39 ";
+      document.getElementById('email').value = record.email || "";
+      document.getElementById('codice_fiscale').value = record.codiceFiscale || record.codice_fiscale || "";
       document.getElementById('doc_tipo').value = record.doc_tipo || "Carta d'Identità";
       document.getElementById('doc_numero').value = record.doc_numero || "";
       document.getElementById('is-minorenne').checked = Boolean(record.isMinorenne);
@@ -2784,10 +3088,133 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       updateRemainingBalancePreview();
     }
 
+    function renderExistingClientSuggestion(profile) {
+      const hint = document.getElementById("client-match-hint");
+      if (!hint) return;
+      if (!profile) {
+        hint.classList.add("hidden");
+        hint.replaceChildren();
+        return;
+      }
+
+      const latest = profile.latest;
+      const fillIfMissing = (id, value, isMissing = current => !String(current || "").trim()) => {
+        const input = document.getElementById(id);
+        if (input && isMissing(input.value) && value) input.value = value;
+      };
+      fillIfMissing("nome", latest.nome);
+      fillIfMissing("cognome", latest.cognome);
+      fillIfMissing("data_nascita", latest.data_nascita);
+      fillIfMissing("whatsapp", latest.whatsapp, value => !normalizeClientPhone(value));
+      fillIfMissing("email", latest.email);
+      fillIfMissing("codice_fiscale", latest.codiceFiscale || latest.codice_fiscale);
+      fillIfMissing("doc_numero", latest.doc_numero);
+
+      hint.replaceChildren(document.createTextNode(
+        "Cliente già in archivio: la seduta verrà aggiunta alla scheda esistente. "
+      ));
+      const selectButton = document.createElement("button");
+      selectButton.type = "button";
+      selectButton.className = "font-bold studio-accent-text underline";
+      selectButton.textContent = "Seleziona scheda";
+      selectButton.addEventListener("click", () => window.applyReturningClientFromSelect(profile.clientKey));
+      hint.append(selectButton);
+      hint.classList.remove("hidden");
+    }
+
+    async function searchExistingClientRemotely(data) {
+      const phone = normalizeClientPhone(data.whatsapp);
+      const email = normalizeClientEmail(data.email);
+      const taxCode = normalizeClientTaxCode(data);
+      const name = normalizeClientName(data);
+      const lookups = [];
+      if (phone.length >= 7) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientPhoneNormalized", "==", phone), limit(50)));
+        const rawPhone = String(data.whatsapp || "").trim();
+        if (rawPhone) {
+          lookups.push(query(collection(db, "appuntamenti"), where("whatsapp", "==", rawPhone), limit(50)));
+        }
+      }
+      if (email) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientEmailNormalized", "==", email), limit(50)));
+      }
+      if (taxCode) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientTaxCodeNormalized", "==", taxCode), limit(50)));
+        const rawTaxCode = String(data.codiceFiscale || data.codice_fiscale || "").trim().toUpperCase();
+        if (rawTaxCode) {
+          lookups.push(query(collection(db, "appuntamenti"), where("codiceFiscale", "==", rawTaxCode), limit(50)));
+        }
+      }
+      if (name !== "|" && data.nome?.trim() && data.cognome?.trim()) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientNameNormalized", "==", name), limit(50)));
+        lookups.push(query(collection(db, "appuntamenti"), where("nome", "==", data.nome.trim()), limit(50)));
+      }
+      if (lookups.length === 0) return null;
+
+      const snapshots = await Promise.all(lookups.map(lookup => getDocs(lookup)));
+      const records = new Map();
+      snapshots.forEach(snapshot => snapshot.docs.forEach(docSnap => {
+        records.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+      }));
+      const found = Array.from(records.values()).filter(record =>
+        (phone.length >= 7 && normalizeClientPhone(record.whatsapp) === phone) ||
+        (email && normalizeClientEmail(record.email) === email) ||
+        (taxCode && normalizeClientTaxCode(record) === taxCode) ||
+        (name !== "|" && normalizeClientName(record) === name)
+      );
+      found.forEach(upsertBookingInMemory);
+      rebuildClientDirectory(found);
+      return findMatchingClientProfile(data);
+    }
+
+    function cancelClientSuggestionSearch() {
+      if (clientSuggestTimer !== null) window.clearTimeout(clientSuggestTimer);
+      clientSuggestTimer = null;
+      clientSuggestVersion += 1;
+      return clientSuggestVersion;
+    }
+
+    window.suggestExistingClient = () => {
+      if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) return;
+      const version = cancelClientSuggestionSearch();
+      const entered = {
+        nome: document.getElementById("nome").value,
+        cognome: document.getElementById("cognome").value,
+        whatsapp: document.getElementById("whatsapp").value,
+        email: document.getElementById("email").value,
+        codiceFiscale: document.getElementById("codice_fiscale").value
+      };
+      const profile = findMatchingClientProfile(entered);
+      if (profile) {
+        renderExistingClientSuggestion(profile);
+        return;
+      }
+
+      const hint = document.getElementById("client-match-hint");
+      if (hint) {
+        hint.textContent = "Ricerca archivio clienti...";
+        hint.classList.remove("hidden");
+      }
+      clientSuggestTimer = window.setTimeout(() => {
+        clientSuggestTimer = null;
+        searchExistingClientRemotely(entered).then(profile => {
+          if (version === clientSuggestVersion) renderExistingClientSuggestion(profile);
+        }).catch(err => {
+          if (version !== clientSuggestVersion) return;
+          const currentHint = document.getElementById("client-match-hint");
+          if (currentHint) {
+            currentHint.textContent = `Ricerca archivio non riuscita: ${err.message}`;
+            currentHint.classList.remove("hidden");
+          }
+        });
+      }, 300);
+    };
+
     window.applyReturningClientFromSelect = (clientKey) => {
       if (!clientKey) return;
-      const profile = clientDirectory.find(c => c.clientKey === clientKey);
+      const profile = getClientProfileByKey(clientKey);
       if (!profile) return;
+      cancelClientSuggestionSearch();
       const currentDateOra = document.getElementById('data_ora').value;
       const hiddenInput = document.getElementById('returning-client-select');
       const searchInput = document.getElementById('returning-client-search');
@@ -2801,6 +3228,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         badgeEl.textContent = `✓ Dati precompilati per ${profile.latest.nome || ""} ${profile.latest.cognome || ""}`;
         badgeEl.classList.remove("hidden");
       }
+      document.getElementById("client-match-hint")?.classList.add("hidden");
 
       prefillFormFromClientRecord(profile.latest, currentDateOra);
       document.getElementById('acconto').value = "";
@@ -2810,6 +3238,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.clearReturningClientSelection = () => {
+      cancelClientSuggestionSearch();
       const sel = document.getElementById('returning-client-select');
       const searchInput = document.getElementById('returning-client-search');
       const resultsBox = document.getElementById('returning-client-results');
@@ -2821,11 +3250,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         resultsBox.classList.add("hidden");
       }
       if (badgeEl) badgeEl.classList.add("hidden");
+      document.getElementById("client-match-hint")?.classList.add("hidden");
 
       document.getElementById('nome').value = "";
       document.getElementById('cognome').value = "";
       document.getElementById('data_nascita').value = "";
       document.getElementById('whatsapp').value = "+39 ";
+      document.getElementById('email').value = "";
+      document.getElementById('codice_fiscale').value = "";
       document.getElementById('acconto').value = "";
       document.getElementById('prezzo_finale').value = "";
       document.getElementById('doc_numero').value = "";
@@ -2838,10 +3270,41 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       updateRemainingBalancePreview();
     };
 
-    window.openClientProfileModal = (clientKey) => {
+    window.openClientProfileModal = async (clientKey) => {
+      if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
+        window.showView("login-view", { mode: "replace" });
+        return;
+      }
       if (!clientKey) return;
       if (clientDirectory.length === 0) rebuildClientDirectory([]);
-      const profile = clientDirectory.find(c => c.clientKey === clientKey);
+      let profile = getClientProfileByKey(clientKey);
+      if (!profile) return;
+
+      try {
+        const lookups = [
+          query(collection(db, "appuntamenti"), where("clientId", "==", profile.clientId))
+        ];
+        const phone = normalizeClientPhone(profile.latest.whatsapp);
+        const name = normalizeClientName(profile.latest);
+        if (phone) {
+          lookups.push(query(collection(db, "appuntamenti"), where("clientPhoneNormalized", "==", phone)));
+        }
+        if (name !== "|") {
+          lookups.push(query(collection(db, "appuntamenti"), where("clientNameNormalized", "==", name)));
+        }
+        const snapshots = await Promise.all(lookups.map(lookup => getDocs(lookup)));
+        const sessionsById = new Map(profile.sessions.map(session => [session.id, session]));
+        snapshots.forEach(snapshot => snapshot.docs.forEach(docSnap => {
+          sessionsById.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+        }));
+        const fetchedSessions = Array.from(sessionsById.values());
+        fetchedSessions.forEach(upsertBookingInMemory);
+        rebuildClientDirectory(fetchedSessions);
+        profile = getClientProfileByKey(profile.clientId);
+      } catch (err) {
+        alert("Impossibile caricare lo storico completo del cliente: " + err.message);
+        return;
+      }
 
       if (!profile || !profile.sessions.length) return;
 
@@ -2856,6 +3319,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('client-modal-details').innerHTML = `
         <p><strong>Data di nascita:</strong> ${formatBirthDateItalian(latest.data_nascita)}</p>
         <p><strong>WhatsApp:</strong> ${latest.whatsapp || '--'}</p>
+        ${latest.email ? `<p><strong>Email:</strong> ${escapeHtml(latest.email)}</p>` : ''}
+        ${(latest.codiceFiscale || latest.codice_fiscale) ? `<p><strong>Codice Fiscale:</strong> ${escapeHtml(latest.codiceFiscale || latest.codice_fiscale)}</p>` : ''}
         <p><strong>Ultimo documento:</strong> ${docInfo}</p>
         ${latest.isMinorenne && latest.genitore
           ? `<p><strong>Genitore/Tutore:</strong> ${latest.genitore.nome} ${latest.genitore.cognome} (${latest.genitore.doc_tipo} ${latest.genitore.doc_numero})</p>`
@@ -3287,6 +3752,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.openNewBookingForm = (options = {}) => {
+      cancelClientSuggestionSearch();
       editingBookingId = null;
       editingBookingRecord = null;
       document.getElementById('form-view-title').textContent = "Nuovo Appuntamento & Consenso";
@@ -3303,6 +3769,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('returning-client-search').value = "";
       document.getElementById('returning-client-results').classList.add('hidden');
       document.getElementById('returning-client-selected-badge').classList.add('hidden');
+      document.getElementById('client-match-hint').classList.add('hidden');
       document.getElementById('is-remoto').checked = false;
       document.getElementById('is-minorenne').checked = false;
       if (options.defaultDateOra) {
@@ -3348,6 +3815,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('cognome').value = found.cognome || "";
       document.getElementById('data_nascita').value = found.data_nascita || "";
       document.getElementById('whatsapp').value = found.whatsapp || "+39 ";
+      document.getElementById('email').value = found.email || "";
+      document.getElementById('codice_fiscale').value = found.codiceFiscale || found.codice_fiscale || "";
       document.getElementById('acconto').value = accVal !== null ? accVal : "";
       document.getElementById('prezzo_finale').value = totVal !== null ? totVal : "";
       document.getElementById('doc_tipo').value = found.doc_tipo || "Carta d'Identità";
@@ -4243,6 +4712,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         cognome: document.getElementById('cognome').value.trim(),
         data_nascita: document.getElementById('data_nascita').value || "",
         whatsapp: document.getElementById('whatsapp').value.trim(),
+        email: document.getElementById('email').value.trim().toLowerCase(),
+        codiceFiscale: document.getElementById('codice_fiscale').value.trim().toUpperCase(),
         acconto: accontoVal,
         prezzo_finale: prezzoFinaleVal,
         differenza_rimanente: differenzaRimanenteVal,
@@ -4263,15 +4734,41 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         signature: signatureData
       };
 
-      const selectedClientKey = document.getElementById('returning-client-select')?.value || buildClientKey(baseData);
-      const bookingPayload = {
-        ...baseData,
-        clientKey: selectedClientKey
-      };
+      const selectedClientKey = document.getElementById('returning-client-select')?.value || "";
+      let selectedClientProfile = getClientProfileByKey(selectedClientKey) || findMatchingClientProfile(baseData);
 
       try {
+        if (!editingBookingId && !selectedClientProfile) {
+          selectedClientProfile = await searchExistingClientRemotely(baseData);
+        }
+        if (selectedClientProfile) {
+          const known = selectedClientProfile.latest;
+          if (!String(baseData.nome || "").trim()) baseData.nome = known.nome || "";
+          if (!String(baseData.cognome || "").trim()) baseData.cognome = known.cognome || "";
+          if (!baseData.data_nascita) baseData.data_nascita = known.data_nascita || "";
+          if (!normalizeClientPhone(baseData.whatsapp)) baseData.whatsapp = known.whatsapp || "";
+          if (!baseData.email) baseData.email = known.email || "";
+          if (!baseData.codiceFiscale) {
+            baseData.codiceFiscale = known.codiceFiscale || known.codice_fiscale || "";
+          }
+        }
         if (editingBookingId) {
           const targetId = editingBookingId;
+          const clientId = String(
+            editingBookingRecord?.clientId ||
+            selectedClientProfile?.clientId ||
+            editingBookingRecord?.clientKey ||
+            targetId
+          );
+          const bookingPayload = {
+            ...baseData,
+            clientId,
+            clientKey: clientId,
+            clientPhoneNormalized: normalizeClientPhone(baseData.whatsapp),
+            clientNameNormalized: normalizeClientName(baseData),
+            clientEmailNormalized: normalizeClientEmail(baseData.email),
+            clientTaxCodeNormalized: normalizeClientTaxCode(baseData)
+          };
           const batch = writeBatch(db);
           batch.update(doc(db, "appuntamenti", targetId), {
             ...bookingPayload,
@@ -4287,6 +4784,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           showView('reminder-sheet-view');
         } else {
           const docRef = doc(collection(db, "appuntamenti"));
+          const clientId = selectedClientProfile?.clientId || docRef.id;
+          const bookingPayload = {
+            ...baseData,
+            clientId,
+            clientKey: clientId,
+            clientPhoneNormalized: normalizeClientPhone(baseData.whatsapp),
+            clientNameNormalized: normalizeClientName(baseData),
+            clientEmailNormalized: normalizeClientEmail(baseData.email),
+            clientTaxCodeNormalized: normalizeClientTaxCode(baseData)
+          };
           const batch = writeBatch(db);
           batch.set(docRef, {
             ...bookingPayload,
@@ -4487,7 +4994,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const dateStr = formatBookingDateTime(item.data_ora);
         const completed = isBookingCompleted(item);
         const cKey = buildClientKey(item);
-        const sessionCount = clientDirectory.find(c => c.clientKey === cKey)?.sessions.length || 1;
+        const sessionCount = getClientProfileByKey(cKey)?.sessions.length || 1;
         const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500">Minorenne</span>' : '';
         const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500">🎂 Compleanno</span>' : '';
         const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto / Da completare</span>' : '';
