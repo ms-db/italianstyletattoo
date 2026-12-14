@@ -1087,6 +1087,10 @@
         <button type="button" id="btn-export-archive" onclick="downloadFullArchiveJson()" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold studio-chip border studio-divider transition">
           Backup Dati Periodo Selezionato (.json)
         </button>
+        <input type="file" id="backup-load-input" accept=".json,application/json" onchange="loadBackupFile(this)" class="hidden">
+        <button type="button" id="btn-load-backup" onclick="triggerBackupLoad()" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold studio-chip border studio-divider transition">
+          Carica / Ripristina Backup
+        </button>
 
         <p id="export-archive-status" class="text-xs text-emerald-500 hidden"></p>
 
@@ -2071,7 +2075,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           studio: studioSettings.nomeStudio,
           periodo: range.label,
           totaleRecord: records.length,
-          appuntamenti: records
+          appuntamenti: records,
+          impostazioni: { ...studioSettings }
         };
 
         triggerFileDownload(
@@ -2085,6 +2090,110 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       } finally {
         btn.disabled = false;
         btn.textContent = orig;
+      }
+    };
+
+    window.triggerBackupLoad = () => {
+      if (!requireAdminForInfoExports()) return;
+      document.getElementById("backup-load-input")?.click();
+    };
+
+    window.loadBackupFile = async (input) => {
+      if (!requireAdminForInfoExports()) {
+        input.value = "";
+        return;
+      }
+      const file = input.files?.[0];
+      if (!file) return;
+      input.value = "";
+
+      if (!/\.json$/i.test(file.name) && file.type !== "application/json") {
+        alert("Formato non valido: seleziona un file di backup .json.");
+        return;
+      }
+
+      let payload;
+      try {
+        payload = JSON.parse(await file.text());
+      } catch (err) {
+        alert("Backup corrotto o JSON non valido: " + err.message);
+        return;
+      }
+
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        alert("Backup non valido: il file deve contenere una struttura JSON esportata dall'app.");
+        return;
+      }
+      const appointments = payload.appuntamenti;
+      const settings = payload.impostazioni || payload.settings;
+      if (
+        (appointments !== undefined && !Array.isArray(appointments)) ||
+        (settings !== undefined && (!settings || typeof settings !== "object" || Array.isArray(settings))) ||
+        (appointments === undefined && settings === undefined)
+      ) {
+        alert("Backup non valido: non contiene collezioni appuntamenti/impostazioni coerenti con un'esportazione dell'app.");
+        return;
+      }
+      if (Array.isArray(appointments) && appointments.some(record => !record || typeof record !== "object" || Array.isArray(record))) {
+        alert("Backup corrotto: una o più schede appuntamento non sono oggetti validi.");
+        return;
+      }
+
+      const appointmentCount = Array.isArray(appointments) ? appointments.length : 0;
+      const confirmMessage = `Vuoi ripristinare questo backup?\n\n${appointmentCount} schede appuntamento e ${settings ? "le impostazioni dello studio" : "nessuna impostazione"} verranno unite/aggiornate nei record esistenti.`;
+      if (!confirm(confirmMessage)) return;
+
+      const statusEl = document.getElementById("export-archive-status");
+      if (statusEl) {
+        statusEl.textContent = "Ripristino backup in corso...";
+        statusEl.classList.remove("hidden");
+      }
+
+      try {
+        let restoredCount = 0;
+        if (appointmentCount > 0) {
+          let batch = writeBatch(db);
+          let batchOps = 0;
+          for (const record of appointments) {
+            const { id: embeddedId, ...recordData } = record;
+            const targetId = String(embeddedId || "").trim() || doc(collection(db, "appuntamenti")).id;
+            const targetRef = doc(db, "appuntamenti", targetId);
+            batch.set(targetRef, recordData, { merge: true });
+            upsertBookingInMemory({ id: targetId, ...recordData });
+            batchOps++;
+            restoredCount++;
+
+            if (batchOps === 450) {
+              await batch.commit();
+              batch = writeBatch(db);
+              batchOps = 0;
+            }
+          }
+          if (batchOps > 0) await batch.commit();
+          persistClientsCache(Array.isArray(loadedBookings) ? loadedBookings : []);
+        }
+
+        if (settings) {
+          await setDoc(doc(db, STUDIO_SETTINGS_COLLECTION, STUDIO_CONFIG_DOC_ID), settings, { merge: true });
+          writeCachedSettings(settings);
+          applyStudioSettingsToUI(settings);
+        }
+
+        loadedDayWindowKey = "";
+        if (!document.getElementById("admin-view").classList.contains("hidden")) applyAdminFilters();
+        if (!document.getElementById("home-view").classList.contains("hidden")) await loadHomeDayWindowBookings(true);
+
+        if (statusEl) {
+          statusEl.textContent = `✓ Backup ripristinato con successo: ${restoredCount} schede caricate${settings ? " e impostazioni aggiornate" : ""}.`;
+          statusEl.classList.remove("hidden");
+        }
+        alert(`Backup ripristinato con successo: ${restoredCount} schede caricate${settings ? " e impostazioni aggiornate" : ""}.`);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = "Errore durante il ripristino: " + err.message;
+          statusEl.classList.remove("hidden");
+        }
+        alert("Errore durante il ripristino del backup: " + err.message);
       }
     };
 
@@ -2315,6 +2424,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const menuInfoBtn = document.querySelector('#nav-dropdown-menu button[onclick*="info"]');
       if (menuInfoBtn) menuInfoBtn.classList.toggle("hidden", !canAccessInfoExports());
       document.getElementById("client-merge-admin-panel")?.classList.toggle("hidden", !canAccessInfoExports());
+      document.getElementById("btn-load-backup")?.classList.toggle("hidden", !canAccessInfoExports());
       if (!canAccessInfoExports()) {
         document.getElementById("info-view")?.classList.add("hidden");
       }
@@ -2790,10 +2900,42 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         "acconto", "prezzo_finale", "differenza_rimanente", "stato",
         "consensoFirmato", "signature", "doc_tipo", "doc_numero"
       ];
-      return fields.reduce((snapshot, field) => {
+      const snapshot = fields.reduce((snapshot, field) => {
         if (record?.[field] !== undefined) snapshot[field] = record[field];
         return snapshot;
       }, {});
+      const dateOra = String(record?.data_ora || "");
+      const datePart = dateOra.includes("T") ? dateOra.split("T")[0] : "";
+      const timePart = dateOra.includes("T") ? dateOra.split("T")[1]?.slice(0, 5) : "";
+      snapshot.data = String(record?.data || datePart || "");
+      snapshot.ora = String(record?.ora || timePart || "");
+      snapshot.descrizione = String(record?.descrizione || record?.servizio || record?.servizio_previsto || record?.note || "");
+      snapshot.consenso = Boolean(record?.consensoFirmato === true || record?.signature || record?.consenso);
+      return snapshot;
+    }
+
+    function historySessionKey(session) {
+      if (!session) return "";
+      return [
+        String(session.data_ora || ((session.data && session.ora) ? `${session.data}T${session.ora}` : session.data || "")),
+        String(session.ora || ""),
+        String(session.tatuatore || ""),
+        String(session.descrizione || session.servizio || session.servizio_previsto || session.note || ""),
+        String(Boolean(session.consensoFirmato === true || session.signature || session.consenso))
+      ].join("|");
+    }
+
+    function appendImmutableHistorySession(history, record) {
+      const nextHistory = (Array.isArray(history) ? history : [])
+        .filter(session => session && typeof session === "object")
+        .map(session => ({ ...session }));
+      const snapshot = getClientSessionSnapshot(record);
+      if (!snapshot.data_ora && !snapshot.data) return nextHistory;
+      const key = historySessionKey(snapshot);
+      if (!nextHistory.some(session => historySessionKey(session) === key)) {
+        nextHistory.push(Object.freeze({ ...snapshot }));
+      }
+      return nextHistory;
     }
 
     function bookingMatchesClientProfile(record, profile) {
@@ -3515,13 +3657,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const completed = isBookingCompleted(s);
         const sDoc = (s.doc_tipo || s.doc_numero) ? ` • Doc: ${s.doc_tipo || '-'} ${s.doc_numero || '-'}` : "";
         const hasId = Boolean(s.id) && (!s.isHistorySnapshot || s.isLatestHistoryEntry);
-        const service = String(s.servizio || s.servizio_previsto || "").trim();
+        const service = String(s.descrizione || s.servizio || s.servizio_previsto || "").trim();
+        const historyDate = String(s.data || "");
+        const historyTime = String(s.ora || "");
+        const historyDateOra = historyDate
+          ? `${historyDate}${historyTime ? `T${historyTime}` : ""}`
+          : "";
+        const sessionDateOra = historyDateOra || String(s.data_ora || "");
         return `
           <div class="border rounded-xl p-3 space-y-2 studio-elevated">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 min-w-0">
-                ${renderStatusDotHtml(s.data_ora)}
-                <span class="text-xs font-bold studio-strong">${formatBookingDateTime(s.data_ora)}</span>
+                ${renderStatusDotHtml(sessionDateOra)}
+                <span class="text-xs font-bold studio-strong">${formatBookingDateTime(sessionDateOra)}</span>
                 <span class="text-[11px] px-2 py-0.5 rounded studio-accent-badge">${s.tatuatore}</span>
               </div>
               <span class="text-xs font-bold text-emerald-500">${formatBookingAmountsSummary(s)}</span>
@@ -4313,10 +4461,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         let targetId;
         let localRecord;
         if (currentBooking) {
-          const sessionHistory = Array.isArray(currentBooking.sessionHistory)
-            ? [...currentBooking.sessionHistory]
-            : [getClientSessionSnapshot(currentBooking)];
-          sessionHistory.push(updatedSession);
+          let sessionHistory = appendImmutableHistorySession(currentBooking.sessionHistory, currentBooking);
+          sessionHistory = appendImmutableHistorySession(sessionHistory, updatedSession);
           const changes = {
             data_ora: newDateVal,
             tatuatore: updatedSession.tatuatore,
@@ -5117,12 +5263,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             clientTaxCodeNormalized: normalizeClientTaxCode(baseData)
           };
           if (Array.isArray(editingBookingRecord?.sessionHistory) && editingBookingRecord.sessionHistory.length) {
-            const sessionHistory = [...editingBookingRecord.sessionHistory];
-            const latestIndex = sessionHistory.length - 1;
-            sessionHistory[latestIndex] = {
-              ...sessionHistory[latestIndex],
-              ...getClientSessionSnapshot(bookingPayload)
-            };
+            let sessionHistory = appendImmutableHistorySession(editingBookingRecord.sessionHistory, editingBookingRecord);
+            sessionHistory = appendImmutableHistorySession(sessionHistory, bookingPayload);
+            bookingPayload.sessionHistory = sessionHistory;
+          } else {
+            let sessionHistory = appendImmutableHistorySession([], editingBookingRecord);
+            sessionHistory = appendImmutableHistorySession(sessionHistory, bookingPayload);
             bookingPayload.sessionHistory = sessionHistory;
           }
           const batch = writeBatch(db);
