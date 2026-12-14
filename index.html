@@ -1334,6 +1334,8 @@
     let clientDirectory = [];
     let currentModalBooking = null;
     let reschedulingBookingId = null;
+    let reschedulingClientProfile = null;
+    let reschedulingSourceRecord = null;
     let editingBookingId = null;
     let editingBookingRecord = null;
     let isSigningOutUnauthorized = false;
@@ -1342,6 +1344,7 @@
     let hasResolvedAuthState = false;
     let clientSuggestTimer = null;
     let clientSuggestVersion = 0;
+    let isResolvingReturningClient = false;
     let pendingLogoDataUrl = null;
     let activeSettingsSubtab = "graphics";
     let draftSlotOrder = [...DEFAULT_HOME_SLOT_ORDER];
@@ -1438,6 +1441,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!item) return null;
       return {
         id: item.id || "",
+        bookingId: item.bookingId || item.id || "",
         clientId: item.clientId || "",
         clientKey: buildClientKey(item),
         clientPhoneNormalized: item.clientPhoneNormalized || normalizeClientPhone(item.whatsapp),
@@ -2792,6 +2796,106 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }, {});
     }
 
+    function bookingMatchesClientProfile(record, profile) {
+      if (!record || !profile) return false;
+      if (profile.clientId && String(record.clientId || "") === String(profile.clientId)) return true;
+      const legacyKeys = new Set([
+        profile.clientKey,
+        ...(profile.legacyKeys || [])
+      ].filter(Boolean).map(String));
+      if (legacyKeys.has(String(record.clientId || "")) || legacyKeys.has(String(record.clientKey || ""))) return true;
+      const phone = normalizeClientPhone(profile.latest?.clientPhoneNormalized || profile.latest?.whatsapp);
+      if (phone && normalizeClientPhone(record.whatsapp) === phone) return true;
+      const email = normalizeClientEmail(profile.latest?.clientEmailNormalized || profile.latest?.email);
+      if (email && normalizeClientEmail(record.email) === email) return true;
+      const taxCode = normalizeClientTaxCode(profile.latest);
+      if (taxCode && normalizeClientTaxCode(record) === taxCode) return true;
+      const name = normalizeClientName(profile.latest || {}) !== "|"
+        ? normalizeClientName(profile.latest || {})
+        : String(profile.latest?.clientNameNormalized || "");
+      return name !== "|" && normalizeClientName(record) === name;
+    }
+
+    async function findExistingAppointmentForClient(profile, preferredBookingId = "") {
+      if (!profile) return null;
+
+      const preferredIds = [
+        preferredBookingId,
+        profile.latest?.bookingId
+      ].filter((id, index, ids) =>
+        id && !String(id).includes("/") && ids.indexOf(id) === index
+      );
+      for (const id of preferredIds) {
+        const snapshot = await getDoc(doc(db, "appuntamenti", String(id)));
+        if (snapshot.exists()) {
+          const record = { id: snapshot.id, ...snapshot.data() };
+          if (bookingMatchesClientProfile(record, profile)) return record;
+        }
+      }
+
+      const candidateIds = [profile.sessions?.[0]?.id].filter(id => id && !String(id).includes("/"));
+      for (const id of candidateIds) {
+        const snapshot = await getDoc(doc(db, "appuntamenti", String(id)));
+        if (!snapshot.exists()) continue;
+        const record = { id: snapshot.id, ...snapshot.data() };
+        if (bookingMatchesClientProfile(record, profile)) return record;
+      }
+
+      const latest = profile.latest || {};
+      const phone = normalizeClientPhone(latest.clientPhoneNormalized || latest.whatsapp);
+      const email = normalizeClientEmail(latest.clientEmailNormalized || latest.email);
+      const name = normalizeClientName(latest) !== "|"
+        ? normalizeClientName(latest)
+        : String(latest.clientNameNormalized || "");
+      const lookups = [];
+      const clientIds = Array.from(new Set([
+        profile.clientId,
+        profile.clientKey,
+        ...(profile.legacyKeys || [])
+      ].filter(Boolean).map(String))).slice(0, 30);
+      if (clientIds.length === 1) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientId", "==", clientIds[0]), limit(50)));
+        lookups.push(query(collection(db, "appuntamenti"), where("clientKey", "==", clientIds[0]), limit(50)));
+      } else if (clientIds.length > 1) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientId", "in", clientIds), limit(50)));
+        lookups.push(query(collection(db, "appuntamenti"), where("clientKey", "in", clientIds), limit(50)));
+      }
+      if (phone) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientPhoneNormalized", "==", phone), limit(50)));
+        if (latest.whatsapp) {
+          lookups.push(query(collection(db, "appuntamenti"), where("whatsapp", "==", latest.whatsapp), limit(50)));
+        }
+      }
+      if (email) {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientEmailNormalized", "==", email), limit(50)));
+      }
+      if (name !== "|") {
+        lookups.push(query(collection(db, "appuntamenti"), where("clientNameNormalized", "==", name), limit(50)));
+        if (latest.nome) {
+          lookups.push(query(collection(db, "appuntamenti"), where("nome", "==", latest.nome), limit(50)));
+        }
+      }
+
+      if (lookups.length === 0) return null;
+      const snapshots = await Promise.all(lookups.map(lookup => getDocs(lookup)));
+      const recordsById = new Map();
+      snapshots.forEach(result => result.docs.forEach(snapshot => {
+        recordsById.set(snapshot.id, { id: snapshot.id, ...snapshot.data() });
+      }));
+      return Array.from(recordsById.values())
+        .filter(record => bookingMatchesClientProfile(record, profile))
+        .sort((a, b) => String(b.data_ora || "").localeCompare(String(a.data_ora || "")))[0] || null;
+    }
+
+    function getClientHistoryForNewAppointment(profile) {
+      return (profile?.sessions || []).flatMap(record => {
+        const history = Array.isArray(record.sessionHistory)
+          ? record.sessionHistory
+          : [getClientSessionSnapshot(record)];
+        return history.filter(session => session.data_ora || session.signature || session.servizio || session.note);
+      });
+    }
+
     function getClientHistorySessions(records) {
       return (records || []).flatMap(record => {
         const history = Array.isArray(record.sessionHistory) ? record.sessionHistory : [];
@@ -3267,15 +3371,26 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }, 300);
     };
 
-    window.applyReturningClientFromSelect = (clientKey) => {
-      if (!clientKey) return;
+    window.applyReturningClientFromSelect = async (clientKey) => {
+      if (!clientKey || isResolvingReturningClient) return;
       const profile = getClientProfileByKey(clientKey);
       if (!profile) return;
-      const latestBooking = profile.sessions[0];
-      if (!latestBooking?.id) {
-        alert("Impossibile aprire la seduta: il cliente non ha un appuntamento collegato.");
+      let existingAppointment;
+      isResolvingReturningClient = true;
+      try {
+        existingAppointment = await findExistingAppointmentForClient(
+          profile,
+          profile.sessions[0]?.bookingId || profile.sessions[0]?.id || ""
+        );
+      } catch (err) {
+        alert("Impossibile verificare gli appuntamenti del cliente: " + err.message);
         return;
+      } finally {
+        isResolvingReturningClient = false;
       }
+
+      if (existingAppointment) upsertBookingInMemory(existingAppointment);
+      const currentProfile = getClientProfileByKey(profile.clientKey) || profile;
 
       cancelClientSuggestionSearch();
       document.getElementById('booking-form').reset();
@@ -3295,7 +3410,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         ? previousViewId
         : "home-view";
       window.showView(returnView, { mode: "replace" });
-      window.openRescheduleModalById(latestBooking.id);
+      openRescheduleModalForClient(currentProfile, existingAppointment || null);
     };
 
     window.clearReturningClientSelection = () => {
@@ -4098,21 +4213,26 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('modal-compleanno').classList.add('hidden');
     };
 
-    window.openRescheduleModalById = (id) => {
-      const found = findBookingById(id);
+    function openRescheduleModalForClient(profile, booking = null) {
+      const found = booking || profile?.latest;
       if (!found) return;
-      reschedulingBookingId = id;
-      const currentStr = formatBookingDateTime(found.data_ora);
+      reschedulingBookingId = booking?.id || null;
+      reschedulingClientProfile = profile;
+      reschedulingSourceRecord = found;
 
-      document.getElementById('resched-client-name').textContent = `${found.nome} ${found.cognome} (${found.tatuatore})`;
+      document.getElementById('resched-client-name').textContent =
+        `${found.nome || profile.latest.nome || ""} ${found.cognome || profile.latest.cognome || ""}` +
+        `${found.tatuatore ? ` (${found.tatuatore})` : ""}`;
       const clientDetails = [
         found.data_nascita ? `Nato/a il ${formatBirthDateItalian(found.data_nascita)}` : "",
         found.whatsapp || "",
         found.email || ""
       ].filter(Boolean);
       document.getElementById('resched-client-details').textContent = clientDetails.join(" • ") || "Dati anagrafici non disponibili";
-      document.getElementById('resched-current-date').textContent = `Data attuale: ${currentStr}`;
-      document.getElementById('resched-new-datetime').value = found.data_ora || "";
+      document.getElementById('resched-current-date').textContent = booking
+        ? `Data attuale: ${formatBookingDateTime(booking.data_ora)}`
+        : "Nessun appuntamento trovato in archivio: verrà creata la scheda seduta del cliente.";
+      document.getElementById('resched-new-datetime').value = booking?.data_ora || "";
       const artistSelect = document.getElementById('resched-tatuatore');
       if (found.tatuatore && ![...artistSelect.options].some(option => option.value === found.tatuatore)) {
         const option = document.createElement('option');
@@ -4125,37 +4245,52 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('resched-note').value = found.note || "";
       document.getElementById('resched-new-consent').checked = false;
       document.getElementById('modal-cambio-data').classList.remove('hidden');
+    }
+
+    window.openRescheduleModalById = (id) => {
+      const found = findBookingById(id);
+      if (!found) return;
+      const clientKey = found.clientId || found.clientKey || buildClientKey(found);
+      const profile = getClientProfileByKey(clientKey) || {
+        clientId: String(found.clientId || found.id),
+        clientKey: String(found.clientKey || found.clientId || found.id),
+        latest: found,
+        sessions: [found],
+        legacyKeys: []
+      };
+      openRescheduleModalForClient(profile, found);
     };
 
     window.closeRescheduleModal = () => {
       reschedulingBookingId = null;
+      reschedulingClientProfile = null;
+      reschedulingSourceRecord = null;
       document.getElementById('modal-cambio-data').classList.add('hidden');
       document.getElementById('reschedule-form').reset();
     };
 
     document.getElementById('reschedule-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!reschedulingBookingId) return;
       const newDateVal = document.getElementById('resched-new-datetime')?.value;
       if (!newDateVal) return;
-      const currentBooking = findBookingById(reschedulingBookingId);
-      if (!currentBooking) {
-        alert("Impossibile aggiornare la seduta: appuntamento non trovato.");
+      const profile = reschedulingClientProfile;
+      const sourceRecord = reschedulingSourceRecord || profile?.latest;
+      if (!profile || !sourceRecord) {
+        alert("Impossibile aggiornare la seduta: dati cliente non disponibili.");
         return;
       }
 
       const btn = document.getElementById('resched-save-btn');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = "Aggiornamento...";
 
       try {
-        const targetId = reschedulingBookingId;
+        const preferredId = reschedulingBookingId || sourceRecord.bookingId || "";
+        const currentBooking = await findExistingAppointmentForClient(profile, preferredId);
         const requestNewConsent = document.getElementById('resched-new-consent').checked;
-        const sessionHistory = Array.isArray(currentBooking.sessionHistory)
-          ? [...currentBooking.sessionHistory]
-          : [getClientSessionSnapshot(currentBooking)];
         const updatedSession = {
-          ...getClientSessionSnapshot(currentBooking),
+          ...getClientSessionSnapshot(currentBooking || sourceRecord),
           data_ora: newDateVal,
           tatuatore: document.getElementById('resched-tatuatore').value,
           servizio: document.getElementById('resched-servizio').value.trim(),
@@ -4164,35 +4299,128 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         updatedSession.consensoFirmato = false;
         updatedSession.signature = "";
         updatedSession.stato = "remoto";
-        sessionHistory.push(updatedSession);
-        const changes = {
-          data_ora: newDateVal,
-          tatuatore: updatedSession.tatuatore,
-          servizio: updatedSession.servizio,
-          note: updatedSession.note,
-          sessionHistory,
-          consensoFirmato: false,
-          signature: "",
-          stato: "remoto",
-          updatedAt: serverTimestamp()
-        };
-        await updateDoc(doc(db, "appuntamenti", targetId), changes);
+        const clientId = String(
+          currentBooking?.clientId ||
+          profile.clientId ||
+          sourceRecord.clientId ||
+          buildClientKey(sourceRecord)
+        );
+        const identitySource = currentBooking || sourceRecord;
+        if (!clientId || clientId === "||") {
+          throw new Error("ID cliente non disponibile per salvare la seduta.");
+        }
+
+        let targetId;
+        let localRecord;
+        if (currentBooking) {
+          const sessionHistory = Array.isArray(currentBooking.sessionHistory)
+            ? [...currentBooking.sessionHistory]
+            : [getClientSessionSnapshot(currentBooking)];
+          sessionHistory.push(updatedSession);
+          const changes = {
+            data_ora: newDateVal,
+            tatuatore: updatedSession.tatuatore,
+            servizio: updatedSession.servizio,
+            note: updatedSession.note,
+            sessionHistory,
+            clientId,
+            clientKey: clientId,
+            clientPhoneNormalized: normalizeClientPhone(identitySource.whatsapp),
+            clientNameNormalized: normalizeClientName(identitySource),
+            clientEmailNormalized: normalizeClientEmail(identitySource.email),
+            clientTaxCodeNormalized: normalizeClientTaxCode(identitySource),
+            consensoFirmato: false,
+            signature: "",
+            stato: "remoto",
+            updatedAt: serverTimestamp()
+          };
+          targetId = currentBooking.id;
+          try {
+            await updateDoc(doc(db, "appuntamenti", targetId), changes);
+          } catch (err) {
+            const missingDocument = err?.code === "not-found" ||
+              String(err?.message || "").includes("No document to update");
+            if (!missingDocument) throw err;
+            const fallbackData = { ...currentBooking, ...changes };
+            delete fallbackData.id;
+            await setDoc(doc(db, "appuntamenti", targetId), fallbackData, { merge: true });
+          }
+          const localChanges = { ...changes };
+          delete localChanges.updatedAt;
+          localRecord = { ...currentBooking, ...localChanges, id: targetId };
+        } else {
+          const sessionHistory = getClientHistoryForNewAppointment(profile);
+          if (sessionHistory.length === 0) {
+            const previousSession = getClientSessionSnapshot(sourceRecord);
+            if (previousSession.data_ora || previousSession.signature) sessionHistory.push(previousSession);
+          }
+          sessionHistory.push(updatedSession);
+
+          let documentId = !clientId.includes("/") ? clientId : "";
+          if (documentId) {
+            const existingAtClientId = await getDoc(doc(db, "appuntamenti", documentId));
+            if (existingAtClientId.exists()) documentId = "";
+          }
+          const appointmentRef = documentId
+            ? doc(db, "appuntamenti", documentId)
+            : doc(collection(db, "appuntamenti"));
+          targetId = appointmentRef.id;
+          const bookingData = {
+            nome: sourceRecord.nome || profile.latest.nome || "",
+            cognome: sourceRecord.cognome || profile.latest.cognome || "",
+            data_nascita: sourceRecord.data_nascita || profile.latest.data_nascita || "",
+            whatsapp: sourceRecord.whatsapp || profile.latest.whatsapp || "",
+            email: sourceRecord.email || profile.latest.email || "",
+            codiceFiscale: sourceRecord.codiceFiscale || sourceRecord.codice_fiscale ||
+              profile.latest.codiceFiscale || profile.latest.codice_fiscale || "",
+            doc_tipo: sourceRecord.doc_tipo || profile.latest.doc_tipo || "",
+            doc_numero: sourceRecord.doc_numero || profile.latest.doc_numero || "",
+            isMinorenne: Boolean(sourceRecord.isMinorenne || profile.latest.isMinorenne),
+            genitore: sourceRecord.genitore || profile.latest.genitore || null,
+            data_ora: newDateVal,
+            tatuatore: updatedSession.tatuatore,
+            servizio: updatedSession.servizio,
+            note: updatedSession.note,
+            stato: "remoto",
+            consensoFirmato: false,
+            signature: "",
+            sessionHistory,
+            clientId,
+            clientKey: clientId,
+            clientPhoneNormalized: normalizeClientPhone(sourceRecord.whatsapp || profile.latest.whatsapp),
+            clientNameNormalized: normalizeClientName({
+              nome: sourceRecord.nome || profile.latest.nome,
+              cognome: sourceRecord.cognome || profile.latest.cognome
+            }),
+            clientEmailNormalized: normalizeClientEmail(sourceRecord.email || profile.latest.email),
+            clientTaxCodeNormalized: normalizeClientTaxCode({
+              codiceFiscale: sourceRecord.codiceFiscale || sourceRecord.codice_fiscale ||
+                profile.latest.codiceFiscale || profile.latest.codice_fiscale
+            })
+          };
+          await setDoc(appointmentRef, {
+            ...bookingData,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          localRecord = { id: targetId, ...bookingData };
+        }
+
         loadedDayWindowKey = "";
-        const localChanges = { ...changes };
-        delete localChanges.updatedAt;
-        upsertBookingInMemory({ ...currentBooking, ...localChanges, id: targetId });
+        upsertBookingInMemory(localRecord);
         closeRescheduleModal();
-        if (!document.getElementById('admin-view').classList.contains('hidden')) {
-          applyAdminFilters();
-        }
-        if (!document.getElementById('home-view').classList.contains('hidden')) {
-          await loadHomeDayWindowBookings(true);
-        }
-        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
-          await loadCalendarMonth(true);
-        }
         if (requestNewConsent) {
           await window.openCompleteRemoteBookingById(targetId);
+        } else {
+          if (!document.getElementById('admin-view').classList.contains('hidden')) {
+            applyAdminFilters();
+          }
+          if (!document.getElementById('home-view').classList.contains('hidden')) {
+            await loadHomeDayWindowBookings(true);
+          }
+          if (!document.getElementById('calendar-view').classList.contains('hidden')) {
+            await loadCalendarMonth(true);
+          }
         }
       } catch (err) {
         alert("Errore aggiornamento data: " + err.message);
