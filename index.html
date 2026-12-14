@@ -2898,7 +2898,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const fields = [
         "data_ora", "tatuatore", "servizio", "servizio_previsto", "note",
         "acconto", "prezzo_finale", "differenza_rimanente", "stato",
-        "consensoFirmato", "signature", "doc_tipo", "doc_numero", "sessionId"
+        "consensoFirmato", "signature", "signatureRef", "requiresNewConsent",
+        "doc_tipo", "doc_numero", "sessionId"
       ];
       const snapshot = fields.reduce((snapshot, field) => {
         if (record?.[field] !== undefined) snapshot[field] = record[field];
@@ -2912,6 +2913,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       snapshot.descrizione = String(record?.descrizione || record?.servizio || record?.servizio_previsto || record?.note || "");
       snapshot.consenso = Boolean(record?.consensoFirmato === true || record?.signature || record?.consenso);
       snapshot.sessionId = String(record?.sessionId || "").trim();
+      return snapshot;
+    }
+
+    function getStoredHistorySnapshot(record, preserveSignature = false) {
+      const snapshot = getClientSessionSnapshot(record);
+      if (record?.signature && !preserveSignature) {
+        snapshot.signatureRef = String(record.signatureRef || record.id || "client-document");
+        delete snapshot.signature;
+      }
       return snapshot;
     }
 
@@ -2953,11 +2963,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return `session-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
 
-    function appendImmutableHistorySession(history, record) {
+    function appendImmutableHistorySession(history, record, preserveSignature = false) {
       const nextHistory = (Array.isArray(history) ? history : [])
         .filter(session => session && typeof session === "object")
         .map(session => ({ ...session }));
-      const snapshot = getClientSessionSnapshot(record);
+      const snapshot = getStoredHistorySnapshot(record, preserveSignature);
       if (!snapshot.data_ora && !snapshot.data) return nextHistory;
       const incomingId = String(snapshot.sessionId || "").trim();
       const incomingKey = historySessionKey(snapshot);
@@ -2990,7 +3000,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       let nextHistory = (Array.isArray(history) ? history : [])
         .filter(session => session && typeof session === "object")
         .map(session => ({ ...session }));
-      const snapshot = getClientSessionSnapshot(record);
+      const snapshot = getStoredHistorySnapshot(record);
       if (!snapshot.data_ora && !snapshot.data) return nextHistory;
       if (nextHistory.length > 0) {
         const latest = nextHistory[nextHistory.length - 1];
@@ -3127,6 +3137,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           combined.push({
             ...record,
             ...snapshot,
+            ...(snapshot.signatureRef && snapshot.signature === undefined ? { signature: "" } : {}),
             id: record.id,
             sessionId: snapshot.sessionId,
             documentId: record.id,
@@ -3790,7 +3801,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             ${hasId ? `
               <div class="flex flex-wrap gap-1.5 pt-1">
                 ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
-                ${s.signature ? `<button type="button" onclick="viewConsensoById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
+                ${(s.signature || (s.consensoFirmato && s.signatureRef)) ? `<button type="button" onclick="viewConsensoById('${s.signatureRef || s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
                 <button type="button" onclick="closeClientProfileModal(); openReminderSheetById('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Info</button>
               </div>
             ` : ''}
@@ -4204,7 +4215,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function isBookingCompleted(data) {
       if (!data) return false;
-      if (data.consensoFirmato === true || Boolean(data.signature)) return true;
+      if (data.requiresNewConsent === true) return false;
+      if (data.consensoFirmato === true) return true;
+      if (data.signatureRef) return false;
+      if (Boolean(data.signature)) return true;
       return data.stato !== "remoto";
     }
 
@@ -4380,7 +4394,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       showView('form-view');
       clearSignature();
 
-      if (found.signature) {
+      if (found.signature && found.requiresNewConsent !== true) {
         const img = new Image();
         img.onload = () => {
           resizeCanvas();
@@ -4643,6 +4657,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const preferredId = reschedulingBookingId || sourceRecord.bookingId || "";
         const currentBooking = await findExistingAppointmentForClient(profile, preferredId);
         const requestNewConsent = document.getElementById('resched-new-consent').checked;
+        const signatureSource = [currentBooking, ...(profile.sessions || [])]
+          .filter(Boolean)
+          .find(record => record.signature || record.signatureRef || record.consensoFirmato === true);
+        const reuseExistingConsent = !requestNewConsent && Boolean(signatureSource);
+        const signatureReference = signatureSource
+          ? String(signatureSource.signatureRef || signatureSource.id || currentBooking?.id || "")
+          : "";
         const updatedSession = {
           ...getClientSessionSnapshot(currentBooking || sourceRecord),
           data_ora: newDateVal,
@@ -4650,10 +4671,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           servizio: document.getElementById('resched-servizio').value.trim(),
           note: document.getElementById('resched-note').value.trim()
         };
+        delete updatedSession.signature;
+        updatedSession.signatureRef = signatureReference;
+        updatedSession.requiresNewConsent = requestNewConsent;
         updatedSession.sessionId = createHistorySessionId(updatedSession);
-        updatedSession.consensoFirmato = false;
-        updatedSession.signature = "";
-        updatedSession.stato = "remoto";
+        updatedSession.consensoFirmato = reuseExistingConsent;
+        updatedSession.stato = reuseExistingConsent ? "completato" : "remoto";
         const clientId = String(
           currentBooking?.clientId ||
           profile.clientId ||
@@ -4668,7 +4691,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         let targetId;
         let localRecord;
         if (currentBooking) {
-          let sessionHistory = appendImmutableHistorySession(currentBooking.sessionHistory, currentBooking);
+          let sessionHistory = appendImmutableHistorySession(
+            currentBooking.sessionHistory,
+            currentBooking,
+            requestNewConsent
+          );
           sessionHistory = appendImmutableHistorySession(sessionHistory, updatedSession);
           const changes = {
             data_ora: newDateVal,
@@ -4678,13 +4705,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             sessionHistory,
             clientId,
             clientKey: clientId,
-            clientPhoneNormalized: normalizeClientPhone(identitySource.whatsapp),
-            clientNameNormalized: normalizeClientName(identitySource),
-            clientEmailNormalized: normalizeClientEmail(identitySource.email),
-            clientTaxCodeNormalized: normalizeClientTaxCode(identitySource),
-            consensoFirmato: false,
-            signature: "",
-            stato: "remoto",
+            signatureRef: signatureReference,
+            requiresNewConsent: requestNewConsent,
+            consensoFirmato: reuseExistingConsent,
+            stato: updatedSession.stato,
             updatedAt: serverTimestamp()
           };
           targetId = currentBooking.id;
@@ -4736,9 +4760,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             tatuatore: updatedSession.tatuatore,
             servizio: updatedSession.servizio,
             note: updatedSession.note,
-            stato: "remoto",
-            consensoFirmato: false,
-            signature: "",
+            stato: updatedSession.stato,
+            consensoFirmato: reuseExistingConsent,
+            signatureRef: signatureReference,
+            requiresNewConsent: requestNewConsent,
             sessionHistory,
             clientId,
             clientKey: clientId,
@@ -5464,6 +5489,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           );
           const bookingPayload = {
             ...baseData,
+            requiresNewConsent: false,
+            signatureRef: targetId,
             clientId,
             clientKey: clientId,
             clientPhoneNormalized: normalizeClientPhone(baseData.whatsapp),
