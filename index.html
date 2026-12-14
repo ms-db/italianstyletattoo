@@ -1187,11 +1187,6 @@
             <textarea id="resched-note" rows="2" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input"></textarea>
           </div>
 
-          <label class="flex items-start gap-2 text-xs studio-muted leading-relaxed">
-            <input type="checkbox" id="resched-new-consent" class="mt-0.5 accent-amber-500 rounded shrink-0">
-            <span>Raccogli un nuovo consenso dopo aver salvato la seduta</span>
-          </label>
-
           <button type="submit" id="resched-save-btn" class="w-full py-3 px-4 rounded-xl text-xs font-bold studio-accent-btn transition">
             Salva Seduta
           </button>
@@ -1442,7 +1437,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({
           cachedAt: Date.now(),
           data: copy
-        }));
+        })).filter(session => session.documentId && session.sessionId && session.data_ora);
       } catch (_) {}
     }
 
@@ -1538,8 +1533,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!record || !record.id) return;
       const expanded = expandClientRecordToSessions(record);
       const isCurrentRecord = item => item.id !== record.id && item.documentId !== record.id;
-      const sortByDate = (a, b) => String(a.data_ora || "").localeCompare(String(b.data_ora || ""));
-      let updatedLoadedBookings = [...loadedBookings.filter(isCurrentRecord), ...expanded];
+      let updatedLoadedBookings = deduplicateAppointmentSessions([
+        ...loadedBookings.filter(isCurrentRecord),
+        ...expanded
+      ]);
       const period = document.getElementById("filter-period")?.value || "recent50";
       if (period !== "all" && period !== "recent50") {
         const { start, end } = getPeriodBounds(period);
@@ -1554,27 +1551,29 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const tomorrowDate = new Date();
       tomorrowDate.setDate(tomorrowDate.getDate() + 1);
       const tomorrowStr = toLocalDateStr(tomorrowDate);
-      todayBookings = [
+      todayBookings = deduplicateAppointmentSessions([
         ...todayBookings.filter(isCurrentRecord),
         ...expanded.filter(item => item.stato !== "annullato" && String(item.data_ora || "").startsWith(todayStr))
-      ].sort(sortByDate);
-      tomorrowBookings = [
+      ]);
+      tomorrowBookings = deduplicateAppointmentSessions([
         ...tomorrowBookings.filter(isCurrentRecord),
         ...expanded.filter(item => item.stato !== "annullato" && String(item.data_ora || "").startsWith(tomorrowStr))
-      ].sort(sortByDate);
-      calendarMonthBookings = [
+      ]);
+      calendarMonthBookings = deduplicateAppointmentSessions([
         ...calendarMonthBookings.filter(isCurrentRecord),
         ...(loadedCalendarMonthKey
           ? expanded.filter(item =>
             item.stato !== "annullato" && String(item.data_ora || "").startsWith(loadedCalendarMonthKey)
           )
           : [])
-      ].sort(sortByDate);
+      ]);
       calendarMonthCache.forEach((items, monthKey) => {
-        const updatedItems = [
+        const updatedItems = deduplicateAppointmentSessions([
           ...items.filter(isCurrentRecord),
-          ...expanded.filter(item => String(item.data_ora || "").startsWith(monthKey))
-        ].sort(sortByDate);
+          ...expanded.filter(item =>
+            item.stato !== "annullato" && String(item.data_ora || "").startsWith(monthKey)
+          )
+        ]);
         calendarMonthCache.set(monthKey, updatedItems);
       });
       birthdayCandidates = birthdayCandidates.map(item =>
@@ -3071,7 +3070,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         });
         if (
           (legacySummary.data_ora || legacySummary.data) &&
-          !sessions.some(session => historySessionKey(session) === historySessionKey(legacySummary))
+          !sessions.some(session => historySessionSlotKey(session) === historySessionSlotKey(legacySummary))
         ) {
           sessions.push(legacySummary);
         }
@@ -3120,7 +3119,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const clientData = { ...record };
       delete clientData.firmaCliente;
       delete clientData.signature;
-      return sedute.map(session => {
+      return deduplicateAppointmentSessions(sedute.map(session => {
         const dateParts = normalizeHistoryDateTime(session);
         const dataOra = session.data_ora ||
           (dateParts.date ? `${dateParts.date}${dateParts.time ? `T${dateParts.time}` : ""}` : "");
@@ -3148,13 +3147,112 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             linkedSignature ||
             (session.consensoFirmato && session.signatureRef ? getMasterSignature(record) : "")
         };
-      });
+      }));
     }
 
     function expandRecordsToAppointmentSessions(records) {
-      return (records || [])
-        .flatMap(expandClientRecordToSessions)
-        .sort((a, b) => String(a.data_ora || "").localeCompare(String(b.data_ora || "")));
+      return deduplicateAppointmentSessions((records || []).flatMap(expandClientRecordToSessions));
+    }
+
+    function getAppointmentClientTokens(record) {
+      const ownerTokens = [];
+      const contactTokens = [];
+      if (record?.clientId) ownerTokens.push(`id:${String(record.clientId).trim()}`);
+      if (record?.clientKey) ownerTokens.push(`key:${String(record.clientKey).trim().toLowerCase()}`);
+      const phone = normalizeClientPhone(record?.clientPhoneNormalized || record?.whatsapp || record?.telefono);
+      if (phone) contactTokens.push(`phone:${phone}`);
+      const email = normalizeClientEmail(record?.clientEmailNormalized || record?.email);
+      if (email) contactTokens.push(`email:${email}`);
+      const taxCode = normalizeClientText(record?.clientTaxCodeNormalized || normalizeClientTaxCode(record));
+      if (taxCode) contactTokens.push(`tax:${taxCode}`);
+      const normalizedName = normalizeClientName(record);
+      return {
+        ownerTokens,
+        contactTokens,
+        nameToken: normalizedName !== "|" ? `name:${normalizedName}` : ""
+      };
+    }
+
+    function getAppointmentCompleteness(record) {
+      return historySessionCompleteness(record) +
+        getClientRecordCompleteness(record) +
+        (record?.acconto !== null && record?.acconto !== undefined ? 1 : 0) +
+        (record?.documentId ? 1 : 0) +
+        (record?.sessionId ? 1 : 0);
+    }
+
+    function mergeDuplicateAppointment(existing, incoming) {
+      const preferred = getAppointmentCompleteness(incoming) > getAppointmentCompleteness(existing)
+        ? incoming
+        : existing;
+      const fallback = preferred === incoming ? existing : incoming;
+      const merged = { ...fallback, ...preferred };
+      Object.keys(fallback).forEach(field => {
+        if (merged[field] === undefined || merged[field] === null || merged[field] === "") {
+          merged[field] = fallback[field];
+        }
+      });
+      return merged;
+    }
+
+    function deduplicateAppointmentSessions(sessions) {
+      const deduplicated = [];
+      const bySessionId = new Map();
+      const bySlotIdentity = new Map();
+      const bySlotName = new Map();
+      const identities = new Map();
+
+      (sessions || []).forEach(session => {
+        if (!session || typeof session !== "object") return;
+        const sessionId = String(session.sessionId || "").trim();
+        const slot = historySessionSlotKey(session);
+        const identity = getAppointmentClientTokens(session);
+        const identityTokens = [...identity.ownerTokens, ...identity.contactTokens];
+        const slotKeys = slot ? identityTokens.map(token => `${token}|${slot}`) : [];
+        const nameKey = slot && identity.nameToken ? `${identity.nameToken}|${slot}` : "";
+        let index = sessionId ? bySessionId.get(sessionId) : undefined;
+        if (index === undefined) {
+          for (const key of slotKeys) {
+            if (bySlotIdentity.has(key)) {
+              index = bySlotIdentity.get(key);
+              break;
+            }
+          }
+        }
+        if (index === undefined && nameKey) {
+          const namedCandidates = bySlotName.get(nameKey) || [];
+          index = namedCandidates.find(candidateIndex => {
+            const previousIdentity = identities.get(candidateIndex);
+            return !identity.contactTokens.length || !previousIdentity.contactTokens.length;
+          });
+        }
+        if (index === undefined) {
+          index = deduplicated.push(session) - 1;
+        } else {
+          deduplicated[index] = mergeDuplicateAppointment(deduplicated[index], session);
+        }
+        const previousIdentity = identities.get(index) || {
+          ownerTokens: [],
+          contactTokens: [],
+          nameToken: ""
+        };
+        identities.set(index, {
+          ownerTokens: Array.from(new Set([...previousIdentity.ownerTokens, ...identity.ownerTokens])),
+          contactTokens: Array.from(new Set([...previousIdentity.contactTokens, ...identity.contactTokens])),
+          nameToken: identity.nameToken || previousIdentity.nameToken
+        });
+        if (sessionId) bySessionId.set(sessionId, index);
+        slotKeys.forEach(key => bySlotIdentity.set(key, index));
+        if (nameKey) {
+          const namedCandidates = bySlotName.get(nameKey) || [];
+          if (!namedCandidates.includes(index)) namedCandidates.push(index);
+          bySlotName.set(nameKey, namedCandidates);
+        }
+      });
+
+      return deduplicated.sort((a, b) =>
+        String(a.data_ora || "").localeCompare(String(b.data_ora || ""))
+      );
     }
 
     function getClientAppointmentSummary(sedute) {
@@ -3225,6 +3323,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return `${normalized.date}|${normalized.time}|${artist}`;
     }
 
+    function historySessionSlotKey(session) {
+      const normalized = normalizeHistoryDateTime(session);
+      return normalized.date && normalized.time
+        ? `${normalized.date}|${normalized.time}`
+        : "";
+    }
+
     function historySessionCompleteness(session) {
       return (
         (Boolean(session?.consensoFirmato === true || session?.signature || session?.consenso) ? 8 : 0) +
@@ -3248,10 +3353,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const snapshot = getStoredHistorySnapshot(record, preserveSignature);
       if (!snapshot.data_ora && !snapshot.data) return nextHistory;
       const incomingId = String(snapshot.sessionId || "").trim();
-      const incomingKey = historySessionKey(snapshot);
+      const incomingKey = historySessionSlotKey(snapshot);
       const existingIndex = nextHistory.findIndex(session => {
         const sessionId = String(session.sessionId || session.id || "").trim();
-        const sameSessionKey = incomingKey && historySessionKey(session) === incomingKey;
+        const sameSessionKey = incomingKey && historySessionSlotKey(session) === incomingKey;
         return (incomingId && sessionId === incomingId) || sameSessionKey;
       });
       if (!incomingId) snapshot.sessionId = createHistorySessionId(snapshot);
@@ -3276,11 +3381,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       return nextHistory.filter((session, index, list) => {
         const sessionId = String(session.sessionId || session.id || "").trim();
-        const key = historySessionKey(session);
+        const key = historySessionSlotKey(session);
         return list.findIndex(other => {
           const otherId = String(other.sessionId || other.id || "").trim();
           const sameId = sessionId && otherId === sessionId;
-          const sameSessionKey = key && historySessionKey(other) === key;
+          const sameSessionKey = key && historySessionSlotKey(other) === key;
           return sameId || sameSessionKey;
         }) === index;
       });
@@ -3411,23 +3516,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       });
       const deduplicated = [];
       combined.forEach(session => {
-        const key = historySessionKey(session);
+        const key = historySessionSlotKey(session);
         const existingIndex = deduplicated.findIndex(existing =>
           (session.sessionId && String(existing.sessionId) === String(session.sessionId)) ||
-          (key && historySessionKey(existing) === key)
+          (key && historySessionSlotKey(existing) === key)
         );
         if (existingIndex < 0) {
           deduplicated.push(session);
           return;
         }
-        const existing = deduplicated[existingIndex];
-        if (historySessionCompleteness(session) > historySessionCompleteness(existing)) {
-          deduplicated[existingIndex] = {
-            ...existing,
-            ...session,
-            sessionId: existing.sessionId || session.sessionId
-          };
-        }
+        deduplicated[existingIndex] = mergeDuplicateAppointment(deduplicated[existingIndex], session);
       });
       return deduplicated.sort((a, b) =>
         String(b.data_ora || (b.data && b.ora ? `${b.data}T${b.ora}` : b.data || ""))
@@ -4235,7 +4333,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const { start, end } = getMonthBounds(calYear, calMonth);
         const snap = await getDocs(collection(db, "appuntamenti"));
         const records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const list = expandRecordsToAppointmentSessions(records)
+        const list = deduplicateAppointmentSessions(expandRecordsToAppointmentSessions(records))
           .filter(item => item.stato !== "annullato" && item.data_ora >= start && item.data_ora <= end);
         calendarMonthCache.set(monthKey, list);
         loadedCalendarMonthKey = monthKey;
@@ -4271,6 +4369,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!gridEl) return;
 
       const artistFilter = document.getElementById("cal-filter-artist")?.value || "ALL";
+      calendarMonthBookings = deduplicateAppointmentSessions(
+        calendarMonthBookings.filter(b => b.stato !== "annullato")
+      );
+      if (loadedCalendarMonthKey) {
+        calendarMonthCache.set(loadedCalendarMonthKey, calendarMonthBookings);
+      }
       const filteredMonth = calendarMonthBookings.filter(b =>
         artistFilter === "ALL" || b.tatuatore === artistFilter
       );
@@ -4919,12 +5023,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         ? (booking.servizio || booking.servizio_previsto || "")
         : "";
       document.getElementById('resched-note').value = booking ? (booking.note || "") : "";
-      document.getElementById('resched-new-consent').checked = false;
       document.getElementById('modal-cambio-data').classList.remove('hidden');
     }
 
-    window.openRescheduleModalById = (id) => {
-      const found = findBookingById(id);
+    window.openRescheduleModalById = async (id) => {
+      let found = findBookingById(id);
+      if (!found) {
+        try {
+          found = await fetchBookingByActionId(id);
+        } catch (err) {
+          alert("Impossibile caricare la seduta: " + err.message);
+          return;
+        }
+      }
       if (!found) return;
       const clientKey = found.clientId || found.clientKey || buildClientKey(found);
       const profile = getClientProfileByKey(clientKey) || {
@@ -4963,12 +5074,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       try {
         const preferredId = reschedulingBookingId || sourceRecord.documentId || sourceRecord.bookingId || sourceRecord.id || "";
-        const currentBooking = await findExistingAppointmentForClient(profile, preferredId) ||
-          (profile.sessions || []).find(record => record.id) ||
-          null;
-        const requestNewConsent = document.getElementById('resched-new-consent').checked;
+        const currentBooking = await findExistingAppointmentForClient(profile, preferredId);
+        if (!currentBooking?.id) {
+          throw new Error("Scheda cliente non trovata: aggiorna l'archivio prima di aggiungere una seduta.");
+        }
         const signatureSource = findClientSignatureSource([currentBooking, ...(profile.sessions || [])]);
-        const reuseExistingConsent = !requestNewConsent && Boolean(signatureSource);
+        const reuseExistingConsent = Boolean(signatureSource);
         const signatureSourceId = String(signatureSource?.documentId || signatureSource?.id || currentBooking?.id || "");
         const currentMasterSignature = getMasterSignature(currentBooking) ||
           (signatureSourceId === String(currentBooking?.id || "") ? getMasterSignature(signatureSource) : "");
@@ -4985,7 +5096,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         delete updatedSession.signature;
         delete updatedSession.firmaCliente;
         updatedSession.signatureRef = signatureReference;
-        updatedSession.requiresNewConsent = requestNewConsent;
+        updatedSession.requiresNewConsent = false;
         updatedSession.sessionId = createHistorySessionId(updatedSession);
         updatedSession.consensoFirmato = reuseExistingConsent;
         updatedSession.stato = reuseExistingConsent ? "completato" : "remoto";
@@ -4999,7 +5110,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           sourceRecord.clientId ||
           buildClientKey(sourceRecord)
         );
-        const identitySource = currentBooking || sourceRecord;
         if (!clientId || clientId === "||") {
           throw new Error("ID cliente non disponibile per salvare la seduta.");
         }
@@ -5029,7 +5139,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             clientId,
             clientKey: clientId,
             signatureRef: signatureReference,
-            requiresNewConsent: requestNewConsent,
+            requiresNewConsent: false,
             firmaCliente: currentMasterSignature || undefined,
             consensoFirmato: Boolean(currentMasterSignature || reuseExistingConsent),
             nome: currentBooking.nome || sourceRecord.nome || profile.latest.nome || "",
@@ -5050,16 +5160,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           };
           if (changes.firmaCliente === undefined) delete changes.firmaCliente;
           targetId = currentBooking.id;
-          try {
-            await updateDoc(doc(db, "appuntamenti", targetId), changes);
-          } catch (err) {
-            const missingDocument = err?.code === "not-found" ||
-              String(err?.message || "").includes("No document to update");
-            if (!missingDocument) throw err;
-            const fallbackData = { ...currentBooking, ...changes };
-            delete fallbackData.id;
-            await setDoc(doc(db, "appuntamenti", targetId), fallbackData, { merge: true });
-          }
+          await updateDoc(doc(db, "appuntamenti", targetId), changes);
           const localChanges = { ...changes };
           delete localChanges.updatedAt;
           delete localChanges.sessionHistory;
@@ -5104,7 +5205,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             firmaCliente: "",
             dataFirma: "",
             signatureRef: signatureReference,
-            requiresNewConsent: requestNewConsent,
+            requiresNewConsent: false,
             sedute,
             firmaCliente: "",
             dataFirma: "",
@@ -5132,18 +5233,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         loadedDayWindowKey = "";
         upsertBookingInMemory(localRecord);
         closeRescheduleModal();
-        if (requestNewConsent) {
-          await window.openCompleteRemoteBookingById(`${targetId}::${updatedSession.sessionId}`);
-        } else {
-          if (!document.getElementById('admin-view').classList.contains('hidden')) {
-            applyAdminFilters();
-          }
-          if (!document.getElementById('home-view').classList.contains('hidden')) {
-            await loadHomeDayWindowBookings(true);
-          }
-          if (!document.getElementById('calendar-view').classList.contains('hidden')) {
-            await loadCalendarMonth(true);
-          }
+        if (!document.getElementById('admin-view').classList.contains('hidden')) {
+          applyAdminFilters();
+        }
+        if (!document.getElementById('home-view').classList.contains('hidden')) {
+          await loadHomeDayWindowBookings(true);
+        }
+        if (!document.getElementById('calendar-view').classList.contains('hidden')) {
+          await loadCalendarMonth(true);
         }
       } catch (err) {
         alert("Errore aggiornamento data: " + err.message);
@@ -5927,6 +6024,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
               selectedClientProfile.sessions?.[0]?.id || ""
             ) || selectedClientProfile.sessions?.find(record => record.id) || null
             : null;
+          if (selectedClientProfile && !existingClientRecord?.id) {
+            throw new Error("Scheda cliente non trovata: impossibile aggiungere la seduta senza creare un duplicato.");
+          }
           let createdRecord;
           if (existingClientRecord?.id) {
             const signatureSource = findClientSignatureSource([existingClientRecord, ...(selectedClientProfile.sessions || [])]);
@@ -6121,12 +6221,20 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         : "#";
     }
 
-    window.sendReminderOnWhatsApp = (id) => {
+    window.sendReminderOnWhatsApp = async (id) => {
       if (!auth.currentUser || !isAuthorizedStaffUser(auth.currentUser)) {
         window.showView("login-view", { mode: "replace" });
         return;
       }
-      const booking = findBookingById(id);
+      let booking = findBookingById(id);
+      if (!booking) {
+        try {
+          booking = await fetchBookingByActionId(id);
+        } catch (err) {
+          alert("Impossibile caricare l'appuntamento: " + err.message);
+          return;
+        }
+      }
       if (!booking) {
         alert("Appuntamento non trovato.");
         return;
@@ -6323,6 +6431,21 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return null;
     }
 
+    async function fetchBookingByActionId(id) {
+      const { documentId, sessionId } = parseAppointmentActionId(id);
+      if (!documentId || documentId.includes("/")) return null;
+      const snapshot = await getDoc(doc(db, "appuntamenti", documentId));
+      if (!snapshot.exists()) return null;
+      const record = { id: snapshot.id, ...snapshot.data() };
+      const sessions = expandClientRecordToSessions(record);
+      const booking = sessionId
+        ? sessions.find(session => String(session.sessionId) === sessionId)
+        : sessions.find(session => session.data_ora === record.data_ora) || sessions[0];
+      if (!booking) return null;
+      upsertBookingInMemory(record);
+      return booking;
+    }
+
     function buildCareWhatsAppUrl(booking) {
       const cleanPhone = (booking.whatsapp || "").replace(/[^0-9]/g, '');
       const rawGuide = studioSettings.guidaCuraTatuaggio || DEFAULT_CARE_GUIDE;
@@ -6443,11 +6566,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       let found = findBookingById(id);
       if (!found) {
         try {
-          const snap = await getDoc(doc(db, "appuntamenti", id));
-          if (snap.exists()) {
-            found = { id: snap.id, ...snap.data() };
-            upsertBookingInMemory(found);
-          }
+          found = await fetchBookingByActionId(id);
           if (!found) {
             alert("Appuntamento non trovato.");
             return;
@@ -6470,7 +6589,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         alert("Solo l'Admin o il Collaboratore principale possono eliminare gli appuntamenti.");
         return;
       }
-      const booking = findBookingById(id);
+      let booking = findBookingById(id);
+      if (!booking) {
+        try {
+          booking = await fetchBookingByActionId(id);
+        } catch (err) {
+          alert("Impossibile caricare l'appuntamento: " + err.message);
+          return;
+        }
+      }
       if (!booking?.documentId || !booking?.sessionId) {
         alert("Seduta non trovata.");
         return;
