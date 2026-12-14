@@ -486,7 +486,7 @@
           <div id="returning-client-results" class="hidden border rounded-xl max-h-44 overflow-y-auto divide-y studio-divider studio-soft"></div>
           <p id="returning-client-selected-badge" class="hidden text-[11px] font-semibold text-emerald-500"></p>
           <div id="client-match-hint" class="hidden text-[11px] studio-muted leading-relaxed" role="status" aria-live="polite"></div>
-          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Cerca un cliente già in archivio per precompilare dati e aggiornare documento, data, tatuatore, importi e nuova firma; se è un cliente nuovo puoi proseguire direttamente alla compilazione qui sotto.</p>
+          <p id="returning-client-hint" class="text-[11px] studio-muted leading-relaxed">Cerca un cliente già in archivio per aprire la sua scheda appuntamento e registrare una nuova seduta senza creare una scheda duplicata. Per un cliente nuovo, prosegui con la compilazione qui sotto.</p>
         </div>
 
         <div id="remote-mode-box" class="border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 studio-soft">
@@ -1142,12 +1142,13 @@
     <div id="modal-cambio-data" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
       <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
         <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
-          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">📅 Modifica Data Appuntamento</h3>
+          <h3 class="font-bold studio-accent-text text-xs sm:text-sm">📅 Nuova Seduta / Modifica Appuntamento</h3>
           <button type="button" onclick="closeRescheduleModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
         </div>
 
         <div class="border rounded-2xl p-3.5 space-y-1 studio-elevated">
           <p id="resched-client-name" class="text-sm font-extrabold studio-strong">--</p>
+          <p id="resched-client-details" class="text-[11px] studio-muted">--</p>
           <p id="resched-current-date" class="text-xs studio-muted">--</p>
         </div>
 
@@ -1157,8 +1158,35 @@
             <input type="datetime-local" id="resched-new-datetime" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="resched-tatuatore" class="block text-xs studio-muted mb-1">Tatuatore</label>
+              <select id="resched-tatuatore" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+                <option value="Lorenzo">Lorenzo</option>
+                <option value="Manu">Manu</option>
+                <option value="Spada">Spada</option>
+                <option value="Steve">Steve</option>
+                <option value="assegnare">assegnare</option>
+              </select>
+            </div>
+            <div>
+              <label for="resched-servizio" class="block text-xs studio-muted mb-1">Servizio</label>
+              <input type="text" id="resched-servizio" maxlength="160" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
+            </div>
+          </div>
+
+          <div>
+            <label for="resched-note" class="block text-xs studio-muted mb-1">Note seduta (opzionali)</label>
+            <textarea id="resched-note" rows="2" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input"></textarea>
+          </div>
+
+          <label class="flex items-start gap-2 text-xs studio-muted leading-relaxed">
+            <input type="checkbox" id="resched-new-consent" class="mt-0.5 accent-amber-500 rounded shrink-0">
+            <span>Raccogli un nuovo consenso dopo aver salvato la seduta</span>
+          </label>
+
           <button type="submit" id="resched-save-btn" class="w-full py-3 px-4 rounded-xl text-xs font-bold studio-accent-btn transition">
-            Salva Nuova Data
+            Salva Seduta
           </button>
         </form>
       </div>
@@ -2752,6 +2780,34 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       return Number.isFinite(appointmentTime) ? appointmentTime : Number.MAX_SAFE_INTEGER;
     }
 
+    function getClientSessionSnapshot(record) {
+      const fields = [
+        "data_ora", "tatuatore", "servizio", "servizio_previsto", "note",
+        "acconto", "prezzo_finale", "differenza_rimanente", "stato",
+        "consensoFirmato", "signature", "doc_tipo", "doc_numero"
+      ];
+      return fields.reduce((snapshot, field) => {
+        if (record?.[field] !== undefined) snapshot[field] = record[field];
+        return snapshot;
+      }, {});
+    }
+
+    function getClientHistorySessions(records) {
+      return (records || []).flatMap(record => {
+        const history = Array.isArray(record.sessionHistory) ? record.sessionHistory : [];
+        if (history.length === 0) return [record];
+        return history.map((entry, index) => ({
+          ...record,
+          ...entry,
+          id: record.id,
+          isHistorySnapshot: true,
+          isLatestHistoryEntry: index === history.length - 1
+        }));
+      }).sort((a, b) =>
+        String(b.data_ora || "").localeCompare(String(a.data_ora || ""))
+      );
+    }
+
     function groupClientRecords(records) {
       const parents = records.map((_, index) => index);
       const findRoot = index => {
@@ -3051,14 +3107,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       resultsBox.innerHTML = matches.map(c => {
         const birthTxt = c.latest.data_nascita ? ` • Nato il ${formatBirthDateItalian(c.latest.data_nascita)}` : "";
-        const countTxt = `${c.sessions.length} sedut${c.sessions.length === 1 ? 'a' : 'e'}`;
+        const historyCount = getClientHistorySessions(c.sessions).length;
+        const countTxt = `${historyCount} sedut${historyCount === 1 ? 'a' : 'e'}`;
         return `
           <button type="button" onclick="applyReturningClientFromSelect('${c.clientKey}')" class="w-full text-left px-3.5 py-2.5 text-xs hover:brightness-110 transition flex items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="font-bold studio-strong block truncate">${escapeHtml(c.latest.nome || "")} ${escapeHtml(c.latest.cognome || "")}</span>
               <span class="text-[11px] studio-muted block truncate">${countTxt}${birthTxt}</span>
             </div>
-            <span class="text-[11px] font-bold studio-accent-text shrink-0">Compila →</span>
+            <span class="text-[11px] font-bold studio-accent-text shrink-0">Nuova seduta →</span>
           </button>
         `;
       }).join("");
@@ -3111,12 +3168,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       fillIfMissing("doc_numero", latest.doc_numero);
 
       hint.replaceChildren(document.createTextNode(
-        "Cliente già in archivio: la seduta verrà aggiunta alla scheda esistente. "
+        "Cliente già in archivio: apri la scheda appuntamento per aggiungere una seduta senza duplicare il cliente. "
       ));
       const selectButton = document.createElement("button");
       selectButton.type = "button";
       selectButton.className = "font-bold studio-accent-text underline";
-      selectButton.textContent = "Seleziona scheda";
+      selectButton.textContent = "Apri nuova seduta";
       selectButton.addEventListener("click", () => window.applyReturningClientFromSelect(profile.clientKey));
       hint.append(selectButton);
       hint.classList.remove("hidden");
@@ -3214,27 +3271,31 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!clientKey) return;
       const profile = getClientProfileByKey(clientKey);
       if (!profile) return;
-      cancelClientSuggestionSearch();
-      const currentDateOra = document.getElementById('data_ora').value;
-      const hiddenInput = document.getElementById('returning-client-select');
-      const searchInput = document.getElementById('returning-client-search');
-      const resultsBox = document.getElementById('returning-client-results');
-      const badgeEl = document.getElementById('returning-client-selected-badge');
-
-      if (hiddenInput) hiddenInput.value = profile.clientKey;
-      if (searchInput) searchInput.value = `${profile.latest.nome || ""} ${profile.latest.cognome || ""}`.trim();
-      if (resultsBox) resultsBox.classList.add("hidden");
-      if (badgeEl) {
-        badgeEl.textContent = `✓ Dati precompilati per ${profile.latest.nome || ""} ${profile.latest.cognome || ""}`;
-        badgeEl.classList.remove("hidden");
+      const latestBooking = profile.sessions[0];
+      if (!latestBooking?.id) {
+        alert("Impossibile aprire la seduta: il cliente non ha un appuntamento collegato.");
+        return;
       }
-      document.getElementById("client-match-hint")?.classList.add("hidden");
 
-      prefillFormFromClientRecord(profile.latest, currentDateOra);
-      document.getElementById('acconto').value = "";
-      document.getElementById('prezzo_finale').value = "";
-      document.getElementById('note').value = "";
+      cancelClientSuggestionSearch();
+      document.getElementById('booking-form').reset();
+      document.getElementById('whatsapp').value = "+39 ";
+      document.getElementById('returning-client-select').value = "";
+      document.getElementById('returning-client-search').value = "";
+      document.getElementById('returning-client-results').classList.add('hidden');
+      document.getElementById('returning-client-selected-badge').classList.add('hidden');
+      document.getElementById('client-match-hint').classList.add('hidden');
+      document.getElementById('is-remoto').checked = false;
+      document.getElementById('is-minorenne').checked = false;
+      toggleMinoreFields();
+      clearSignature();
       updateRemainingBalancePreview();
+
+      const returnView = previousViewId && previousViewId !== "form-view"
+        ? previousViewId
+        : "home-view";
+      window.showView(returnView, { mode: "replace" });
+      window.openRescheduleModalById(latestBooking.id);
     };
 
     window.clearReturningClientSelection = () => {
@@ -3309,8 +3370,9 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!profile || !profile.sessions.length) return;
 
       const latest = profile.latest;
+      const historySessions = getClientHistorySessions(profile.sessions);
       document.getElementById('client-modal-name').textContent = `${latest.nome} ${latest.cognome}`;
-      document.getElementById('client-modal-meta').textContent = `${profile.sessions.length} sedut${profile.sessions.length === 1 ? 'a' : 'e'} registrat${profile.sessions.length === 1 ? 'a' : 'e'}`;
+      document.getElementById('client-modal-meta').textContent = `${historySessions.length} sedut${historySessions.length === 1 ? 'a' : 'e'} registrat${historySessions.length === 1 ? 'a' : 'e'}`;
 
       const docInfo = (latest.doc_tipo || latest.doc_numero)
         ? `${latest.doc_tipo || '-'} • N. ${latest.doc_numero || '-'}`
@@ -3330,13 +3392,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const newSessionBtn = document.getElementById('client-new-session-btn');
       newSessionBtn.onclick = () => {
         closeClientProfileModal();
-        openNewBookingForm({ prefillRecord: latest, clientKey: profile.clientKey });
+        const latestBooking = profile.sessions[0];
+        if (latestBooking?.id) window.openRescheduleModalById(latestBooking.id);
       };
 
-      document.getElementById('client-modal-sessions').innerHTML = profile.sessions.map(s => {
+      document.getElementById('client-modal-sessions').innerHTML = historySessions.map(s => {
         const completed = isBookingCompleted(s);
         const sDoc = (s.doc_tipo || s.doc_numero) ? ` • Doc: ${s.doc_tipo || '-'} ${s.doc_numero || '-'}` : "";
-        const hasId = Boolean(s.id);
+        const hasId = Boolean(s.id) && (!s.isHistorySnapshot || s.isLatestHistoryEntry);
+        const service = String(s.servizio || s.servizio_previsto || "").trim();
         return `
           <div class="border rounded-xl p-3 space-y-2 studio-elevated">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -3349,7 +3413,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             </div>
             <p class="text-[11px] studio-muted">
               ${completed ? '✓ Consenso firmato' : '⏳ Remoto da completare'}${sDoc}
-              ${s.note ? ` • Note: ${s.note}` : ''}
+              ${service ? ` • Servizio: ${escapeHtml(service)}` : ''}
+              ${s.note ? ` • Note: ${escapeHtml(s.note)}` : ''}
             </p>
             ${hasId ? `
               <div class="flex flex-wrap gap-1.5 pt-1">
@@ -4040,14 +4105,32 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const currentStr = formatBookingDateTime(found.data_ora);
 
       document.getElementById('resched-client-name').textContent = `${found.nome} ${found.cognome} (${found.tatuatore})`;
+      const clientDetails = [
+        found.data_nascita ? `Nato/a il ${formatBirthDateItalian(found.data_nascita)}` : "",
+        found.whatsapp || "",
+        found.email || ""
+      ].filter(Boolean);
+      document.getElementById('resched-client-details').textContent = clientDetails.join(" • ") || "Dati anagrafici non disponibili";
       document.getElementById('resched-current-date').textContent = `Data attuale: ${currentStr}`;
       document.getElementById('resched-new-datetime').value = found.data_ora || "";
+      const artistSelect = document.getElementById('resched-tatuatore');
+      if (found.tatuatore && ![...artistSelect.options].some(option => option.value === found.tatuatore)) {
+        const option = document.createElement('option');
+        option.value = found.tatuatore;
+        option.textContent = found.tatuatore;
+        artistSelect.appendChild(option);
+      }
+      artistSelect.value = found.tatuatore || "assegnare";
+      document.getElementById('resched-servizio').value = found.servizio || found.servizio_previsto || "";
+      document.getElementById('resched-note').value = found.note || "";
+      document.getElementById('resched-new-consent').checked = false;
       document.getElementById('modal-cambio-data').classList.remove('hidden');
     };
 
     window.closeRescheduleModal = () => {
       reschedulingBookingId = null;
       document.getElementById('modal-cambio-data').classList.add('hidden');
+      document.getElementById('reschedule-form').reset();
     };
 
     document.getElementById('reschedule-form').addEventListener('submit', async (e) => {
@@ -4055,6 +4138,11 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (!reschedulingBookingId) return;
       const newDateVal = document.getElementById('resched-new-datetime')?.value;
       if (!newDateVal) return;
+      const currentBooking = findBookingById(reschedulingBookingId);
+      if (!currentBooking) {
+        alert("Impossibile aggiornare la seduta: appuntamento non trovato.");
+        return;
+      }
 
       const btn = document.getElementById('resched-save-btn');
       btn.disabled = true;
@@ -4062,9 +4150,37 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       try {
         const targetId = reschedulingBookingId;
-        await updateDoc(doc(db, "appuntamenti", targetId), { data_ora: newDateVal });
+        const requestNewConsent = document.getElementById('resched-new-consent').checked;
+        const sessionHistory = Array.isArray(currentBooking.sessionHistory)
+          ? [...currentBooking.sessionHistory]
+          : [getClientSessionSnapshot(currentBooking)];
+        const updatedSession = {
+          ...getClientSessionSnapshot(currentBooking),
+          data_ora: newDateVal,
+          tatuatore: document.getElementById('resched-tatuatore').value,
+          servizio: document.getElementById('resched-servizio').value.trim(),
+          note: document.getElementById('resched-note').value.trim()
+        };
+        updatedSession.consensoFirmato = false;
+        updatedSession.signature = "";
+        updatedSession.stato = "remoto";
+        sessionHistory.push(updatedSession);
+        const changes = {
+          data_ora: newDateVal,
+          tatuatore: updatedSession.tatuatore,
+          servizio: updatedSession.servizio,
+          note: updatedSession.note,
+          sessionHistory,
+          consensoFirmato: false,
+          signature: "",
+          stato: "remoto",
+          updatedAt: serverTimestamp()
+        };
+        await updateDoc(doc(db, "appuntamenti", targetId), changes);
         loadedDayWindowKey = "";
-        upsertBookingInMemory({ id: targetId, data_ora: newDateVal });
+        const localChanges = { ...changes };
+        delete localChanges.updatedAt;
+        upsertBookingInMemory({ ...currentBooking, ...localChanges, id: targetId });
         closeRescheduleModal();
         if (!document.getElementById('admin-view').classList.contains('hidden')) {
           applyAdminFilters();
@@ -4075,11 +4191,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         if (!document.getElementById('calendar-view').classList.contains('hidden')) {
           await loadCalendarMonth(true);
         }
+        if (requestNewConsent) {
+          await window.openCompleteRemoteBookingById(targetId);
+        }
       } catch (err) {
         alert("Errore aggiornamento data: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Salva Nuova Data";
+        btn.textContent = "Salva Seduta";
       }
     });
 
@@ -4769,6 +4888,15 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             clientEmailNormalized: normalizeClientEmail(baseData.email),
             clientTaxCodeNormalized: normalizeClientTaxCode(baseData)
           };
+          if (Array.isArray(editingBookingRecord?.sessionHistory) && editingBookingRecord.sessionHistory.length) {
+            const sessionHistory = [...editingBookingRecord.sessionHistory];
+            const latestIndex = sessionHistory.length - 1;
+            sessionHistory[latestIndex] = {
+              ...sessionHistory[latestIndex],
+              ...getClientSessionSnapshot(bookingPayload)
+            };
+            bookingPayload.sessionHistory = sessionHistory;
+          }
           const batch = writeBatch(db);
           batch.update(doc(db, "appuntamenti", targetId), {
             ...bookingPayload,
@@ -4994,7 +5122,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const dateStr = formatBookingDateTime(item.data_ora);
         const completed = isBookingCompleted(item);
         const cKey = buildClientKey(item);
-        const sessionCount = getClientProfileByKey(cKey)?.sessions.length || 1;
+        const clientProfile = getClientProfileByKey(cKey);
+        const sessionCount = clientProfile
+          ? getClientHistorySessions(clientProfile.sessions).length
+          : 1;
         const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500">Minorenne</span>' : '';
         const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500">🎂 Compleanno</span>' : '';
         const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto / Da completare</span>' : '';
