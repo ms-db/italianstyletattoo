@@ -6972,6 +6972,25 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       renderAdminList(filtered);
     };
 
+    function getArtistBadgeStyle(artistName) {
+      const name = String(artistName || "").trim();
+      // Palette of 5-6 distinct, elegant colors suitable for both dark and light themes (border + text)
+      const palette = [
+        { border: "border-indigo-400 dark:border-indigo-500", text: "text-indigo-600 dark:text-indigo-300" },
+        { border: "border-purple-400 dark:border-purple-500", text: "text-purple-600 dark:text-purple-300" },
+        { border: "border-emerald-400 dark:border-emerald-500", text: "text-emerald-600 dark:text-emerald-300" },
+        { border: "border-amber-400 dark:border-amber-500", text: "text-amber-600 dark:text-amber-300" },
+        { border: "border-rose-400 dark:border-rose-500", text: "text-rose-600 dark:text-rose-300" },
+        { border: "border-cyan-400 dark:border-cyan-500", text: "text-cyan-600 dark:text-cyan-300" }
+      ];
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const index = Math.abs(hash) % palette.length;
+      return palette[index];
+    }
+
     function renderAdminList(items) {
       const listEl = document.getElementById('admin-list');
       const clientsById = new Map();
@@ -6998,15 +7017,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
       listEl.innerHTML = clients.map(client => {
         const artist = String(client.session.tatuatore || "").trim();
+        const artistStyle = getArtistBadgeStyle(artist);
+        const encodedKey = encodeURIComponent(client.clientKey);
         return `
-          <div class="border rounded-xl px-3 py-2 flex items-center justify-between gap-3 studio-card min-w-0">
-            <div class="flex items-center min-w-0">
+          <div onclick="openClientProfileFromEncodedKey('${encodedKey}')" class="border rounded-xl px-3 py-2 flex items-center justify-between gap-3 studio-card min-w-0 cursor-pointer transition hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.99]">
+            <div class="flex items-center min-w-0 pointer-events-none">
               ${renderStatusDotHtml(client.session.data_ora)}
-              <button type="button" onclick="openClientProfileFromEncodedKey('${encodeURIComponent(client.clientKey)}')" class="font-bold text-sm studio-strong hover:underline text-left truncate min-w-0">
+              <span class="font-bold text-sm studio-strong text-left truncate min-w-0">
                 ${escapeHtml(client.name)}
-              </button>
+              </span>
             </div>
-            ${artist ? `<span class="text-[10px] px-2 py-0.5 rounded studio-accent-badge shrink-0">${escapeHtml(artist)}</span>` : ''}
+            ${artist ? `<span class="border rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 bg-transparent ${artistStyle.border} ${artistStyle.text}">${escapeHtml(artist)}</span>` : ''}
           </div>
         `;
       }).join('');
