@@ -1170,6 +1170,9 @@
             Aggiorna / Acquisisci Firma
           </button>
         </div>
+        <button type="button" id="client-delete-folder-btn" class="hidden w-full px-3.5 py-2 rounded-xl text-xs font-bold border border-red-500/40 text-red-500 hover:bg-red-500/10">
+          Elimina Cartella Cliente
+        </button>
 
         <p id="client-session-count" class="inline-flex rounded-full px-3 py-1 text-xs font-bold studio-accent-badge"></p>
 
@@ -1353,6 +1356,7 @@
       getDocs,
       setDoc,
       updateDoc,
+      deleteDoc,
       doc,
       writeBatch,
       runTransaction,
@@ -1399,6 +1403,7 @@
     let editingClientFolderId = "";
     let reminderReturnContext = null;
     let clientFolderReturnContext = null;
+    let deletingClientFolderId = "";
     let reschedulingBookingId = null;
     let reschedulingClientProfile = null;
     let reschedulingSourceRecord = null;
@@ -1779,7 +1784,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         remEl.className = "font-extrabold studio-accent-text";
       }
     };
-
     function formatBookingAmountsSummary(item) {
       const acc = parseOptionalAmount(item?.acconto);
       const tot = parseOptionalAmount(item?.prezzo_finale);
@@ -4709,6 +4713,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           );
         }
       };
+      const deleteFolderBtn = document.getElementById('client-delete-folder-btn');
+      deleteFolderBtn.classList.toggle('hidden', !canDeleteBookings());
+      deleteFolderBtn.onclick = () =>
+        window.deleteClientFolder(String(profile.clientId || profile.primaryId || ""));
 
       document.getElementById('client-modal-sessions').innerHTML = historySessions.map(s => {
         const completed = isBookingCompleted(s);
@@ -4770,6 +4778,147 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.closeClientProfileModal = () => {
       document.getElementById('modal-cliente').classList.add('hidden');
+    };
+
+    window.deleteClientFolder = async (clientId) => {
+      if (!canDeleteBookings()) {
+        alert("Solo Admin e Collaboratore principale possono eliminare una cartella cliente.");
+        return;
+      }
+      const targetId = String(clientId || "").trim();
+      if (!targetId || targetId.includes("/") || deletingClientFolderId) return;
+      if (prompt('Per eliminare definitivamente la cartella, digita esattamente "elimina".') !== "elimina") {
+        return;
+      }
+
+      deletingClientFolderId = targetId;
+      const deleteButton = document.getElementById("client-delete-folder-btn");
+      if (deleteButton) {
+        deleteButton.disabled = true;
+        deleteButton.textContent = "Eliminazione...";
+      }
+
+      try {
+        const folderSnapshot = await getDoc(doc(db, CLIENT_FOLDER_COLLECTION, targetId));
+        if (!folderSnapshot.exists()) {
+          throw new Error("La cartella cliente non esiste più.");
+        }
+        const folder = folderSnapshot.data();
+        const linkedIds = new Set([targetId, folder.clientId].filter(Boolean).map(String));
+        (Array.isArray(folder.sedute) ? folder.sedute : []).forEach(session => {
+          const sessionId = String(session?.sessionId || "").trim();
+          if (!sessionId) return;
+          linkedIds.add(sessionId);
+          const legacyId = sessionId.match(/^legacy:([^:]+):/);
+          if (legacyId) linkedIds.add(legacyId[1]);
+        });
+
+        const folderName = getNormalizedClientNameKey(folder);
+        const folderPhone = normalizeClientPhone(folder.telefono);
+        const folderEmail = normalizeClientEmail(folder.email);
+        const folderTaxCode = normalizeClientTaxCode(folder);
+        const folderDocument = normalizeClientText(folder.numeroDocumento || "");
+        const recordBelongsToClient = (record, documentId = "", references = linkedIds) => {
+          if (!record || typeof record !== "object") return false;
+          const source = record.latest
+            ? { ...record, ...record.latest }
+            : record;
+          const ids = [
+            documentId,
+            source.id,
+            source.clientId,
+            source.clientKey,
+            source.clientFolderId,
+            source._migratedClientId,
+            source.idCliente,
+            source.clienteId,
+            source.appuntamentoId,
+            source.appointmentId,
+            source.idAppuntamento,
+            source.bookingId
+          ].filter(Boolean).map(String);
+          if (ids.some(id => references.has(id))) return true;
+
+          if (!folderName || folderName === "|" ||
+            getNormalizedClientNameKey({
+              nome: source.nome || source.nomeCliente || "",
+              cognome: source.cognome || source.cognomeCliente || ""
+            }) !== folderName) {
+            return false;
+          }
+          return Boolean(
+            (folderPhone && normalizeClientPhone(source.clientPhoneNormalized || source.whatsapp || source.telefono) === folderPhone) ||
+            (folderEmail && normalizeClientEmail(source.clientEmailNormalized || source.email) === folderEmail) ||
+            (folderTaxCode && normalizeClientTaxCode(source) === folderTaxCode) ||
+            (folderDocument && normalizeClientText(source.numeroDocumento || source.doc_numero || "") === folderDocument)
+          );
+        };
+
+        const [legacySnapshot, consentSnapshot] = await Promise.all([
+          getDocs(collection(db, "appuntamenti")),
+          getDocs(collection(db, "consensi"))
+        ]);
+        const legacyRecords = legacySnapshot.docs.filter(snapshot =>
+          recordBelongsToClient(snapshot.data(), snapshot.id)
+        );
+        const consentReferences = new Set(linkedIds);
+        legacyRecords.forEach(snapshot => consentReferences.add(snapshot.id));
+        const consentRecords = consentSnapshot.docs.filter(snapshot =>
+          recordBelongsToClient(snapshot.data(), snapshot.id, consentReferences)
+        );
+
+        const remainingCachedClients = readCachedClients().filter(record =>
+          !recordBelongsToClient(record, record.id || record.documentId || "")
+        );
+        localStorage.setItem(CLIENTS_CACHE_KEY, JSON.stringify(remainingCachedClients));
+
+        const legacyAndConsentDocs = [
+          ...legacyRecords.map(snapshot => ({ collectionName: "appuntamenti", id: snapshot.id })),
+          ...consentRecords.map(snapshot => ({ collectionName: "consensi", id: snapshot.id }))
+        ];
+        for (let offset = 0; offset < legacyAndConsentDocs.length; offset += 20) {
+          await Promise.all(legacyAndConsentDocs.slice(offset, offset + 20).map(record =>
+            deleteDoc(doc(db, record.collectionName, record.id))
+          ));
+        }
+        await deleteDoc(doc(db, CLIENT_FOLDER_COLLECTION, targetId));
+
+        const keepOtherClient = record =>
+          !recordBelongsToClient(record, record?.id || record?.documentId || "");
+        loadedBookings = loadedBookings.filter(keepOtherClient);
+        todayBookings = todayBookings.filter(keepOtherClient);
+        tomorrowBookings = tomorrowBookings.filter(keepOtherClient);
+        calendarMonthBookings = calendarMonthBookings.filter(keepOtherClient);
+        birthdayCandidates = birthdayCandidates.filter(keepOtherClient);
+        calendarMonthCache.forEach((records, monthKey) => {
+          calendarMonthCache.set(monthKey, records.filter(keepOtherClient));
+        });
+        clientDirectory = clientDirectory.filter(profile =>
+          !recordBelongsToClient(profile, profile.clientId || profile.primaryId || "")
+        );
+        populateReturningClientDropdown();
+        loadedDayWindowKey = "";
+        loadedCalendarMonthKey = "";
+        closeClientProfileModal();
+
+        if (currentVisibleViewId === "admin-view") {
+          await loadAdminBookings(true);
+        } else if (currentVisibleViewId === "calendar-view") {
+          await loadCalendarMonth(true);
+        } else if (currentVisibleViewId === "home-view") {
+          await loadHomeDayWindowBookings(true);
+        }
+        alert(`Cartella cliente eliminata definitivamente. Rimossi ${legacyRecords.length} record legacy e ${consentRecords.length} consensi.`);
+      } catch (err) {
+        alert("Errore durante l'eliminazione della cartella cliente: " + err.message);
+      } finally {
+        deletingClientFolderId = "";
+        const currentDeleteButton = document.getElementById("client-delete-folder-btn");
+        if (currentDeleteButton) {
+          currentDeleteButton.disabled = false;
+          currentDeleteButton.textContent = "Elimina Cartella Cliente";
+        }
+      }
     };
 
     function openClientDataModal(profile) {
@@ -6851,9 +7000,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         const artist = String(client.session.tatuatore || "").trim();
         return `
           <div class="border rounded-xl px-3 py-2 flex items-center justify-between gap-3 studio-card min-w-0">
-            <button type="button" onclick="openClientProfileFromEncodedKey('${encodeURIComponent(client.clientKey)}')" class="font-bold text-sm studio-strong hover:underline text-left truncate min-w-0">
-              ${escapeHtml(client.name)}
-            </button>
+            <div class="flex items-center min-w-0">
+              ${renderStatusDotHtml(client.session.data_ora)}
+              <button type="button" onclick="openClientProfileFromEncodedKey('${encodeURIComponent(client.clientKey)}')" class="font-bold text-sm studio-strong hover:underline text-left truncate min-w-0">
+                ${escapeHtml(client.name)}
+              </button>
+            </div>
             ${artist ? `<span class="text-[10px] px-2 py-0.5 rounded studio-accent-badge shrink-0">${escapeHtml(artist)}</span>` : ''}
           </div>
         `;
