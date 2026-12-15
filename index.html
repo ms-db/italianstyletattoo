@@ -1398,9 +1398,11 @@
     let currentModalBooking = null;
     let editingClientFolderId = "";
     let reminderReturnContext = null;
+    let clientFolderReturnContext = null;
     let reschedulingBookingId = null;
     let reschedulingClientProfile = null;
     let reschedulingSourceRecord = null;
+    let reschedulingReturnClientId = "";
     let editingBookingId = null;
     let editingBookingRecord = null;
     let editingSessionId = null;
@@ -4674,7 +4676,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const docType = latest.doc_tipo || latest.tipoDocumento || "";
       const docNumber = latest.doc_numero || latest.numeroDocumento || "";
       const birthDate = latest.data_nascita || latest.dataNascita || "";
-      const phone = latest.whatsapp || latest.telefono || "";
       const guardian = latest.genitore || latest.genitoreTutore || null;
       const docInfo = (docType || docNumber)
         ? `${docType || '-'} • N. ${docNumber || '-'}`
@@ -4682,7 +4683,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
       document.getElementById('client-modal-details').innerHTML = `
         <p><strong>Data di nascita:</strong> ${formatBirthDateItalian(birthDate)}</p>
-        <p><strong>WhatsApp:</strong> ${phone || '--'}</p>
         ${latest.email ? `<p><strong>Email:</strong> ${escapeHtml(latest.email)}</p>` : ''}
         ${(latest.codiceFiscale || latest.codice_fiscale) ? `<p><strong>Codice Fiscale:</strong> ${escapeHtml(latest.codiceFiscale || latest.codice_fiscale)}</p>` : ''}
         <p><strong>Ultimo documento:</strong> ${docInfo}</p>
@@ -4695,15 +4695,19 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const newSessionBtn = document.getElementById('client-new-session-btn');
       newSessionBtn.onclick = () => {
         closeClientProfileModal();
-        openRescheduleModalForClient(profile);
+        openRescheduleModalForClient(profile, null, profile.clientId || profile.primaryId);
       };
       document.getElementById('client-edit-data-btn').onclick = () => {
         openClientDataModal(profile);
       };
       document.getElementById('client-update-signature-btn').onclick = () => {
         const latestSession = getClientHistorySessions(profile.sessions)[0];
-        closeClientProfileModal();
-        if (latestSession) window.openCompleteRemoteBookingById(appointmentActionId(latestSession));
+        if (latestSession) {
+          window.openCompleteRemoteBookingFromClientFolder(
+            appointmentActionId(latestSession),
+            encodeURIComponent(profile.clientId || profile.primaryId || "")
+          );
+        }
       };
 
       document.getElementById('client-modal-sessions').innerHTML = historySessions.map(s => {
@@ -4742,11 +4746,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
             </p>
             ${hasId ? `
               <div class="flex flex-wrap gap-1.5 pt-1">
-                <button type="button" onclick="closeClientProfileModal(); openRescheduleModalById('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Modifica Seduta</button>
-                ${!completed ? `<button type="button" onclick="closeClientProfileModal(); openCompleteRemoteBookingById('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
+                <button type="button" onclick="openRescheduleModalFromClientFolder('${appointmentActionId(s)}', '${encodeURIComponent(profile.clientId || profile.clientKey || "")}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Modifica Seduta</button>
+                ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingFromClientFolder('${appointmentActionId(s)}', '${encodeURIComponent(profile.clientId || profile.clientKey || "")}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold studio-accent-btn">Completa & Firma</button>` : ''}
                 ${(s.signature || (s.consensoFirmato && s.signatureRef)) ? `<button type="button" onclick="viewConsensoById('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-accent-badge">Consenso</button>` : ''}
                 <button type="button" onclick="openReminderSheetFromClientHistory('${appointmentActionId(s)}', '${encodeURIComponent(profile.clientId || profile.clientKey || "")}')" class="px-2.5 py-1 rounded-lg text-[11px] studio-chip">Info</button>
-                <button type="button" onclick="sendReminderOnWhatsApp('${appointmentActionId(s)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-emerald-600">WhatsApp</button>
               </div>
             ` : ''}
             ${isAuthorizedStaffUser(auth.currentUser) && s.documentId ? `
@@ -5273,6 +5276,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.openNewBookingForm = (options = {}) => {
       cancelClientSuggestionSearch();
+      clientFolderReturnContext = null;
       editingBookingId = null;
       editingBookingRecord = null;
       editingSessionId = null;
@@ -5309,7 +5313,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.openCompleteRemoteBookingById = async (id) => {
+    window.openCompleteRemoteBookingById = async (id, returnContext = null) => {
       const { documentId, sessionId } = parseAppointmentActionId(id);
       let bookingRecord = null;
       try {
@@ -5332,6 +5336,12 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         return;
       }
       const found = { ...bookingRecord, ...selectedSession, id: bookingRecord.id };
+      clientFolderReturnContext = returnContext?.clientId
+        ? {
+          clientId: String(returnContext.clientId),
+          viewId: String(returnContext.viewId || currentVisibleViewId)
+        }
+        : null;
       editingBookingId = bookingRecord.id;
       editingBookingRecord = bookingRecord;
       editingSessionId = selectedSession.sessionId;
@@ -5392,11 +5402,36 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.cancelBookingForm = () => {
+    window.openCompleteRemoteBookingFromClientFolder = async (id, encodedClientId) => {
+      let clientId;
+      try {
+        clientId = decodeURIComponent(String(encodedClientId || ""));
+      } catch (_) {
+        alert("Impossibile identificare la cartella cliente.");
+        return;
+      }
+      if (!clientId) return;
+      const returnContext = { clientId, viewId: currentVisibleViewId };
+      closeClientProfileModal();
+      await window.openCompleteRemoteBookingById(id, returnContext);
+      if (!clientFolderReturnContext) {
+        window.showView(returnContext.viewId, { mode: "restore" });
+        await window.openClientProfileModal(returnContext.clientId);
+      }
+    };
+
+    window.cancelBookingForm = async () => {
       const wasEditingId = editingBookingId;
+      const returnContext = clientFolderReturnContext;
       editingBookingId = null;
       editingBookingRecord = null;
       editingSessionId = null;
+      clientFolderReturnContext = null;
+      if (returnContext) {
+        window.showView(returnContext.viewId, { mode: "restore" });
+        await window.openClientProfileModal(returnContext.clientId);
+        return;
+      }
       if (wasEditingId) {
         openReminderSheetById(wasEditingId);
         return;
@@ -5570,12 +5605,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('modal-compleanno').classList.add('hidden');
     };
 
-    function openRescheduleModalForClient(profile, booking = null) {
+    function openRescheduleModalForClient(profile, booking = null, returnClientId = "") {
       const found = booking || profile?.latest;
       if (!found) return;
       reschedulingBookingId = booking?.id || null;
       reschedulingClientProfile = profile;
       reschedulingSourceRecord = found;
+      reschedulingReturnClientId = String(returnClientId || "");
 
       document.getElementById('resched-client-name').textContent =
         `${found.nome || profile.latest.nome || ""} ${found.cognome || profile.latest.cognome || ""}` +
@@ -5606,7 +5642,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById('modal-cambio-data').classList.remove('hidden');
     }
 
-    window.openRescheduleModalById = async (id) => {
+    window.openRescheduleModalById = async (id, returnClientId = "") => {
       let found = findBookingById(id);
       if (!found) {
         try {
@@ -5625,15 +5661,43 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         sessions: [found],
         legacyKeys: []
       };
-      openRescheduleModalForClient(profile, found);
+      openRescheduleModalForClient(profile, found, returnClientId);
     };
 
-    window.closeRescheduleModal = () => {
+    window.closeRescheduleModal = async () => {
+      const returnClientId = reschedulingReturnClientId;
       reschedulingBookingId = null;
       reschedulingClientProfile = null;
       reschedulingSourceRecord = null;
+      reschedulingReturnClientId = "";
       document.getElementById('modal-cambio-data').classList.add('hidden');
       document.getElementById('reschedule-form').reset();
+      if (returnClientId) await window.openClientProfileModal(returnClientId);
+    };
+
+    window.openRescheduleModalFromClientFolder = (id, encodedClientId) => {
+      let clientId;
+      try {
+        clientId = decodeURIComponent(String(encodedClientId || ""));
+      } catch (_) {
+        alert("Impossibile identificare la cartella cliente.");
+        return;
+      }
+      if (!clientId) return;
+      closeClientProfileModal();
+      return window.openRescheduleModalById(id, clientId).then(() => {
+        if (document.getElementById("modal-cambio-data").classList.contains("hidden")) {
+          window.openClientProfileModal(clientId);
+        }
+      });
+    };
+
+    window.openClientProfileFromEncodedKey = (encodedClientKey) => {
+      try {
+        return window.openClientProfileModal(decodeURIComponent(String(encodedClientKey || "")));
+      } catch (_) {
+        alert("Impossibile identificare la cartella cliente.");
+      }
     };
 
     document.getElementById('reschedule-form').addEventListener('submit', async (e) => {
@@ -5711,7 +5775,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
         loadedDayWindowKey = "";
         upsertBookingInMemory(localRecord);
-        closeRescheduleModal();
+        await closeRescheduleModal();
         if (!document.getElementById('admin-view').classList.contains('hidden')) {
           applyAdminFilters();
         }
@@ -6446,6 +6510,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         }
         if (editingBookingId) {
           const targetId = editingBookingId;
+          const folderReturnContext = clientFolderReturnContext;
           const currentFolder = await getClientFolderRecord(targetId);
           if (!currentFolder) throw new Error("Cartella cliente non trovata.");
           const clientId = String(currentFolder.clientId || targetId);
@@ -6498,10 +6563,16 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
           editingSessionId = null;
           loadedDayWindowKey = "";
           upsertBookingInMemory(updatedRecord);
-          const updatedAppointment = expandClientRecordToSessions(updatedRecord)
-            .find(session => session.sessionId === targetSessionId) || updatedRecord;
-          renderReminderSheet(updatedAppointment);
-          showView('reminder-sheet-view');
+          clientFolderReturnContext = null;
+          if (folderReturnContext) {
+            window.showView(folderReturnContext.viewId, { mode: "restore" });
+            await window.openClientProfileModal(folderReturnContext.clientId);
+          } else {
+            const updatedAppointment = expandClientRecordToSessions(updatedRecord)
+              .find(session => session.sessionId === targetSessionId) || updatedRecord;
+            renderReminderSheet(updatedAppointment);
+            showView('reminder-sheet-view');
+          }
         } else {
           const existingClientRecord = selectedClientProfile
             ? await findExistingAppointmentForClient(
@@ -6753,68 +6824,37 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     function renderAdminList(items) {
-      const allowDelete = canDeleteBookings();
-      document.getElementById('admin-count').textContent = `${items.length} appuntament${items.length === 1 ? 'o' : 'i'}`;
       const listEl = document.getElementById('admin-list');
-      if (items.length === 0) {
-        listEl.innerHTML = "<p class='text-sm studio-faint text-center py-6'>Nessun appuntamento trovato con i filtri selezionati.</p>";
+      const clientsById = new Map();
+      (items || []).forEach(item => {
+        const clientKey = item.clientId || item.clientKey || buildClientKey(item);
+        const profile = getClientProfileByKey(String(clientKey));
+        const identity = String(profile?.clientId || profile?.clientKey || clientKey);
+        if (!identity) return;
+        const previous = clientsById.get(identity);
+        if (!previous || String(item.data_ora || "") > String(previous.session.data_ora || "")) {
+          clientsById.set(identity, {
+            clientKey: String(profile?.clientId || profile?.clientKey || clientKey),
+            name: `${profile?.latest?.nome || item.nome || ""} ${profile?.latest?.cognome || item.cognome || ""}`.trim(),
+            session: item
+          });
+        }
+      });
+      const clients = Array.from(clientsById.values());
+      document.getElementById('admin-count').textContent =
+        `${clients.length} client${clients.length === 1 ? 'e' : 'i'}`;
+      if (clients.length === 0) {
+        listEl.innerHTML = "<p class='text-sm studio-faint text-center py-6'>Nessun cliente trovato con i filtri selezionati.</p>";
         return;
       }
-      listEl.innerHTML = items.map(item => {
-        const dateStr = formatBookingDateTime(item.data_ora);
-        const completed = isBookingCompleted(item);
-        const cKey = buildClientKey(item);
-        const clientProfile = getClientProfileByKey(cKey);
-        const sessionCount = clientProfile
-          ? getClientActiveSessionCount(clientProfile.sessions)
-          : 1;
-        const minorBadge = item.isMinorenne ? '<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-500">Minorenne</span>' : '';
-        const bdayBadge = isBirthdayToday(item.data_nascita) ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500">🎂 Compleanno</span>' : '';
-        const remoteBadge = !completed ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 font-semibold">Remoto / Da completare</span>' : '';
-        const docText = (item.doc_tipo || item.doc_numero)
-          ? ` • Doc: ${item.doc_tipo || '-'} (${item.doc_numero || '-'})`
-          : ' • Doc: da inserire';
-
-        const deleteFooterHtml = allowDelete
-          ? `
-            <div class="flex justify-end pt-2 border-t studio-divider">
-              <button type="button" onclick="deleteBooking('${appointmentActionId(item)}')" title="Elimina seduta" aria-label="Elimina seduta" class="p-2 rounded-lg bg-red-600/10 text-red-500 hover:bg-red-600/20 text-xs leading-none transition">
-                🗑
-              </button>
-            </div>
-          `
-          : '';
-
+      listEl.innerHTML = clients.map(client => {
+        const artist = String(client.session.tatuatore || "").trim();
         return `
-          <div class="border p-4 rounded-2xl flex flex-col gap-3 studio-card">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center flex-wrap gap-1.5">
-                  ${renderStatusDotHtml(item.data_ora)}
-                  <button type="button" onclick="openClientProfileModal('${cKey}')" class="font-bold text-sm studio-strong hover:underline text-left">
-                    ${item.nome} ${item.cognome}
-                  </button>
-                  <span class="text-[10px] px-2 py-0.5 rounded studio-chip">${sessionCount} sedut${sessionCount === 1 ? 'a' : 'e'}</span>
-                  <span class="text-xs px-2 py-0.5 rounded studio-accent-badge">${item.tatuatore}</span>
-                  ${remoteBadge}
-                  ${minorBadge}
-                  ${bdayBadge}
-                </div>
-                <p class="text-xs studio-muted mt-1">📅 ${dateStr} • ${formatBookingAmountsSummary(item)}${docText}</p>
-                ${item.data_nascita ? `<p class="text-[11px] studio-faint mt-0.5">Nascita: ${formatBirthDateItalian(item.data_nascita)}</p>` : ''}
-                ${item.signature
-                  ? `<p class="text-[11px] text-emerald-500 mt-1 cursor-pointer hover:underline" onclick="viewConsensoById('${appointmentActionId(item)}')">✓ Consenso firmato (Clicca per vedere)</p>`
-                  : `<p class="text-[11px] text-amber-500 mt-1 cursor-pointer hover:underline" onclick="openCompleteRemoteBookingById('${appointmentActionId(item)}')">⏳ In attesa di documento e firma (Clicca per completare)</p>`}
-              </div>
-              <div class="flex flex-wrap gap-1.5 shrink-0">
-                <button type="button" onclick="openClientProfileModal('${cKey}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Storico</button>
-                ${!completed ? `<button type="button" onclick="openCompleteRemoteBookingById('${appointmentActionId(item)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold studio-accent-btn whitespace-nowrap">Completa & Firma</button>` : ''}
-                <button type="button" onclick="openRescheduleModalById('${appointmentActionId(item)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-chip border studio-divider whitespace-nowrap">Cambia data</button>
-                ${(item.signature || (item.consensoFirmato && item.signatureRef)) ? `<button type="button" onclick="viewConsensoById('${appointmentActionId(item)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium studio-accent-badge whitespace-nowrap">Consenso</button>` : ''}
-                <button type="button" onclick="openReminderSheetById('${appointmentActionId(item)}')" class="px-2.5 py-1.5 rounded-lg text-xs studio-chip whitespace-nowrap">Info</button>
-              </div>
-            </div>
-            ${deleteFooterHtml}
+          <div class="border rounded-xl px-3 py-2 flex items-center justify-between gap-3 studio-card min-w-0">
+            <button type="button" onclick="openClientProfileFromEncodedKey('${encodeURIComponent(client.clientKey)}')" class="font-bold text-sm studio-strong hover:underline text-left truncate min-w-0">
+              ${escapeHtml(client.name)}
+            </button>
+            ${artist ? `<span class="text-[10px] px-2 py-0.5 rounded studio-accent-badge shrink-0">${escapeHtml(artist)}</span>` : ''}
           </div>
         `;
       }).join('');
