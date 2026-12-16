@@ -134,6 +134,7 @@ body.studio-nav-visible > main {
 }
 
 body.studio-nav-visible #modal-cliente,
+body.studio-nav-visible #modal-edit-client,
 body.studio-nav-visible #modal-cambio-data,
 body.studio-nav-visible #modal-compleanno,
 body.studio-nav-visible #modal-consenso,
@@ -144,6 +145,7 @@ body.studio-nav-visible #reminder-sheet-view {
 }
 
 body.studio-nav-visible #modal-cliente > :first-child,
+body.studio-nav-visible #modal-edit-client > :first-child,
 body.studio-nav-visible #modal-cambio-data > :first-child,
 body.studio-nav-visible #modal-compleanno > :first-child,
 body.studio-nav-visible #modal-consenso > :first-child,

@@ -1234,7 +1234,7 @@
       </div>
     </div>
 
-    <div id="modal-edit-client" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div id="modal-edit-client" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
       <div class="border rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card">
         <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
           <h3 class="font-bold studio-accent-text text-sm">Modifica Anagrafica Cliente</h3>
@@ -1489,9 +1489,18 @@
     function hideAppLoadingScreen() {
       const loadingScreen = document.getElementById("app-loading-screen");
       if (!loadingScreen) return;
+      if (loadingScreen.classList.contains("is-hidden")) return;
       loadingScreen.classList.add("is-hidden");
-      window.setTimeout(() => loadingScreen.remove(), 300);
+      window.setTimeout(() => {
+        try { loadingScreen.remove(); } catch (e) {}
+      }, 300);
     }
+
+    // Fallback di sicurezza assoluta per lo splash screen: 
+    // se per qualsiasi motivo auth o caricamenti si bloccano, lo splash screen viene chiuso dopo 4 secondi.
+    window.setTimeout(() => {
+      try { hideAppLoadingScreen(); } catch (e) {}
+    }, 4000);
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -1521,7 +1530,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     const DEFAULT_SETTINGS = {
       nomeStudio: "Studio Desk",
       sottotitoloStudio: "Accoglienza clienti, consenso digitale e promemoria appuntamenti",
-      temaMode: "system",
+      temaMode: "dark",
       coloreAccento: "#ca8a04",
       logoUrl: "",
       ordineSlotHome: [...DEFAULT_HOME_SLOT_ORDER],
@@ -2737,7 +2746,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.applyThemeMode = (mode) => {
-      const validMode = ["system", "dark", "light"].includes(mode) ? mode : "system";
+      const validMode = ["system", "dark", "light"].includes(mode) ? mode : "dark";
       studioSettings.temaMode = validMode;
       const effective = resolveEffectiveTheme(validMode);
       document.documentElement.setAttribute("data-theme", effective);
@@ -2898,7 +2907,8 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       studioSettings = merged;
       applyStudioBranding(merged.nomeStudio, merged.sottotitoloStudio);
       applyVersionCopyrightText();
-      applyThemeMode(merged.temaMode || "system");
+      applyThemeMode(merged.temaMode || "dark");
+      applyAccentColor(merged.coloreAccento || "#ca8a04");
       applyLogoSrc(merged.logoUrl);
       applyHomeSlotOrderToDOM(merged.ordineSlotHome);
       renderSlotOrderEditor();
@@ -6544,7 +6554,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     initializeAppViewHistory();
 
     function closeOverlaysForViewNavigation() {
-      ["modal-cliente", "modal-cambio-data", "modal-compleanno", "modal-consenso"]
+      ["modal-cliente", "modal-edit-client", "modal-cambio-data", "modal-compleanno", "modal-consenso"]
         .forEach(id => document.getElementById(id)?.classList.add("hidden"));
     }
 
@@ -7064,10 +7074,17 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     function getArtistBadgeStyle(artistIndex, artistCount) {
-      // Golden ratio hue distribution across available unique artists to guarantee zero collisions
-      const safeCount = Math.max(artistCount, 1);
-      const hue = (artistIndex * (360 / 1.618033988749895) * 360) % 360;
-      return `--artist-badge-hue: ${Math.abs(hue)}deg`;
+      // Palette di colori ben distinti e leggibili (Hues HSL)
+      const palette = [215, 145, 35, 285, 340, 195, 15, 80, 260, 165, 310, 55];
+      const safeIndex = Math.max(0, artistIndex || 0);
+      let hue;
+      if (safeIndex < palette.length) {
+        hue = palette[safeIndex];
+      } else {
+        // Distribuzione aurea per oltre 12 tatuatori (angolo d'oro ~137.5°)
+        hue = (safeIndex * 137.5) % 360;
+      }
+      return `--artist-badge-hue: ${Math.floor(hue)}deg`;
     }
 
     function renderAdminList(items) {
