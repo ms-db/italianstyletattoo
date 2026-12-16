@@ -245,6 +245,15 @@
       30% { opacity: 1; transform: translateY(-2px); }
     }
 
+    @keyframes loading-logo-pulse {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+
+    .loading-logo-pulse {
+      animation: loading-logo-pulse 2s ease-in-out infinite;
+    }
+
     @media print {
       body, html {
         background-color: #ffffff !important;
@@ -280,11 +289,8 @@
 </head>
 <body class="studio-page min-h-screen font-sans transition-colors duration-200 flex flex-col">
   <div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite">
-    <div class="text-center">
-      <h1 class="text-2xl sm:text-3xl font-extrabold studio-strong">Studio Desk</h1>
-      <p class="mt-2 text-sm studio-muted">
-        Caricamento<span class="app-loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
-      </p>
+    <div class="text-center flex flex-col items-center">
+      <img src="logo_splash.webp" alt="Studio Logo" class="h-28 sm:h-36 w-auto object-contain loading-logo-pulse">
     </div>
   </div>
 
