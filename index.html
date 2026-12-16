@@ -23,7 +23,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
-      --studio-accent: #e11d48;
+      --studio-accent: #ca8a04;
       --studio-accent-text: #ffffff;
       --bg-page: #09090b;
       --page-gradient: linear-gradient(135deg, #0b0a0d 0%, #211018 52%, #101014 100%);
@@ -952,12 +952,29 @@
           </div>
         </div>
 
-        <div id="graphics-theme-box" class="space-y-2">
+        <div id="graphics-theme-box" class="space-y-3">
           <label class="block text-xs font-bold studio-muted">Tema</label>
           <select id="set-theme-mode" onchange="applyThemeMode(this.value)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none studio-input">
             <option value="dark">Tema Scuro</option>
             <option value="light">Tema Chiaro</option>
           </select>
+
+          <div class="pt-2">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-bold studio-muted">Palette Colore & Accento Studio (Bordeaux / Altri)</label>
+              <button type="button" onclick="resetStudioAccentColor()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium studio-chip hover:opacity-80 transition">Ripristina default</button>
+            </div>
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-2" id="studio-accent-palette">
+              <button type="button" onclick="selectStudioAccent('#e11d48')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#e11d48]" data-color="#e11d48" title="Rosso Bordeaux"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#ca8a04')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#ca8a04]" data-color="#ca8a04" title="Ocra / Giallo Caldo"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#2563eb')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#2563eb]" data-color="#2563eb" title="Blu Navy"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#059669')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#059669]" data-color="#059669" title="Verde Smeraldo"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#7c3aed')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#7c3aed]" data-color="#7c3aed" title="Viola Porpora"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#db2777')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#db2777]" data-color="#db2777" title="Rosa Magenta"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#0891b2')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#0891b2]" data-color="#0891b2" title="Ciano / Petrolio"><span class="text-white text-xs font-bold">✓</span></button>
+              <button type="button" onclick="selectStudioAccent('#4b5563')" class="h-9 rounded-xl border-2 transition hover:scale-105 flex items-center justify-center bg-[#4b5563]" data-color="#4b5563" title="Grigio / Grafite"><span class="text-white text-xs font-bold">✓</span></button>
+            </div>
+          </div>
         </div>
 
         <div id="graphics-slots-box" class="border rounded-xl p-4 space-y-3 studio-elevated">
@@ -1505,7 +1522,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       nomeStudio: "Studio Desk",
       sottotitoloStudio: "Accoglienza clienti, consenso digitale e promemoria appuntamenti",
       temaMode: "system",
-      coloreAccento: "#f59e0b",
+      coloreAccento: "#ca8a04",
       logoUrl: "",
       ordineSlotHome: [...DEFAULT_HOME_SLOT_ORDER],
       tatuatori: ["Lorenzo", "Manu", "Spada", "Steve", "assegnare"],
@@ -2690,6 +2707,34 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (mode === "light" || mode === "dark") return mode;
       return systemThemeQuery.matches ? "dark" : "light";
     }
+
+    window.applyAccentColor = (hexColor) => {
+      const color = (hexColor && typeof hexColor === "string" && hexColor.startsWith("#")) ? hexColor : "#ca8a04";
+      studioSettings.coloreAccento = color;
+      document.documentElement.style.setProperty("--studio-accent", color);
+
+      // Update palette buttons UI active indicators
+      const buttons = document.querySelectorAll("#studio-accent-palette button");
+      buttons.forEach(btn => {
+        const btnColor = btn.getAttribute("data-color");
+        const check = btn.querySelector("span");
+        if (btnColor === color) {
+          btn.classList.add("ring-2", "ring-offset-2", "ring-white", "scale-105");
+          if (check) check.classList.remove("hidden");
+        } else {
+          btn.classList.remove("ring-2", "ring-offset-2", "ring-white", "scale-105");
+          if (check) check.classList.add("hidden");
+        }
+      });
+    };
+
+    window.selectStudioAccent = (color) => {
+      window.applyAccentColor(color);
+    };
+
+    window.resetStudioAccentColor = () => {
+      window.applyAccentColor("#ca8a04");
+    };
 
     window.applyThemeMode = (mode) => {
       const validMode = ["system", "dark", "light"].includes(mode) ? mode : "system";
