@@ -4837,13 +4837,30 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }).join('');
 
       const clientModal = document.getElementById('modal-cliente');
-      clientModal.classList.remove('hidden');
-      clientModal.scrollTop = 0;
-      if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
+      if (clientModal) {
+        clientModal.classList.remove('hidden');
+        clientModal.style.pointerEvents = 'auto';
+        clientModal.scrollTop = 0;
+        if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
+      }
+      document.body.style.overflow = 'hidden';
     };
 
     window.closeClientProfileModal = () => {
-      document.getElementById('modal-cliente').classList.add('hidden');
+      const clientModal = document.getElementById('modal-cliente');
+      if (clientModal) {
+        clientModal.classList.add('hidden');
+        clientModal.style.pointerEvents = 'none';
+      }
+      // Pulizia garantita di overlay e backdrop residuali per evitare blocchi touch su iOS WebKit
+      ["modal-cliente", "modal-edit-client", "modal-cambio-data", "modal-compleanno", "modal-consenso"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+          el.style.pointerEvents = 'none';
+        }
+      });
+      document.body.style.overflow = '';
     };
 
     window.deleteClientFolder = async (clientId) => {
