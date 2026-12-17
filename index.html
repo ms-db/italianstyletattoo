@@ -256,32 +256,23 @@
     }
 
     /* ==========================================================
-       MEDIA PRINT OTTIMIZZATO (PRIORITÀ MASSIMA IN FONDO AL CSS)
+       MEDIA PRINT MINIMALE E PULITO
        ========================================================== */
     @media print {
-      html, body, #root, #app, main, section, article, div {
+      html, body {
         background: #ffffff !important;
         background-color: #ffffff !important;
-        background-image: none !important;
         color: #000000 !important;
-        box-shadow: none !important;
-        filter: none !important;
-        opacity: 1 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
       }
-      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #app-loading-screen, #modal-consenso > div > :not(#print-consent-sheet), #modal-consenso > div > div:first-child {
+      #studio-nav, footer, main, #modal-compleanno, #modal-cambio-data, #modal-cliente, #app-loading-screen, #modal-consenso > div > :not(#print-consent-sheet) {
         display: none !important;
       }
       #modal-consenso {
         position: static !important;
         background: #ffffff !important;
         background-color: #ffffff !important;
-        background-image: none !important;
         padding: 0 !important;
         display: block !important;
-        box-shadow: none !important;
-        border: none !important;
       }
       #modal-consenso > div {
         max-width: 100% !important;
@@ -290,7 +281,6 @@
         border: none !important;
         background: #ffffff !important;
         background-color: #ffffff !important;
-        background-image: none !important;
         padding: 0 !important;
         margin: 0 !important;
         max-height: none !important;
@@ -300,23 +290,12 @@
         display: block !important;
         background: #ffffff !important;
         background-color: #ffffff !important;
-        background-image: none !important;
         color: #000000 !important;
         border: 1px solid #cbd5e1 !important;
         box-shadow: none !important;
         margin: 0 !important;
         padding: 16px !important;
         width: 100% !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      #print-consent-sheet * {
-        background-color: transparent !important;
-        color: #000000 !important;
-        box-shadow: none !important;
-      }
-      #print-consent-sheet img {
-        background-color: #ffffff !important;
       }
     }
   </style>
