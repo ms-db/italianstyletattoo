@@ -254,19 +254,33 @@
       animation: loading-logo-pulse 2s ease-in-out infinite;
     }
 
+    /* ==========================================================
+       MEDIA PRINT OTTIMIZZATO (PRIORITÀ MASSIMA IN FONDO AL CSS)
+       ========================================================== */
     @media print {
-      body, html {
+      html, body, #root, #app, main, section, article, div {
+        background: #ffffff !important;
         background-color: #ffffff !important;
+        background-image: none !important;
         color: #000000 !important;
+        box-shadow: none !important;
+        filter: none !important;
+        opacity: 1 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
-      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #modal-consenso > div > :not(#print-consent-sheet) {
+      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #app-loading-screen, #modal-consenso > div > :not(#print-consent-sheet), #modal-consenso > div > div:first-child {
         display: none !important;
       }
       #modal-consenso {
         position: static !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
         padding: 0 !important;
         display: block !important;
+        box-shadow: none !important;
+        border: none !important;
       }
       #modal-consenso > div {
         max-width: 100% !important;
@@ -274,15 +288,34 @@
         box-shadow: none !important;
         border: none !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
         padding: 0 !important;
+        margin: 0 !important;
         max-height: none !important;
         overflow: visible !important;
       }
       #print-consent-sheet {
         display: block !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
         color: #000000 !important;
         border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        width: 100% !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #print-consent-sheet * {
+        background-color: transparent !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+      #print-consent-sheet img {
+        background-color: #ffffff !important;
       }
     }
   </style>
@@ -1378,7 +1411,7 @@
           <button type="button" id="m-download-btn" onclick="downloadFullConsentSheet()" class="text-center font-semibold py-2.5 px-3 rounded-xl text-xs transition studio-chip border studio-divider">
             Scarica Consenso
           </button>
-          <button type="button" onclick="window.print()" class="font-bold py-2.5 px-3 rounded-xl text-xs transition studio-accent-btn">
+          <button type="button" id="m-print-btn" onclick="printConsentSheet()" class="font-bold py-2.5 px-3 rounded-xl text-xs transition studio-accent-btn">
             Stampa Modulo
           </button>
         </div>
@@ -4837,13 +4870,30 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }).join('');
 
       const clientModal = document.getElementById('modal-cliente');
-      clientModal.classList.remove('hidden');
-      clientModal.scrollTop = 0;
-      if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
+      if (clientModal) {
+        clientModal.classList.remove('hidden');
+        clientModal.style.pointerEvents = 'auto';
+        clientModal.scrollTop = 0;
+        if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
+      }
+      document.body.style.overflow = 'hidden';
     };
 
     window.closeClientProfileModal = () => {
-      document.getElementById('modal-cliente').classList.add('hidden');
+      const clientModal = document.getElementById('modal-cliente');
+      if (clientModal) {
+        clientModal.classList.add('hidden');
+        clientModal.style.pointerEvents = 'none';
+      }
+      // Pulizia garantita di overlay e backdrop residuali per evitare blocchi touch su iOS WebKit
+      ["modal-cliente", "modal-edit-client", "modal-cambio-data", "modal-compleanno", "modal-consenso"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+          el.style.pointerEvents = 'none';
+        }
+      });
+      document.body.style.overflow = '';
     };
 
     window.deleteClientFolder = async (clientId) => {
@@ -7260,6 +7310,28 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
+    window.printConsentSheet = () => {
+      const modalEl = document.getElementById('modal-consenso');
+      const sheetEl = document.getElementById('print-consent-sheet');
+      
+      const prevModalBg = modalEl ? modalEl.style.backgroundColor : '';
+      const prevSheetBg = sheetEl ? sheetEl.style.backgroundColor : '';
+      const prevBodyBg = document.body.style.backgroundColor;
+
+      if (modalEl) modalEl.style.backgroundColor = '#ffffff';
+      if (sheetEl) sheetEl.style.backgroundColor = '#ffffff';
+      document.body.style.backgroundColor = '#ffffff';
+
+      window.setTimeout(() => {
+        window.print();
+        window.setTimeout(() => {
+          if (modalEl) modalEl.style.backgroundColor = prevModalBg;
+          if (sheetEl) sheetEl.style.backgroundColor = prevSheetBg;
+          document.body.style.backgroundColor = prevBodyBg;
+        }, 1000);
+      }, 50);
+    };
+
     window.downloadFullConsentSheet = async () => {
       if (!currentModalBooking) return;
       const sheetEl = document.getElementById('print-consent-sheet');
@@ -7267,20 +7339,69 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const originalText = btn.textContent;
       btn.textContent = "Salvataggio...";
       try {
+        const isIPhone = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
         if (typeof html2canvas === "function") {
           const rendered = await html2canvas(sheetEl, {
             backgroundColor: "#ffffff",
             scale: 1.5,
             useCORS: true
           });
-          const link = document.createElement('a');
-          link.download = `consenso-completo-${currentModalBooking.cognome}-${currentModalBooking.nome}.jpg`;
-          link.href = rendered.toDataURL('image/jpeg', 0.85);
-          link.click();
+          
+          const filename = `consenso-completo-${currentModalBooking.cognome || 'cliente'}-${currentModalBooking.nome || ''}.jpg`.replace(/[^a-zA-Z0-9_\-\.]/g, '_');
+          
+          const dataUrl = rendered.toDataURL('image/jpeg', 0.85);
+          
+          // Convert dataURL to Blob for iOS Share / download
+          const blob = await (async () => {
+            const res = await fetch(dataUrl);
+            return await res.blob();
+          })();
+
+          const file = new File([blob], filename, { type: "image/jpeg" });
+
+          // 1. Check navigator.share with files on iOS iPhone
+          if (isIPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: "Consenso Tatuaggio",
+                text: `Consenso informato - ${currentModalBooking.nome || ''} ${currentModalBooking.cognome || ''}`
+              });
+              btn.textContent = originalText;
+              return;
+            } catch (shareErr) {
+              if (shareErr.name === "AbortError") {
+                btn.textContent = originalText;
+                return; // User cancelled share sheet
+              }
+            }
+          }
+
+          // 2. Fallback for iPhone / Safari / Desktop if share is not available or failed
+          if (isIPhone) {
+            const blobUrl = URL.createObjectURL(blob);
+            const opened = window.open(blobUrl, '_blank');
+            if (!opened) {
+              const link = document.createElement('a');
+              link.download = filename;
+              link.href = blobUrl;
+              link.target = '_blank';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+            }
+            window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+          } else {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = dataUrl;
+            link.click();
+          }
         } else {
           window.print();
         }
       } catch (err) {
+        console.warn("Download consent fallito, eseguo print:", err);
         window.print();
       } finally {
         btn.textContent = originalText;
