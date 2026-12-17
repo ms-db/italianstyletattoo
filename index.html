@@ -17,7 +17,6 @@
   <link rel="icon" type="image/png" sizes="1447x814" href="./logo.png" />
   <link rel="stylesheet" href="./styles.css" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta id="meta-theme-color" name="theme-color" content="#09090b" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -255,22 +254,17 @@
       animation: loading-logo-pulse 2s ease-in-out infinite;
     }
 
-    /* ==========================================================
-       MEDIA PRINT MINIMALE E PULITO
-       ========================================================== */
     @media print {
-      html, body {
-        background: #ffffff !important;
+      body, html {
         background-color: #ffffff !important;
         color: #000000 !important;
       }
-      #studio-nav, footer, main, #modal-compleanno, #modal-cambio-data, #modal-cliente, #app-loading-screen, #modal-consenso > div > :not(#print-consent-sheet) {
+      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #modal-consenso > div > :not(#print-consent-sheet) {
         display: none !important;
       }
       #modal-consenso {
         position: static !important;
         background: #ffffff !important;
-        background-color: #ffffff !important;
         padding: 0 !important;
         display: block !important;
       }
@@ -280,22 +274,15 @@
         box-shadow: none !important;
         border: none !important;
         background: #ffffff !important;
-        background-color: #ffffff !important;
         padding: 0 !important;
-        margin: 0 !important;
         max-height: none !important;
         overflow: visible !important;
       }
       #print-consent-sheet {
         display: block !important;
         background: #ffffff !important;
-        background-color: #ffffff !important;
         color: #000000 !important;
         border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-        margin: 0 !important;
-        padding: 16px !important;
-        width: 100% !important;
       }
     }
   </style>
@@ -1391,7 +1378,7 @@
           <button type="button" id="m-download-btn" onclick="downloadFullConsentSheet()" class="text-center font-semibold py-2.5 px-3 rounded-xl text-xs transition studio-chip border studio-divider">
             Scarica Consenso
           </button>
-          <button type="button" id="m-print-btn" onclick="printConsentSheet()" class="font-bold py-2.5 px-3 rounded-xl text-xs transition studio-accent-btn">
+          <button type="button" onclick="window.print()" class="font-bold py-2.5 px-3 rounded-xl text-xs transition studio-accent-btn">
             Stampa Modulo
           </button>
         </div>
@@ -4850,30 +4837,13 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }).join('');
 
       const clientModal = document.getElementById('modal-cliente');
-      if (clientModal) {
-        clientModal.classList.remove('hidden');
-        clientModal.style.pointerEvents = 'auto';
-        clientModal.scrollTop = 0;
-        if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
-      }
-      document.body.style.overflow = 'hidden';
+      clientModal.classList.remove('hidden');
+      clientModal.scrollTop = 0;
+      if (clientModal.firstElementChild) clientModal.firstElementChild.scrollTop = 0;
     };
 
     window.closeClientProfileModal = () => {
-      const clientModal = document.getElementById('modal-cliente');
-      if (clientModal) {
-        clientModal.classList.add('hidden');
-        clientModal.style.pointerEvents = 'none';
-      }
-      // Pulizia garantita di overlay e backdrop residuali per evitare blocchi touch su iOS WebKit
-      ["modal-cliente", "modal-edit-client", "modal-cambio-data", "modal-compleanno", "modal-consenso"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.classList.add('hidden');
-          el.style.pointerEvents = 'none';
-        }
-      });
-      document.body.style.overflow = '';
+      document.getElementById('modal-cliente').classList.add('hidden');
     };
 
     window.deleteClientFolder = async (clientId) => {
@@ -7290,10 +7260,6 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       }
     };
 
-    window.printConsentSheet = () => {
-      window.print();
-    };
-
     window.downloadFullConsentSheet = async () => {
       if (!currentModalBooking) return;
       const sheetEl = document.getElementById('print-consent-sheet');
@@ -7301,69 +7267,20 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       const originalText = btn.textContent;
       btn.textContent = "Salvataggio...";
       try {
-        const isIPhone = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
         if (typeof html2canvas === "function") {
           const rendered = await html2canvas(sheetEl, {
             backgroundColor: "#ffffff",
             scale: 1.5,
             useCORS: true
           });
-          
-          const filename = `consenso-completo-${currentModalBooking.cognome || 'cliente'}-${currentModalBooking.nome || ''}.jpg`.replace(/[^a-zA-Z0-9_\-\.]/g, '_');
-          
-          const dataUrl = rendered.toDataURL('image/jpeg', 0.85);
-          
-          // Convert dataURL to Blob for iOS Share / download
-          const blob = await (async () => {
-            const res = await fetch(dataUrl);
-            return await res.blob();
-          })();
-
-          const file = new File([blob], filename, { type: "image/jpeg" });
-
-          // 1. Check navigator.share with files on iOS iPhone
-          if (isIPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
-            try {
-              await navigator.share({
-                files: [file],
-                title: "Consenso Tatuaggio",
-                text: `Consenso informato - ${currentModalBooking.nome || ''} ${currentModalBooking.cognome || ''}`
-              });
-              btn.textContent = originalText;
-              return;
-            } catch (shareErr) {
-              if (shareErr.name === "AbortError") {
-                btn.textContent = originalText;
-                return; // User cancelled share sheet
-              }
-            }
-          }
-
-          // 2. Fallback for iPhone / Safari / Desktop if share is not available or failed
-          if (isIPhone) {
-            const blobUrl = URL.createObjectURL(blob);
-            const opened = window.open(blobUrl, '_blank');
-            if (!opened) {
-              const link = document.createElement('a');
-              link.download = filename;
-              link.href = blobUrl;
-              link.target = '_blank';
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-            }
-            window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-          } else {
-            const link = document.createElement('a');
-            link.download = filename;
-            link.href = dataUrl;
-            link.click();
-          }
+          const link = document.createElement('a');
+          link.download = `consenso-completo-${currentModalBooking.cognome}-${currentModalBooking.nome}.jpg`;
+          link.href = rendered.toDataURL('image/jpeg', 0.85);
+          link.click();
         } else {
           window.print();
         }
       } catch (err) {
-        console.warn("Download consent fallito, eseguo print:", err);
         window.print();
       } finally {
         btn.textContent = originalText;
