@@ -254,19 +254,33 @@
       animation: loading-logo-pulse 2s ease-in-out infinite;
     }
 
+    /* ==========================================================
+       MEDIA PRINT OTTIMIZZATO (PRIORITÀ MASSIMA IN FONDO AL CSS)
+       ========================================================== */
     @media print {
-      body, html {
+      html, body, #root, #app, main, section, article, div {
+        background: #ffffff !important;
         background-color: #ffffff !important;
+        background-image: none !important;
         color: #000000 !important;
+        box-shadow: none !important;
+        filter: none !important;
+        opacity: 1 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
-      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #modal-consenso > div > :not(#print-consent-sheet) {
+      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #app-loading-screen, #modal-consenso > div > :not(#print-consent-sheet), #modal-consenso > div > div:first-child {
         display: none !important;
       }
       #modal-consenso {
         position: static !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
         padding: 0 !important;
         display: block !important;
+        box-shadow: none !important;
+        border: none !important;
       }
       #modal-consenso > div {
         max-width: 100% !important;
@@ -274,15 +288,34 @@
         box-shadow: none !important;
         border: none !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
         padding: 0 !important;
+        margin: 0 !important;
         max-height: none !important;
         overflow: visible !important;
       }
       #print-consent-sheet {
         display: block !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
         color: #000000 !important;
         border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        width: 100% !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #print-consent-sheet * {
+        background-color: transparent !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+      #print-consent-sheet img {
+        background-color: #ffffff !important;
       }
     }
   </style>
@@ -7278,15 +7311,25 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.printConsentSheet = () => {
-      const isIPhone = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
-      // Su iPhone, chiudiamo prima i modali/overlay bloccanti se necessario o lasciamo attivo il modale di stampa e stampiamo con ritardo per dare tempo al DOM
-      if (isIPhone) {
-        window.setTimeout(() => {
-          window.print();
-        }, 150);
-      } else {
+      const modalEl = document.getElementById('modal-consenso');
+      const sheetEl = document.getElementById('print-consent-sheet');
+      
+      const prevModalBg = modalEl ? modalEl.style.backgroundColor : '';
+      const prevSheetBg = sheetEl ? sheetEl.style.backgroundColor : '';
+      const prevBodyBg = document.body.style.backgroundColor;
+
+      if (modalEl) modalEl.style.backgroundColor = '#ffffff';
+      if (sheetEl) sheetEl.style.backgroundColor = '#ffffff';
+      document.body.style.backgroundColor = '#ffffff';
+
+      window.setTimeout(() => {
         window.print();
-      }
+        window.setTimeout(() => {
+          if (modalEl) modalEl.style.backgroundColor = prevModalBg;
+          if (sheetEl) sheetEl.style.backgroundColor = prevSheetBg;
+          document.body.style.backgroundColor = prevBodyBg;
+        }, 1000);
+      }, 50);
     };
 
     window.downloadFullConsentSheet = async () => {
