@@ -17,6 +17,7 @@
   <link rel="icon" type="image/png" sizes="1447x814" href="./logo.png" />
   <link rel="stylesheet" href="./styles.css" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta id="meta-theme-color" name="theme-color" content="#09090b" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -7311,25 +7312,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     };
 
     window.printConsentSheet = () => {
-      const modalEl = document.getElementById('modal-consenso');
-      const sheetEl = document.getElementById('print-consent-sheet');
-      
-      const prevModalBg = modalEl ? modalEl.style.backgroundColor : '';
-      const prevSheetBg = sheetEl ? sheetEl.style.backgroundColor : '';
-      const prevBodyBg = document.body.style.backgroundColor;
-
-      if (modalEl) modalEl.style.backgroundColor = '#ffffff';
-      if (sheetEl) sheetEl.style.backgroundColor = '#ffffff';
-      document.body.style.backgroundColor = '#ffffff';
-
-      window.setTimeout(() => {
-        window.print();
-        window.setTimeout(() => {
-          if (modalEl) modalEl.style.backgroundColor = prevModalBg;
-          if (sheetEl) sheetEl.style.backgroundColor = prevSheetBg;
-          document.body.style.backgroundColor = prevBodyBg;
-        }, 1000);
-      }, 50);
+      window.print();
     };
 
     window.downloadFullConsentSheet = async () => {
