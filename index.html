@@ -258,64 +258,13 @@
        MEDIA PRINT OTTIMIZZATO (PRIORITÀ MASSIMA IN FONDO AL CSS)
        ========================================================== */
     @media print {
-      html, body, #root, #app, main, section, article, div {
+      html, body, #modal-consenso {
         background: #ffffff !important;
-        background-color: #ffffff !important;
         background-image: none !important;
         color: #000000 !important;
-        box-shadow: none !important;
-        filter: none !important;
-        opacity: 1 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
       }
-      #studio-nav, footer, main > section, #modal-compleanno, #modal-cambio-data, #modal-cliente, #app-loading-screen, #modal-consenso > div > :not(#print-consent-sheet), #modal-consenso > div > div:first-child {
+      #m-print-btn, header, nav, #studio-nav, footer, .settings-subtab-panel, #modal-consenso > div > div:first-child, .grid.grid-cols-1.sm\:grid-cols-2.gap-2.pt-1, #m-care-wa-btn {
         display: none !important;
-      }
-      #modal-consenso {
-        position: static !important;
-        background: #ffffff !important;
-        background-color: #ffffff !important;
-        background-image: none !important;
-        padding: 0 !important;
-        display: block !important;
-        box-shadow: none !important;
-        border: none !important;
-      }
-      #modal-consenso > div {
-        max-width: 100% !important;
-        width: 100% !important;
-        box-shadow: none !important;
-        border: none !important;
-        background: #ffffff !important;
-        background-color: #ffffff !important;
-        background-image: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        max-height: none !important;
-        overflow: visible !important;
-      }
-      #print-consent-sheet {
-        display: block !important;
-        background: #ffffff !important;
-        background-color: #ffffff !important;
-        background-image: none !important;
-        color: #000000 !important;
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-        margin: 0 !important;
-        padding: 16px !important;
-        width: 100% !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      #print-consent-sheet * {
-        background-color: transparent !important;
-        color: #000000 !important;
-        box-shadow: none !important;
-      }
-      #print-consent-sheet img {
-        background-color: #ffffff !important;
       }
     }
   </style>
@@ -762,8 +711,8 @@
     </section>
 
     <!-- 3. SCHEDA PROMEMORIA APPUNTAMENTO -->
-    <section id="reminder-sheet-view" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="reminder-sheet-card border rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
+    <section id="reminder-sheet-view" class="hidden fixed inset-0 z-50 overflow-y-auto -webkit-overflow-scrolling:touch; bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="reminder-sheet-card border rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto studio-card my-auto">
         <div class="flex justify-between items-center gap-2 border-b pb-2.5 studio-divider">
           <span id="t-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider studio-accent-badge">
             Scheda promemoria
@@ -1231,8 +1180,8 @@
     </section>
 
     <!-- MODALE SCHEDA CLIENTE & STORICO SEDUTE -->
-    <div id="modal-cliente" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card">
+    <div id="modal-cliente" class="hidden fixed inset-0 z-50 overflow-y-auto -webkit-overflow-scrolling:touch; bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+      <div class="border rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card my-auto">
         <div class="flex justify-between items-start gap-2 border-b pb-3 studio-divider">
           <div class="min-w-0">
             <h3 id="client-modal-name" class="font-bold studio-accent-text text-sm sm:text-base">--</h3>
@@ -1267,8 +1216,8 @@
       </div>
     </div>
 
-    <div id="modal-edit-client" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card">
+    <div id="modal-edit-client" class="hidden fixed inset-0 z-50 overflow-y-auto -webkit-overflow-scrolling:touch; bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+      <div class="border rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card my-auto">
         <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
           <h3 class="font-bold studio-accent-text text-sm">Modifica Anagrafica Cliente</h3>
           <button type="button" onclick="closeClientDataModal()" class="text-xs px-2.5 py-1 rounded-lg studio-chip">✕ Chiudi</button>
@@ -1290,8 +1239,8 @@
     </div>
 
     <!-- MODALE MODIFICA DATA / ORA APPUNTAMENTO -->
-    <div id="modal-cambio-data" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
+    <div id="modal-cambio-data" class="hidden fixed inset-0 z-50 overflow-y-auto -webkit-overflow-scrolling:touch; bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card my-auto">
         <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
           <h3 class="font-bold studio-accent-text text-xs sm:text-sm">📅 Nuova Seduta / Modifica Appuntamento</h3>
           <button type="button" onclick="closeRescheduleModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
@@ -1344,8 +1293,8 @@
     </div>
 
     <!-- MODALE COMPLEANNO & BUONO SCONTO -->
-    <div id="modal-compleanno" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl studio-card">
+    <div id="modal-compleanno" class="hidden fixed inset-0 z-50 overflow-y-auto -webkit-overflow-scrolling:touch; bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card my-auto">
         <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
           <h3 class="font-bold studio-accent-text text-xs sm:text-sm">🎂 Compleanno Cliente</h3>
           <button type="button" onclick="closeBirthdayModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
@@ -1369,8 +1318,8 @@
     </div>
 
     <!-- MODALE VISUALIZZAZIONE CONSENSO (SEMPRE SU SFONDO BIANCO IN STAMPA/DOWNLOAD) -->
-    <div id="modal-consenso" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto studio-card">
+    <div id="modal-consenso" class="hidden fixed inset-0 z-50 overflow-y-auto -webkit-overflow-scrolling:touch; bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+      <div class="border rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto studio-card my-auto">
         <div class="flex justify-between items-center gap-2 border-b pb-3 studio-divider">
           <h3 class="font-bold studio-accent-text text-xs sm:text-sm">Modulo Consenso Firmato</h3>
           <button type="button" onclick="closeConsensoModal()" class="text-xs sm:text-sm px-2.5 py-1 rounded-lg studio-chip shrink-0">✕ Chiudi</button>
@@ -1411,9 +1360,10 @@
           <button type="button" id="m-download-btn" onclick="downloadFullConsentSheet()" class="text-center font-semibold py-2.5 px-3 rounded-xl text-xs transition studio-chip border studio-divider">
             Scarica Consenso
           </button>
-          <button type="button" id="m-print-btn" onclick="printConsentSheet()" class="font-bold py-2.5 px-3 rounded-xl text-xs transition studio-accent-btn">
-            Stampa Modulo
-          </button>
+
+           <button type="button" id="m-print-btn" onclick="window.print()" class="font-bold py-2.5 px-3 rounded-xl text-xs transition studio-accent-btn">
+  Stampa Modulo
+</button>
         </div>
 
         <a id="m-care-wa-btn" href="#" target="_blank" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-xs transition text-center">
@@ -2718,6 +2668,33 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       if (arrow) arrow.textContent = willOpen ? "▴" : "▾";
     };
 
+    // Gestione ESC globale per la chiusura di qualsiasi modale attivo e ripristino dello scroll
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" || event.keyCode === 27) {
+        const anyModalOpen = ["modal-cliente", "modal-edit-client", "modal-cambio-data", "modal-compleanno", "modal-consenso"]
+          .some(id => !document.getElementById(id)?.classList.contains("hidden")) ||
+          (currentVisibleViewId === "reminder-sheet-view");
+
+        if (anyModalOpen) {
+          event.preventDefault();
+          if (!document.getElementById("modal-cliente")?.classList.contains("hidden")) {
+            if (typeof window.closeClientProfileModal === "function") window.closeClientProfileModal();
+          } else if (!document.getElementById("modal-edit-client")?.classList.contains("hidden")) {
+            if (typeof window.closeClientDataModal === "function") window.closeClientDataModal();
+          } else if (!document.getElementById("modal-cambio-data")?.classList.contains("hidden")) {
+            if (typeof window.closeRescheduleModal === "function") window.closeRescheduleModal();
+          } else if (!document.getElementById("modal-compleanno")?.classList.contains("hidden")) {
+            if (typeof window.closeBirthdayModal === "function") window.closeBirthdayModal();
+          } else if (!document.getElementById("modal-consenso")?.classList.contains("hidden")) {
+            if (typeof window.closeConsensoModal === "function") window.closeConsensoModal();
+          } else if (currentVisibleViewId === "reminder-sheet-view") {
+            if (typeof window.closeReminderSheet === "function") window.closeReminderSheet();
+          }
+          closeOverlaysForViewNavigation();
+          document.body.style.overflow = '';
+        }
+      }
+    });
     document.addEventListener("click", (event) => {
       const wrapper = document.getElementById("nav-dropdown-wrapper");
       if (wrapper && !wrapper.contains(event.target)) {
@@ -5054,12 +5031,24 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       document.getElementById("client-data-tutore").value = typeof guardian === "string"
         ? guardian
         : [guardian?.nome, guardian?.cognome].filter(Boolean).join(" ");
-      document.getElementById("modal-edit-client").classList.remove("hidden");
+      const editModal = document.getElementById("modal-edit-client");
+      if (editModal) {
+        editModal.classList.remove("hidden");
+        editModal.style.pointerEvents = 'auto';
+        editModal.scrollTop = 0;
+        if (editModal.firstElementChild) editModal.firstElementChild.scrollTop = 0;
+      }
+      document.body.style.overflow = 'hidden';
     }
 
-    window.closeClientDataModal = () => {
+    window.closeClientDataModal = async () => {
+      const clientId = editingClientFolderId;
       editingClientFolderId = "";
       document.getElementById("modal-edit-client").classList.add("hidden");
+      document.body.style.overflow = '';
+      if (clientId) {
+        await window.openClientProfileModal(clientId);
+      }
     };
 
     document.getElementById("client-data-form").addEventListener("submit", async event => {
@@ -5911,7 +5900,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       reschedulingBookingId = booking?.id || null;
       reschedulingClientProfile = profile;
       reschedulingSourceRecord = found;
-      reschedulingReturnClientId = String(returnClientId || "");
+      reschedulingReturnClientId = String(returnClientId || profile?.clientId || profile?.primaryId || "");
 
       document.getElementById('resched-client-name').textContent =
         `${found.nome || profile.latest.nome || ""} ${found.cognome || profile.latest.cognome || ""}` +
@@ -5939,7 +5928,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         : "";
       document.getElementById('resched-note').value = booking ? (booking.note || "") : "";
       document.getElementById('resched-acconto').value = booking?.acconto ?? "";
-      document.getElementById('modal-cambio-data').classList.remove('hidden');
+      const rescheduleModal = document.getElementById('modal-cambio-data');
+      if (rescheduleModal) {
+        rescheduleModal.classList.remove('hidden');
+        rescheduleModal.style.pointerEvents = 'auto';
+        rescheduleModal.scrollTop = 0;
+        if (rescheduleModal.firstElementChild) rescheduleModal.firstElementChild.scrollTop = 0;
+      }
+      document.body.style.overflow = 'hidden';
     }
 
     window.openRescheduleModalById = async (id, returnClientId = "") => {
@@ -5972,7 +5968,10 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       reschedulingReturnClientId = "";
       document.getElementById('modal-cambio-data').classList.add('hidden');
       document.getElementById('reschedule-form').reset();
-      if (returnClientId) await window.openClientProfileModal(returnClientId);
+      document.body.style.overflow = '';
+      if (returnClientId) {
+        await window.openClientProfileModal(returnClientId);
+      }
     };
 
     window.openRescheduleModalFromClientFolder = (id, encodedClientId) => {
@@ -6605,7 +6604,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     function closeOverlaysForViewNavigation() {
       ["modal-cliente", "modal-edit-client", "modal-cambio-data", "modal-compleanno", "modal-consenso"]
-        .forEach(id => document.getElementById(id)?.classList.add("hidden"));
+        .forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.add("hidden");
+            el.style.pointerEvents = 'none';
+          }
+        });
+      document.body.style.overflow = '';
     }
 
     window.showView = (viewId, navigation = {}) => {
@@ -6693,6 +6699,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
     window.closeReminderSheet = async () => {
       const returnContext = reminderReturnContext;
       reminderReturnContext = null;
+      document.body.style.overflow = '';
       if (returnContext?.clientKey) {
         const validViews = [
           "home-view", "calendar-view", "form-view", "admin-view",
@@ -7304,7 +7311,14 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
         document.getElementById('m-data').textContent = formatBookingDateTime(found.data_ora);
         document.getElementById('m-firma').src = found.signature;
         document.getElementById('m-care-wa-btn').href = buildCareWhatsAppUrl(found);
-        document.getElementById('modal-consenso').classList.remove('hidden');
+        const consensoModal = document.getElementById('modal-consenso');
+        if (consensoModal) {
+          consensoModal.classList.remove('hidden');
+          consensoModal.style.pointerEvents = 'auto';
+          consensoModal.scrollTop = 0;
+          if (consensoModal.firstElementChild) consensoModal.firstElementChild.scrollTop = 0;
+        }
+        document.body.style.overflow = 'hidden';
       } catch (err) {
         alert("Impossibile caricare il consenso: " + err.message);
       }
@@ -7410,6 +7424,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
 
     window.closeConsensoModal = () => {
       document.getElementById('modal-consenso').classList.add('hidden');
+      document.body.style.overflow = '';
     };
 
     window.openReminderSheetFromClientHistory = (id, encodedClientKey) => {
@@ -7450,6 +7465,7 @@ Da {studio} ti regaliamo uno speciale buono sconto compleanno per il tuo prossim
       try {
         renderReminderSheet(found);
         showView('reminder-sheet-view');
+        document.body.style.overflow = 'hidden';
       } catch (err) {
         reminderReturnContext = null;
         alert("Impossibile preparare la scheda promemoria: " + err.message);
